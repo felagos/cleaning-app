@@ -1157,6 +1157,25 @@ mod pruebas {
         assert_eq!(Copia::de_texto("valor\tequipo\tA\tV\t1\tbasura"), None);
     }
 
+    /// Copias guardadas por la versión 0.1.0. Si esto falla, los cambios ya hechos no se podrían deshacer.
+    #[test]
+    fn el_formato_guardado_no_cambia() {
+        for linea in [
+            "servicio\tTrkWks\t2\t0\t1",
+            "tarea\t\\Microsoft\\Windows\\Feedback\\Siuf\\DmClient",
+            "valor\tequipo\tSOFTWARE\\Microsoft\\appDiagnostics\tValue\t7\t1:41006c006c006f0077000000",
+            "valor\tusuario\tSOFTWARE\\Run\tX\t7\tausente",
+            "archivo\tC:\\A b\\x.lnk\t00ff",
+            "clave\tusuario\tA\\B\t|56:1:4100;537562",
+            "servicio-entero\tX\t|54797065:4:10000000;506172616d6574657273",
+        ] {
+            assert_eq!(Copia::de_texto(linea).map(|c| c.a_texto()).as_deref(), Some(linea));
+        }
+        let situaciones = Situacion::TODAS.map(|(_, t)| t);
+        assert_eq!(situaciones, ["pendiente", "aplicado", "deshecho", "fallido"]);
+        assert_eq!(RUTA_HISTORIAL, r"SOFTWARE\LimpiadorWindows\Historial");
+    }
+
     #[test]
     fn el_registro_vuelve_exactamente_a_como_estaba() {
         let z = Zona::nueva("registro");

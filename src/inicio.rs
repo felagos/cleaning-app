@@ -453,6 +453,15 @@ mod pruebas {
         assert!(!es_identificador(r"inicio-..\..\aaaaaaaaaa") && !es_identificador("TrkWks"));
     }
 
+    /// Identificadores que ya están en el historial de la versión 0.1.0.
+    #[test]
+    fn los_identificadores_guardados_no_cambian() {
+        let lugar = Lugar::Registro { raiz: Raiz::Usuario, clave: RUN.into() };
+        let e = Entrada::nueva(lugar, "LimpiadorPruebaInicio".into(), true, String::new(), String::new());
+        assert_eq!(e.id, "inicio-95c3e88190bba29e");
+        assert_eq!(identificador_con("resto", "servicio|X"), "resto-2a40a080a1a74cb1");
+    }
+
     #[test]
     fn deduce_la_familia_de_un_paquete() {
         assert_eq!(familia_de("A.B_1.2.3.0_x64__cv1g").as_deref(), Some("A.B_cv1g"));
