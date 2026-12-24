@@ -1,6 +1,7 @@
 # Architecture
 
 ```
+installer/        Inno Setup script; `make installer` builds it
 src/              the window and the only wiring point (machine.rs)
   pages/          one page per file
 crates/windows/   adapters: they fulfil the ports with the Windows APIs
