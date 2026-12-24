@@ -2,7 +2,7 @@
 
 use crate::machine::{self, UserPreferences};
 use crate::pages::Cc;
-use crate::ui::{Layout, Severity, set_text_size};
+use crate::ui::{Layout, Severity, enlarged, set_text_size};
 use crate::window::Msg;
 use cleaner_core::area::{Mode, ReversibleArea};
 use cleaner_core::catalog;
@@ -11,7 +11,7 @@ use cleaner_core::message::Message;
 use cleaner_core::ports::Failure;
 use cleaner_core::preferences::Preferences;
 use cleaner_i18n::{message, set_language, tr};
-use windows_reactor::{ComboBox, ElementRef, Expander};
+use windows_reactor::{ComboBox, ElementRef, Expander, View};
 
 pub struct Notice {
     pub severity: Severity,
@@ -87,6 +87,11 @@ impl Environment {
     /// Opens the details of an item from the start, if this user wants it that way.
     pub fn open_details(&self, item: Expander) -> Expander {
         if self.preferences.always_show_details { item.is_expanded(true) } else { item }
+    }
+
+    /// Something as wide as the page, enlarged as a whole.
+    pub fn enlarged(&self, create: impl FnOnce() -> View) -> View {
+        enlarged(Some(self.layout().content), create)
     }
 
     pub fn layout(&self) -> Layout {

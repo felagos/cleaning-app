@@ -5,7 +5,7 @@ use super::{Cc, Page, PageView, Review, dialog, msg};
 use crate::machine::{self, CATALOG};
 use crate::request::Environment;
 use crate::ui::{
-    Card, Control, Vc, button, fact, failure, group_title, message, mode_selector, paragraph, small, with_count,
+    Card, Control, Vc, button, fact, failure, group_title, message, mode_selector, paragraph, scale, small, with_count,
 };
 use crate::window::Msg;
 use cleaner_core::area::Mode;
@@ -80,7 +80,7 @@ impl CatalogPage {
                 || (e.advanced && l.technical.iter().any(|(_, v)| contains_query(&words(v)))))
     }
 
-    fn card(&self, l: &Reading, environment: &Environment, cx: &Vc) -> KeyedView {
+    fn card(&self, l: &Reading, environment: &Environment, cx: &Vc) -> View {
         let id = l.item.id;
         let name = tr!(&l.item.text_key("name"));
         let selected = self.selected_ids.contains(id);
@@ -106,7 +106,7 @@ impl CatalogPage {
             detail.extend(l.technical.iter().map(|(t, v)| fact(tr!(t), words(v))));
         }
         let expander = card.expander(environment.layout().stacked());
-        keyed(id, environment.open_details(expander).content(StackPanel::new().spacing(12.0).children(detail)))
+        environment.open_details(expander).content(StackPanel::new().spacing(12.0).children(detail)).into()
     }
 }
 
@@ -198,7 +198,10 @@ impl Page for CatalogPage {
                         .spacing(12.0)
                         .margin(Thickness::xy(0.0, 24.0))
                         .children((
-                            ProgressRing::new().automation_name(tr!("services.loading")),
+                            ProgressRing::new()
+                                .width(32.0 * scale())
+                                .height(32.0 * scale())
+                                .automation_name(tr!("services.loading")),
                             paragraph(tr!("services.loading")),
                         )),
                 )];
@@ -221,7 +224,7 @@ impl Page for CatalogPage {
                 header.push(small(tr!(note)).into());
             }
             list.push(keyed(title, StackPanel::new().margin(Thickness::new(0.0, 20.0, 0.0, 4.0)).children(header)));
-            list.extend(group.into_iter().map(|l| self.card(l, e, cx)));
+            list.extend(group.into_iter().map(|l| keyed(l.item.id, e.enlarged(|| self.card(l, e, cx)))));
         }
         if list.is_empty() {
             let text = match (e.needle().is_empty(), e.advanced) {

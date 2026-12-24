@@ -37,6 +37,8 @@
     "permission": "Windows will ask for administrator permission."
   },
   "menu": {
+    "open": "Open menu",
+    "close": "Close menu",
     "cleanup": "Cleanup"
   },
   "notice": {

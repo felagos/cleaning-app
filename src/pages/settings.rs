@@ -2,7 +2,7 @@
 
 use super::{Cc, Page, PageView, msg};
 use crate::request::Environment;
-use crate::ui::{Control, Vc, beside, frame, paragraph, scale, small};
+use crate::ui::{Control, Vc, beside, choices, enlarged, frame, paragraph, scale, small};
 use cleaner_core::preferences::{Language, Preferences, TEXT_SIZES, Theme};
 use cleaner_i18n::tr;
 use windows_reactor::*;
@@ -44,7 +44,7 @@ fn choice(
         .min_width((180.0 * scale()).min(260.0))
         .on_selection_changed(cx.callback(move |i| msg::<SettingsPage>(action(i))));
     // It is created again when it changes the text, and it must not lose the keyboard.
-    if e.last_choice == Some(id) { list.element_ref(&e.focus).into() } else { list.into() }
+    choices(if e.last_choice == Some(id) { list.element_ref(&e.focus) } else { list })
 }
 
 fn setting(key: &'static str, detail: &str, control: View, below: Vec<View>, e: &Environment) -> KeyedView {
@@ -108,13 +108,16 @@ impl Page for SettingsPage {
         let size = TEXT_SIZES.iter().position(|s| *s == text_size).unwrap_or_default();
         let sample =
             StackPanel::new().children((paragraph(tr!("settings.sample")), small(tr!("settings.sampleSmall"))));
-        let details = ToggleSwitch::new()
-            .min_width(0.0)
-            .automation_name(tr!("settings.details"))
-            .is_on(always_show_details)
-            .on_content(tr!("settings.on"))
-            .off_content(tr!("settings.off"))
-            .on_toggled(cx.callback(|on: bool| msg::<Self>(Action::Details(on))));
+        let details = enlarged(None, || {
+            ToggleSwitch::new()
+                .min_width(0.0)
+                .automation_name(tr!("settings.details"))
+                .is_on(always_show_details)
+                .on_content(paragraph(tr!("settings.on")))
+                .off_content(paragraph(tr!("settings.off")))
+                .on_toggled(cx.callback(|on: bool| msg::<Self>(Action::Details(on))))
+                .into()
+        });
         vec![
             setting(
                 "settings.language",
@@ -145,7 +148,7 @@ impl Page for SettingsPage {
                 Vec::new(),
                 e,
             ),
-            setting("settings.details", tr!("settings.detailsDetail"), details.into(), Vec::new(), e),
+            setting("settings.details", tr!("settings.detailsDetail"), details, Vec::new(), e),
         ]
     }
 }

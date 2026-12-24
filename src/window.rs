@@ -2,7 +2,7 @@
 
 use crate::pages::{self, DynPage, Group, PageView};
 use crate::request::{Environment, Notice};
-use crate::ui::{self, Severity, flow, page_title, paragraph};
+use crate::ui::{self, Severity, flow, page_title, paragraph, scale};
 use cleaner_core::preferences::Theme;
 use cleaner_i18n::tr;
 use std::any::{Any, TypeId};
@@ -30,6 +30,9 @@ pub enum Msg {
     Search(String),
     Mode(Option<usize>),
     Resize(f64),
+    /// The menu opened or closed, for whatever reason.
+    MenuOpen(bool),
+    ToggleMenu,
     IconSet,
     /// What had the keyboard was created again and is already on the screen.
     RestoreFocus,
@@ -43,6 +46,9 @@ pub struct MainWindow {
     /// The search box, always present: results are announced from it.
     search: ElementRef<AutoSuggestBox>,
     restoring: Option<ComponentTimer>,
+    menu_open: bool,
+    /// What was asked with the button. Until then, WinUI decides by the width of the window.
+    menu_asked: Option<bool>,
 }
 
 /// Gives the window the icon embedded in the executable, at the size each use requires.
@@ -133,6 +139,8 @@ impl Component for MainWindow {
             pages,
             search: ElementRef::new(),
             restoring: None,
+            menu_open: true,
+            menu_asked: None,
         };
         this.load_all(cx);
         // Without a window only the icon would be lost; the application works the same.
@@ -175,6 +183,14 @@ impl Component for MainWindow {
             Msg::Mode(Some(i)) => self.environment.advanced = i == 1,
             Msg::Mode(None) => {}
             Msg::Resize(width) => self.environment.width = width,
+            Msg::MenuOpen(open) => {
+                self.menu_open = open;
+                self.menu_asked = self.menu_asked.map(|_| open);
+            }
+            Msg::ToggleMenu => {
+                self.menu_open = !self.menu_open;
+                self.menu_asked = Some(self.menu_open);
+            }
             Msg::IconSet => {}
             Msg::RestoreFocus => {
                 self.restoring = None;
@@ -245,6 +261,11 @@ impl Component for MainWindow {
             }
             None
         });
+        // The button of WinUI that opens the menu cannot grow. With larger text, there is another above.
+        let own_button = scale() > 1.0;
+        // Without its button, WinUI moves the title over the place it had.
+        let folded = layout.menu == NavigationViewPaneDisplayMode::LeftMinimal;
+        let title_margin = if own_button && folded { 40.0 } else { 0.0 };
         let (menu, last) = self.menu();
         let nav = NavigationView::new()
             .is_settings_visible(false)
@@ -252,7 +273,7 @@ impl Component for MainWindow {
             .pane_display_mode(layout.menu)
             .open_pane_length(layout.menu_width)
             .always_show_header(true)
-            .header(page_title(tr!(page_view.title)))
+            .header(page_title(tr!(page_view.title)).margin(Thickness::new(title_margin, 0.0, 0.0, 0.0)))
             .pane_header(
                 AutoSuggestBox::new()
                     .element_ref(&self.search)
@@ -266,10 +287,21 @@ impl Component for MainWindow {
             .menu_items(menu)
             .footer_menu_items(last)
             .on_selected_tag_changed(cx.callback(|t: Option<Rc<str>>| Msg::Navigate(t.map(|t| t.to_string()))))
-            .content(page)
-            .content_dialog(dialog.map_or_else(|| ContentDialog::new().is_open(false), |d| d.view));
+            .content(page);
         // The controls only take a new text size when they are created.
         let drawing = e.drawing;
-        cx.window_frame(tr!("app.name"), Grid::new().keyed_children([keyed(format!("drawing-{drawing}"), nav)]))
+        let nav = nav.is_pane_toggle_button_visible(!own_button).on_is_pane_open_changed(cx.callback(Msg::MenuOpen));
+        let nav = match self.menu_asked {
+            Some(open) => nav.is_pane_open(open),
+            None => nav,
+        };
+        let nav_view =
+            nav.grid_row(1).content_dialog(dialog.map_or_else(|| ContentDialog::new().is_open(false), |d| d.view));
+        let mut rows = vec![keyed(format!("drawing-{drawing}"), nav_view)];
+        if own_button {
+            rows.push(keyed("menu-button", ui::menu_button(self.menu_open, cx.callback(|()| Msg::ToggleMenu))));
+        }
+        let content = Grid::new().rows([GridLength::Auto, GridLength::STAR]).keyed_children(rows);
+        cx.window_frame(tr!("app.name"), content)
     }
 }

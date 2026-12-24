@@ -52,7 +52,7 @@ impl StartupPage {
             .collect()
     }
 
-    fn card(&self, p: &Program, environment: &Environment, cx: &Vc) -> KeyedView {
+    fn card(&self, p: &Program, environment: &Environment, cx: &Vc) -> View {
         let e = &p.entry;
         let selected = self.selected_ids.contains(&e.id);
         let status = match (selected, &p.file, e.active) {
@@ -103,10 +103,7 @@ impl StartupPage {
             fact(tr!("startup.opens"), &e.command),
         ]);
         let expander = card.expander(environment.layout().stacked());
-        keyed(
-            e.id.clone(),
-            environment.open_details(expander).content(StackPanel::new().spacing(12.0).children(detail)),
-        )
+        environment.open_details(expander).content(StackPanel::new().spacing(12.0).children(detail)).into()
     }
 }
 
@@ -181,7 +178,7 @@ impl Page for StartupPage {
                 title,
                 group_title(with_count(tr!(title), group.len())).margin(Thickness::new(0.0, 20.0, 0.0, 4.0)),
             ));
-            list.extend(group.into_iter().map(|p| self.card(p, e, cx)));
+            list.extend(group.into_iter().map(|p| keyed(p.entry.id.clone(), e.enlarged(|| self.card(p, e, cx)))));
         }
         if list.is_empty() {
             let text = if q.is_empty() { tr!("startup.none") } else { tr!("common.noMatch") };

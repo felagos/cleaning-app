@@ -1,15 +1,32 @@
-//! Makes the text of the WinUI controls grow. They take its size from a resource of the application,
+//! Makes the text and the icons of the WinUI controls grow. They take their size from a resource of the application,
 //! which the interface library does not let us change, so it is done through its COM interfaces.
 
 use std::ffi::c_void;
 use windows::Foundation::Collections::IMap;
 use windows::Foundation::PropertyValue;
-use windows::Win32::System::WinRT::{IActivationFactory, RoGetActivationFactory};
+use windows::Win32::System::WinRT::{IActivationFactory, RoActivateInstance, RoGetActivationFactory};
 use windows::core::{GUID, HRESULT, HSTRING, IInspectable, IInspectable_Vtbl, Interface, Result};
 
-/// Size of each resource when the text is at 100 %.
-const SIZES: [(&str, f64); 3] =
-    [("ControlContentThemeFontSize", 14.0), ("ContentControlFontSize", 14.0), ("ToolTipContentThemeFontSize", 12.0)];
+/// What grows, with its size when the text is at 100 %: the text, the icons and the room around them.
+const SIZES: [(&str, f64); 9] = [
+    ("ControlContentThemeFontSize", 14.0),
+    ("ContentControlFontSize", 14.0),
+    ("ToolTipContentThemeFontSize", 12.0),
+    // Menu.
+    ("NavigationViewItemOnLeftIconBoxHeight", 16.0),
+    ("NavigationViewIconBoxWidth", 40.0),
+    ("NavigationViewItemOnLeftMinHeight", 36.0),
+    ("NavigationViewSelectionIndicatorHeight", 16.0),
+    ("NavigationViewCompactPaneLength", 48.0),
+    ("AutoSuggestBoxIconFontSize", 12.0),
+];
+/// The arrow of the lists has a fixed size. With larger text it is hidden, and `ui::choices` draws one.
+const ARROW: [&str; 4] = [
+    "ComboBoxDropDownGlyphForeground",
+    "ComboBoxDropDownGlyphForegroundDisabled",
+    "ComboBoxDropDownGlyphForegroundFocused",
+    "ComboBoxDropDownGlyphForegroundFocusedPressed",
+];
 /// Room for a dialog. It grows less than the text, so that it fits in the window.
 const DIALOG_WIDTH: (&str, f64) = ("ContentDialogMaxWidth", 548.0);
 
@@ -43,6 +60,10 @@ unsafe fn first_property(object: &IInspectable, interface: &GUID) -> Result<IIns
     }
 }
 
+fn key(name: &str) -> Result<IInspectable> {
+    PropertyValue::CreateString(&HSTRING::from(name))?.cast()
+}
+
 /// Applies a text size, in percent. Controls take it when they are created, so those already on the
 /// screen must be created again. It must be called from the thread of the window.
 pub fn apply(percent: u32) -> Result<()> {
@@ -55,8 +76,17 @@ pub fn apply(percent: u32) -> Result<()> {
     };
     let sizes = SIZES.into_iter().map(|(name, size)| (name, size * scale));
     for (name, value) in sizes.chain([(DIALOG_WIDTH.0, DIALOG_WIDTH.1 * scale.min(1.5))]) {
-        let name: IInspectable = PropertyValue::CreateString(&HSTRING::from(name))?.cast()?;
-        resources.Insert(&name, &PropertyValue::CreateDouble(value)?.cast::<IInspectable>()?)?;
+        resources.Insert(&key(name)?, &PropertyValue::CreateDouble(value)?.cast::<IInspectable>()?)?;
+    }
+    for name in ARROW {
+        let name = key(name)?;
+        if percent > 100 {
+            // SAFETY: a new object, owned from here on. A brush without a color is transparent.
+            let brush = unsafe { RoActivateInstance(&HSTRING::from("Microsoft.UI.Xaml.Media.SolidColorBrush"))? };
+            resources.Insert(&name, &brush)?;
+        } else if resources.HasKey(&name)? {
+            resources.Remove(&name)?;
+        }
     }
     Ok(())
 }

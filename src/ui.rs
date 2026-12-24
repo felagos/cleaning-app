@@ -2,6 +2,7 @@
 
 use crate::window::{MainWindow, Msg};
 use cleaner_i18n::tr;
+use std::cell::Cell;
 use std::sync::atomic::{AtomicU32, Ordering};
 use windows_reactor::*;
 
@@ -21,8 +22,45 @@ pub fn scale() -> f64 {
 
 // ---- Text ----------------------------------------------------------------------------------
 
+thread_local! {
+    /// What is being created will be enlarged as a whole, so its text must not grow by itself.
+    static WHOLE: Cell<bool> = const { Cell::new(false) };
+}
+
+fn text_scale() -> f64 {
+    if WHOLE.get() { 1.0 } else { scale() }
+}
+
+/// Creates something that is enlarged with its boxes and arrows, whose size WinUI does not let us
+/// change. `width` is the room it fills once enlarged; without it, it takes what it needs. The text
+/// of its controls must be a `TextBlock` from here.
+pub fn enlarged(width: Option<f64>, create: impl FnOnce() -> View) -> View {
+    if scale() == 1.0 {
+        return create();
+    }
+    WHOLE.set(true);
+    let view = create();
+    WHOLE.set(false);
+    match width {
+        Some(w) => Viewbox::new()
+            .horizontal_alignment(HorizontalAlignment::Left)
+            .horizontal_alignment(HorizontalAlignment::Left)
+            .content(Border::new().width((w / scale()).max(1.0)).content(view))
+            .into(),
+        None => {
+            // Only the height is known, and it is the one of the controls of a line.
+            const LINE: f64 = 32.0;
+            Viewbox::new()
+                .horizontal_alignment(HorizontalAlignment::Left)
+                .height(LINE * scale())
+                .content(Border::new().height(LINE).content(view))
+                .into()
+        }
+    }
+}
+
 fn sized(text: impl AsRef<str>, size: f64) -> TextBlock {
-    TextBlock::new().text(text).font_size(size * scale()).text_wrapping(TextWrapping::Wrap)
+    TextBlock::new().text(text).font_size(size * text_scale()).text_wrapping(TextWrapping::Wrap)
 }
 
 pub fn paragraph(text: impl AsRef<str>) -> TextBlock {
@@ -59,7 +97,7 @@ pub fn fact(title: &str, text: impl AsRef<str>) -> View {
 }
 
 fn glyph(code: &str) -> TextBlock {
-    TextBlock::new().text(code).font_family("Segoe Fluent Icons").font_size(16.0 * scale())
+    TextBlock::new().text(code).font_family("Segoe Fluent Icons").font_size(16.0 * text_scale())
 }
 
 // ---- Layout --------------------------------------------------------------------------------
@@ -80,13 +118,13 @@ impl Layout {
         // Widths where WinUI folds the menu.
         const OPEN: f64 = 1008.0;
         const COMPACT: f64 = 641.0;
-        const FOLDED_MENU: f64 = 48.0;
+        let folded_menu = 48.0 * scale();
         let menu_width = (280.0 * scale()).min(width - 40.0);
         let room = width / scale();
         let (menu, margin, taken) = if room >= OPEN {
             (NavigationViewPaneDisplayMode::Auto, 56.0, menu_width)
         } else if room >= COMPACT {
-            (NavigationViewPaneDisplayMode::LeftCompact, 56.0, FOLDED_MENU)
+            (NavigationViewPaneDisplayMode::LeftCompact, 56.0, folded_menu)
         } else {
             (NavigationViewPaneDisplayMode::LeftMinimal, 16.0, 0.0)
         };
@@ -153,19 +191,47 @@ pub fn button(text: &str, enabled: bool, style: ButtonStyle, on_click: Callback<
     Control::new(Button::new().style(style).is_enabled(enabled).on_click(on_click).content(text), text, 26.0)
 }
 
+/// Opens and closes the menu, in line with its icons.
+pub fn menu_button(open: bool, on_click: Callback<()>) -> Button {
+    Button::new()
+        .style(ButtonStyle::Subtle)
+        .automation_name(if open { tr!("menu.close") } else { tr!("menu.open") })
+        .width(40.0 * scale())
+        .height(36.0 * scale())
+        .padding(0.0)
+        .margin(Thickness::new(4.0 * scale(), 2.0, 0.0, 2.0))
+        .horizontal_alignment(HorizontalAlignment::Left)
+        .on_click(on_click)
+        .content(glyph("\u{E700}"))
+}
+
 /// Adds how many items it applies to: "Review (3)".
 pub fn with_count(text: &str, n: usize) -> String {
     if n == 0 { text.into() } else { format!("{text} ({n})") }
 }
 
+/// A list to choose from, with an arrow that grows like the text.
+pub fn choices(list: ComboBox) -> View {
+    if scale() == 1.0 {
+        return list.into();
+    }
+    let arrow = glyph("\u{E70D}")
+        .font_size(10.0 * scale())
+        .is_hit_test_visible(false)
+        .horizontal_alignment(HorizontalAlignment::Right)
+        .vertical_alignment(VerticalAlignment::Center)
+        .margin(Thickness::new(0.0, 0.0, 12.0, 0.0));
+    Grid::new().children((list.horizontal_alignment(HorizontalAlignment::Stretch), arrow)).into()
+}
+
 pub fn mode_selector(advanced: bool, cx: &Vc) -> Control {
     let modes = [tr!("common.simpleMode"), tr!("common.advancedMode")];
-    let view = ComboBox::new()
+    let list = ComboBox::new()
         .automation_name(tr!("common.mode"))
         .items_source(modes)
         .selected_index(usize::from(advanced))
         .on_selection_changed(cx.callback(Msg::Mode));
-    Control::new(view, modes[1], 60.0)
+    Control::new(choices(list), modes[1], 60.0)
 }
 
 /// What can be chosen and opened: a box, a name with its explanation and a status.
@@ -194,7 +260,8 @@ impl Card<'_> {
         children.extend(beside);
         Grid::new()
             .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-            .column_spacing(12.0)
+            // Every bit counts when there is little room.
+            .column_spacing(if stacked { 0.0 } else { 12.0 })
             .children(children)
     }
 
@@ -272,7 +339,7 @@ pub fn notice(severity: Severity, title: &str, message: &str, close: Option<Call
             .automation_name(tr!("common.close"))
             .vertical_alignment(VerticalAlignment::Top)
             .on_click(on_click)
-            .content(glyph("\u{E711}").font_size(12.0 * scale()))
+            .content(glyph("\u{E711}").font_size(12.0 * text_scale()))
             .into()
     }));
     frame(

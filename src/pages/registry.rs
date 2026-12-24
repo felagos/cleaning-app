@@ -57,7 +57,7 @@ impl RegistryPage {
         }
     }
 
-    fn card(&self, s: LeftoverKind, group: &[&Leftover], e: &Environment, cx: &Vc) -> KeyedView {
+    fn card(&self, s: LeftoverKind, group: &[&Leftover], e: &Environment, cx: &Vc) -> View {
         let total = self.every_leftover().iter().filter(|r| r.kind == s).count();
         let chosen = self.chosen().iter().filter(|r| r.kind == s).count();
         let mark = match chosen {
@@ -100,7 +100,7 @@ impl RegistryPage {
                 )
             });
         let expander = card.expander(e.layout().stacked());
-        keyed(s.key(), e.open_details(expander).content(StackPanel::new().spacing(12.0).keyed_children(rows)))
+        e.open_details(expander).content(StackPanel::new().spacing(12.0).keyed_children(rows)).into()
     }
 }
 
@@ -205,7 +205,7 @@ impl Page for RegistryPage {
                 .filter(|r| q.is_empty() || r.name.to_lowercase().contains(&q) || r.missing.to_lowercase().contains(&q))
                 .collect();
             if !group.is_empty() {
-                list.push(self.card(s, &group, e, cx));
+                list.push(keyed(s.key(), e.enlarged(|| self.card(s, &group, e, cx))));
             }
         }
         if list.is_empty() {

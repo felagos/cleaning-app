@@ -34,7 +34,14 @@ Some words in Spanish are stored on users' machines: the text of `Backup`, the h
 
 ## Text size
 
-All the text of the pages is created in `src/ui.rs`, which applies the size each user chose. The WinUI controls take theirs from `src/text_size.rs`. Two of them cannot grow, so notices are drawn in `ui::notice`, and the title of a dialog moves into its content when the text is enlarged. `ui::Layout` decides what goes below when there is no room next to it.
+Everything grows together, icons included. Each piece does it in the way WinUI allows:
+
+- The text of the pages is created in `src/ui.rs`, which applies the size each user chose.
+- The controls and the icons of the menu take their size from resources that `src/text_size.rs` changes.
+- Cards and switches have boxes and arrows of a fixed size, so `ui::enlarged` creates them at normal size and enlarges them whole. The text of a control inside must be a `TextBlock` from `ui`.
+- Notices, the title of a dialog, the arrow of a list and the button that opens the menu cannot grow, so the application draws its own.
+
+Only the small arrow next to “Cleanup” in the menu keeps its size. `ui::Layout` decides what goes below when there is no room next to it.
 
 ## What must not change lightly
 

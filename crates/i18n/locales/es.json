@@ -37,6 +37,8 @@
     "permission": "Windows te pedirá permiso de administrador."
   },
   "menu": {
+    "open": "Abrir el menú",
+    "close": "Cerrar el menú",
     "cleanup": "Limpieza"
   },
   "notice": {

@@ -169,7 +169,7 @@ impl CleanupPage {
         v
     }
 
-    fn card(&self, h: &Finding, e: &Environment, cx: &Vc) -> KeyedView {
+    fn card(&self, h: &Finding, e: &Environment, cx: &Vc) -> View {
         let (z, id) = (h.zone, h.zone.id);
         let selected_pieces = self.selected_by_zone.get(id).map_or(0, HashSet::len);
         let mark = match selected_pieces {
@@ -209,7 +209,7 @@ impl CleanupPage {
             let toggle = Button::new()
                 .automation_name(format!("{text}, {name}"))
                 .on_click(cx.callback(move |()| msg::<Self>(Action::Open(id, !listed))))
-                .content(text);
+                .content(paragraph(text));
             detail.push(keyed("toggle", toggle));
         }
         // Rows are only created for what is open: there may be thousands of files.
@@ -224,7 +224,7 @@ impl CleanupPage {
                 .is_expanded(listed)
                 .on_is_expanded_changed(cx.callback(move |on: bool| msg::<Self>(Action::Open(id, on))))
         };
-        keyed(id, expander.content(StackPanel::new().spacing(12.0).keyed_children(detail)))
+        expander.content(StackPanel::new().spacing(12.0).keyed_children(detail)).into()
     }
 
     fn rows(&self, h: &Finding, titled: bool, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
@@ -423,7 +423,7 @@ impl Page for CleanupPage {
         if zones.is_empty() {
             return message(if e.needle().is_empty() { tr!("cleanup.none") } else { tr!("common.noMatch") });
         }
-        zones.into_iter().map(|h| self.card(h, e, cx)).collect()
+        zones.into_iter().map(|h| keyed(h.zone.id, e.enlarged(|| self.card(h, e, cx)))).collect()
     }
 
     fn review(&self, cx: &Vc) -> Option<Review> {
