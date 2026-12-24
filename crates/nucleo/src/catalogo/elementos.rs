@@ -352,9 +352,31 @@ mod pruebas {
     #[test]
     fn no_incluye_servicios_esenciales() {
         const ESENCIALES: &[&str] = &[
-            "RpcSs", "DcomLaunch", "RpcEptMapper", "SamSs", "LSM", "ProfSvc", "Power", "PlugPlay", "EventLog",
-            "Schedule", "Winmgmt", "CryptSvc", "Dhcp", "Dnscache", "nsi", "BFE", "mpssvc", "WinDefend", "wscsvc",
-            "wuauserv", "UsoSvc", "AppXSvc", "StateRepository", "UserManager", "BrokerInfrastructure",
+            "RpcSs",
+            "DcomLaunch",
+            "RpcEptMapper",
+            "SamSs",
+            "LSM",
+            "ProfSvc",
+            "Power",
+            "PlugPlay",
+            "EventLog",
+            "Schedule",
+            "Winmgmt",
+            "CryptSvc",
+            "Dhcp",
+            "Dnscache",
+            "nsi",
+            "BFE",
+            "mpssvc",
+            "WinDefend",
+            "wscsvc",
+            "wuauserv",
+            "UsoSvc",
+            "AppXSvc",
+            "StateRepository",
+            "UserManager",
+            "BrokerInfrastructure",
         ];
         for e in CATALOGO {
             if let Mecanismo::Servicio(n) = e.mecanismo {

@@ -53,7 +53,11 @@ unsafe extern "system" fn servicio(_: u32, _: *mut PWSTR) {
 // ---- Prueba ----
 
 fn sc(args: &[&str]) -> String {
-    Command::new("sc.exe").args(args).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default()
+    Command::new("sc.exe")
+        .args(args)
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default()
 }
 
 struct Limpieza;
@@ -78,8 +82,12 @@ fn elemento(id: &'static str, mecanismo: Mecanismo) -> Elemento {
     }
 }
 
-const REGLA: &[Regla] =
-    &[Regla { raiz: Raiz::Equipo, clave: r"SOFTWARE\LimpiadorWindowsPruebas\Ajuste", valor: "V", desactivado: Dato::Numero(0) }];
+const REGLA: &[Regla] = &[Regla {
+    raiz: Raiz::Equipo,
+    clave: r"SOFTWARE\LimpiadorWindowsPruebas\Ajuste",
+    valor: "V",
+    desactivado: Dato::Numero(0),
+}];
 
 fn probar(informe: &mut String) -> Result<(), String> {
     let mut comprobar = |texto: &str, bien: bool| {
@@ -107,7 +115,10 @@ fn probar(informe: &mut String) -> Result<(), String> {
     let deshacer = |refs: &[(String, String)]| motor::deshacer(refs, &|sid| sistema(sid), &h);
     aplicar(&catalogo, Modo::Desactivar, "1", &["servicio".into(), "ajuste".into()])?;
     let entradas = h.leer()?;
-    comprobar("los dos cambios constan como aplicados", entradas.len() == 2 && entradas.iter().all(|e| e.situacion == Situacion::Aplicado));
+    comprobar(
+        "los dos cambios constan como aplicados",
+        entradas.len() == 2 && entradas.iter().all(|e| e.situacion == Situacion::Aplicado),
+    );
     comprobar("servicio deshabilitado", config().contains("DISABLED"));
     comprobar("servicio parado", !marcha());
     let clave = r"SOFTWARE\LimpiadorWindowsPruebas\Ajuste";
@@ -140,7 +151,16 @@ fn probar(informe: &mut String) -> Result<(), String> {
     // Servicio sin programa: se elimina entero y vuelve con todos sus valores.
     sc(&["delete", SERVICIO]);
     std::thread::sleep(Duration::from_secs(1));
-    sc(&["create", SERVICIO, "binPath=", r"C:\no-existe-limpiador\x.exe -s", "start=", "delayed-auto", "depend=", "RpcSs"]);
+    sc(&[
+        "create",
+        SERVICIO,
+        "binPath=",
+        r"C:\no-existe-limpiador\x.exe -s",
+        "start=",
+        "delayed-auto",
+        "depend=",
+        "RpcSs",
+    ]);
     sc(&["description", SERVICIO, "Descripción de prueba"]);
     sc(&["failure", SERVICIO, "reset=", "60", "actions=", "restart/5000"]);
     let foto = || {
@@ -157,7 +177,8 @@ fn probar(informe: &mut String) -> Result<(), String> {
     let sitios = Sitios { servicios: Some((Raiz::Equipo, SERVICIOS.into())), ..Default::default() };
     let area = Registro(Some(sitios));
     // Solo el de prueba, aunque el equipo tenga otros servicios sin programa.
-    let ids: Vec<_> = area.buscar(&sid, &sistema(&sid))
+    let ids: Vec<_> = area
+        .buscar(&sid, &sistema(&sid))
         .into_iter()
         .filter(|r| r.objetivo == Objetivo::Servicio(SERVICIO.into()))
         .map(|r| r.id)
@@ -166,7 +187,10 @@ fn probar(informe: &mut String) -> Result<(), String> {
     let antes = foto();
     aplicar(&area, Modo::Quitar, "3", &ids)?;
     let existe = || sc(&["qc", SERVICIO]).contains("SERVICE_NAME");
-    comprobar("servicio eliminado", !existe() && h.leer()?.iter().any(|e| e.operacion == "3" && e.situacion == Situacion::Aplicado));
+    comprobar(
+        "servicio eliminado",
+        !existe() && h.leer()?.iter().any(|e| e.operacion == "3" && e.situacion == Situacion::Aplicado),
+    );
     deshacer(&[("3".into(), ids[0].clone())])?;
     comprobar("servicio recuperado", existe());
     comprobar("Windows ya conoce su inicio diferido", config().contains("DELAYED"));

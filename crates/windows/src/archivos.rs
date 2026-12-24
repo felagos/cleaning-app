@@ -160,7 +160,8 @@ mod pruebas {
     fn no_quita_un_acceso_con_mas_de_un_nombre() {
         let carpeta = std::env::temp_dir().join(format!("limpiador-prueba-doble-{}", std::process::id()));
         std::fs::create_dir_all(&carpeta).unwrap();
-        let carpeta = PathBuf::from(std::fs::canonicalize(carpeta).unwrap().to_string_lossy().trim_start_matches(r"\\?\"));
+        let carpeta =
+            PathBuf::from(std::fs::canonicalize(carpeta).unwrap().to_string_lossy().trim_start_matches(r"\\?\"));
         std::fs::write(carpeta.join("original.txt"), b"x").unwrap();
         std::fs::hard_link(carpeta.join("original.txt"), carpeta.join("trampa.lnk")).unwrap();
         assert!(leer_acceso(&carpeta.join("trampa.lnk")).is_err());

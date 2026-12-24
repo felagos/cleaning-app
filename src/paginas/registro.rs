@@ -74,33 +74,32 @@ impl PaginaRegistro {
                     .is_enabled(!ocupado)
                     .automation_name(format!("Seleccionar {}, {cuenta}", s.titulo()))
                     .min_width(0.0)
-                    .on_click(cx.callback(move |()| {
-                        msg::<Self>(Accion::MarcarSeccion(s, marca != Some(true)))
-                    })),
+                    .on_click(cx.callback(move |()| msg::<Self>(Accion::MarcarSeccion(s, marca != Some(true))))),
                 StackPanel::new().grid_column(1).children((parrafo(s.titulo()), parrafo(s.que_es()).font_size(12.0))),
                 TextBlock::new().text(&cuenta).grid_column(2).vertical_alignment(VerticalAlignment::Center),
             ));
-        let filas = grupo.iter().map(|r| {
-            let id = r.id.clone();
-            keyed(
-                r.id.clone(),
-                Grid::new().columns([GridLength::Auto, GridLength::STAR]).column_spacing(12.0).children((
-                    CheckBox::new()
-                        .is_checked(self.marcados.contains(&r.id))
-                        .is_enabled(!ocupado)
-                        .automation_name(format!("Seleccionar {}", r.nombre))
-                        .min_width(0.0)
-                        .on_is_checked_changed(cx.callback(move |v: Option<bool>| {
-                            msg::<Self>(Accion::Marcar(id.clone(), v == Some(true)))
-                        })),
-                    StackPanel::new().grid_column(1).children((
-                        parrafo(&r.nombre),
-                        parrafo(format!("Falta: {}", r.falta)).font_size(12.0),
-                        parrafo(format!("Está en: {}", r.lugar())).font_size(12.0),
+        let filas =
+            grupo.iter().map(|r| {
+                let id = r.id.clone();
+                keyed(
+                    r.id.clone(),
+                    Grid::new().columns([GridLength::Auto, GridLength::STAR]).column_spacing(12.0).children((
+                        CheckBox::new()
+                            .is_checked(self.marcados.contains(&r.id))
+                            .is_enabled(!ocupado)
+                            .automation_name(format!("Seleccionar {}", r.nombre))
+                            .min_width(0.0)
+                            .on_is_checked_changed(cx.callback(move |v: Option<bool>| {
+                                msg::<Self>(Accion::Marcar(id.clone(), v == Some(true)))
+                            })),
+                        StackPanel::new().grid_column(1).children((
+                            parrafo(&r.nombre),
+                            parrafo(format!("Falta: {}", r.falta)).font_size(12.0),
+                            parrafo(format!("Está en: {}", r.lugar())).font_size(12.0),
+                        )),
                     )),
-                )),
-            )
-        });
+                )
+            });
         keyed(
             s.titulo(),
             Expander::new()
@@ -168,9 +167,7 @@ impl Pagina for PaginaRegistro {
             return vec![modo];
         }
         let libre = !e.ocupado && !self.buscando;
-        let buscar = Button::new()
-            .is_enabled(libre)
-            .on_click(cx.callback(|()| msg::<Self>(Accion::Buscar)));
+        let buscar = Button::new().is_enabled(libre).on_click(cx.callback(|()| msg::<Self>(Accion::Buscar)));
         if self.restos.is_none() {
             return vec![modo, buscar.style(ButtonStyle::Accent).content("Buscar").into()];
         }
@@ -189,7 +186,9 @@ impl Pagina for PaginaRegistro {
 
     fn lista(&self, _: &str, e: &Entorno, cx: &Vc) -> Vec<KeyedView> {
         if !e.avanzado {
-            return mensaje("Esta sección es para usuarios que conocen el registro. Elige «Modo avanzado» para usarla.");
+            return mensaje(
+                "Esta sección es para usuarios que conocen el registro. Elige «Modo avanzado» para usarla.",
+            );
         }
         if self.buscando {
             return vec![keyed(
@@ -198,7 +197,9 @@ impl Pagina for PaginaRegistro {
             )];
         }
         let Some(restos) = &self.restos else {
-            return mensaje("Pulsa «Buscar» para comprobar el registro y los accesos directos. La búsqueda no cambia nada.");
+            return mensaje(
+                "Pulsa «Buscar» para comprobar el registro y los accesos directos. La búsqueda no cambia nada.",
+            );
         };
         if restos.is_empty() {
             return mensaje("No se ha encontrado ninguna entrada rota.");

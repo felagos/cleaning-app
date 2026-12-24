@@ -21,7 +21,6 @@ use windows::Win32::UI::Shell::{
 use windows::core::{GUID, HSTRING};
 use windows_registry::CURRENT_USER;
 
-
 /// Limpia dentro de esas carpetas de partida.
 pub struct LimpiadorWindows(pub Bases);
 
@@ -316,11 +315,8 @@ fn borrar_ruta(ruta: &Path) -> io::Result<()> {
             fs::remove_file(ruta)
         });
     }
-    let apartada = ruta.with_file_name(format!(
-        "~limpiador-{}-{}",
-        std::process::id(),
-        TURNO.fetch_add(1, Ordering::Relaxed)
-    ));
+    let apartada =
+        ruta.with_file_name(format!("~limpiador-{}-{}", std::process::id(), TURNO.fetch_add(1, Ordering::Relaxed)));
     fs::rename(ruta, &apartada)?;
     // La biblioteca estándar no sigue enlaces al borrar un árbol.
     fs::remove_dir_all(&apartada).inspect_err(|_| {
@@ -550,7 +546,11 @@ mod pruebas {
         let e = vec![Encargo {
             zona: "errores-windows".into(),
             // Con otras mayúsculas, como puede devolverlas Windows.
-            rutas: Some(vec![PathBuf::from(bueno.to_string_lossy().to_uppercase()), ajeno.clone(), c.0.join(r"Minidump\..\System32\vital.dll")]),
+            rutas: Some(vec![
+                PathBuf::from(bueno.to_string_lossy().to_uppercase()),
+                ajeno.clone(),
+                c.0.join(r"Minidump\..\System32\vital.dll"),
+            ]),
         }];
         assert_eq!(atender(&e, &LimpiadorWindows(c.bases())).borrados, 1);
         assert!(!bueno.exists() && otro.exists() && ajeno.exists());

@@ -39,13 +39,18 @@ impl Servicios for ServiciosWindows {
     fn detalle(&self, nombre: &str) -> Hecho<Option<DetalleServicio>> {
         let basicos = SERVICE_QUERY_CONFIG | SERVICE_QUERY_STATUS;
         // Algunos servicios no dejan consultar sus dependientes a un usuario normal.
-        let abierto = Servicio::abrir(nombre, (basicos | SERVICE_ENUMERATE_DEPENDENTS) as _).or_else(|e| {
-            if es(&e, &[ERROR_ACCESS_DENIED]) { Servicio::abrir(nombre, basicos as _) } else { Err(e) }
-        });
+        let abierto = Servicio::abrir(nombre, (basicos | SERVICE_ENUMERATE_DEPENDENTS) as _)
+            .or_else(|e| if es(&e, &[ERROR_ACCESS_DENIED]) { Servicio::abrir(nombre, basicos as _) } else { Err(e) });
         let leer = |s: Servicio| {
             let (inicio, ruta, visible) = s.configuracion()?;
             let en_marcha = s.en_marcha()?;
-            Ok(DetalleServicio { inicio, en_marcha, visible, ruta, dependientes_activos: s.dependientes_activos().ok() })
+            Ok(DetalleServicio {
+                inicio,
+                en_marcha,
+                visible,
+                ruta,
+                dependientes_activos: s.dependientes_activos().ok(),
+            })
         };
         match abierto.and_then(leer) {
             Ok(d) => Ok(Some(d)),
@@ -192,9 +197,7 @@ impl Servicio {
     fn poner_diferido(&self, diferido: bool) -> windows::core::Result<()> {
         let info = SERVICE_DELAYED_AUTO_START_INFO { fDelayedAutostart: diferido.into() };
         // SAFETY: la estructura corresponde al nivel pedido.
-        unsafe {
-            ChangeServiceConfig2W(self.0, SERVICE_CONFIG_DELAYED_AUTO_START_INFO, Some((&raw const info).cast()))
-        }
+        unsafe { ChangeServiceConfig2W(self.0, SERVICE_CONFIG_DELAYED_AUTO_START_INFO, Some((&raw const info).cast())) }
     }
 
     /// Pide la parada y espera un poco. Devuelve si ha terminado parado.
@@ -217,9 +220,12 @@ impl Servicio {
 
 /// Lo crea a través de Windows, para que exista sin reiniciar, y después repone cada valor.
 fn devolver_servicio(nombre: &str, contenido: &[Hoja]) -> windows::core::Result<()> {
-    let danada = || windows::core::Error::new(HRESULT(0x8000_4005_u32 as i32), "La copia guardada del servicio está incompleta.");
+    let danada = || {
+        windows::core::Error::new(HRESULT(0x8000_4005_u32 as i32), "La copia guardada del servicio está incompleta.")
+    };
     let raiz = contenido.iter().find(|h| h.clave.is_empty()).ok_or_else(danada)?;
-    let buscar = |n: &str| raiz.valores.iter().find(|(v, ..)| v.eq_ignore_ascii_case(n)).map(|(_, b)| b.bytes.as_slice());
+    let buscar =
+        |n: &str| raiz.valores.iter().find(|(v, ..)| v.eq_ignore_ascii_case(n)).map(|(_, b)| b.bytes.as_slice());
     let numero = |n: &str| buscar(n).and_then(|b| b.try_into().ok()).map(u32::from_le_bytes).ok_or_else(danada);
     let texto = |n: &str| -> Option<HSTRING> {
         let letras: Vec<u16> = buscar(n)?.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();

@@ -155,10 +155,9 @@ fn aplicar_pasos(pasos: &[Paso], copias: &[Copia], sistema: &Sistema) -> Cierre 
                 let _ = restaurar(&copias[i..=i], sistema);
                 let (situacion, error) = match restaurar(&copias[..i], sistema) {
                     Ok(_) => (Situacion::Fallido, e.motivo()),
-                    Err(m) => (
-                        Situacion::Pendiente,
-                        format!("{} Además, no se pudo dejar todo como estaba. {m}", e.motivo()),
-                    ),
+                    Err(m) => {
+                        (Situacion::Pendiente, format!("{} Además, no se pudo dejar todo como estaba. {m}", e.motivo()))
+                    }
                 };
                 return Cierre { situacion: Some(situacion), error: Some(error), nota: None };
             }
@@ -239,7 +238,11 @@ fn restaurar(copias: &[Copia], s: &Sistema) -> Resultado<Nota> {
             }
             Copia::ServicioEntero { nombre, contenido } => {
                 // Si un programa lo ha vuelto a instalar, se respeta el suyo.
-                if s.servicios.existe(nombre) { Ok(None) } else { s.servicios.recrear(nombre, contenido).map(|()| None) }
+                if s.servicios.existe(nombre) {
+                    Ok(None)
+                } else {
+                    s.servicios.recrear(nombre, contenido).map(|()| None)
+                }
             }
             Copia::Clave { raiz, clave, contenido } => {
                 // Igual que con los servicios.
@@ -249,7 +252,8 @@ fn restaurar(copias: &[Copia], s: &Sistema) -> Resultado<Nota> {
                     contenido
                         .iter()
                         .try_for_each(|h| {
-                            let destino = if h.clave.is_empty() { clave.clone() } else { format!("{clave}\\{}", h.clave) };
+                            let destino =
+                                if h.clave.is_empty() { clave.clone() } else { format!("{clave}\\{}", h.clave) };
                             s.registro.crear(*raiz, &destino)?;
                             h.valores.iter().try_for_each(|(n, v)| s.registro.escribir(*raiz, &destino, n, v))
                         })
@@ -284,7 +288,14 @@ fn restaurar_servicio(nombre: &str, inicio: u32, diferido: bool, en_marcha: bool
     Ok((!arranca).then_some("Windows lo iniciará cuando lo necesite o al reiniciar."))
 }
 
-fn restaurar_valor(raiz: Raiz, clave: &str, valor: &str, tramos: usize, previo: Option<&Valor>, s: &Sistema) -> Hecho<()> {
+fn restaurar_valor(
+    raiz: Raiz,
+    clave: &str,
+    valor: &str,
+    tramos: usize,
+    previo: Option<&Valor>,
+    s: &Sistema,
+) -> Hecho<()> {
     if let Some(dato) = previo {
         return s.registro.escribir(raiz, clave, valor, dato);
     }
@@ -430,13 +441,15 @@ mod pruebas {
                 _: &str,
                 s: &'a Sistema,
             ) -> Box<dyn Iterator<Item = Propuesta> + 'a> {
-                Box::new(ids.iter().map(|id| Propuesta {
-                    id: id.clone(),
-                    nombre: "Abrir con".into(),
-                    pasos: s
-                        .copiar_clave(Raiz::Usuario, r"Menu\Abrir")
-                        .map(|copia| vec![Paso { copia, accion: Accion::Quitar }])
-                        .map_err(|e| e.motivo()),
+                Box::new(ids.iter().map(|id| {
+                    Propuesta {
+                        id: id.clone(),
+                        nombre: "Abrir con".into(),
+                        pasos: s
+                            .copiar_clave(Raiz::Usuario, r"Menu\Abrir")
+                            .map(|copia| vec![Paso { copia, accion: Accion::Quitar }])
+                            .map_err(|e| e.motivo()),
+                    }
                 }))
             }
         }

@@ -52,8 +52,9 @@ pub fn interpretar(args: &[String], areas: &Areas) -> Option<Orden> {
             })
             .collect::<Option<Vec<_>>>()
             .map(Orden::Deshacer),
-        [LIMPIAR, operacion, lista] if es_operacion(operacion) => limpieza::de_argumento(lista)
-            .map(|encargos| Orden::Limpiar { operacion: (*operacion).into(), encargos }),
+        [LIMPIAR, operacion, lista] if es_operacion(operacion) => {
+            limpieza::de_argumento(lista).map(|encargos| Orden::Limpiar { operacion: (*operacion).into(), encargos })
+        }
         [orden, resto @ ..] => {
             let area = *areas.iter().find(|a| a.orden() == *orden)?;
             // El modo solo se indica si el área tiene más de uno.
@@ -130,9 +131,7 @@ pub fn atender(
             motor::aplicar(area, modo, &operacion, &sid, &ids, &para(&sid), almacen)
         }
         Orden::Deshacer(referencias) => motor::deshacer(&referencias, para, almacen),
-        Orden::Limpiar { operacion, encargos } => {
-            buzon.dejar(&operacion, limpieza::atender(&encargos, limpiador))
-        }
+        Orden::Limpiar { operacion, encargos } => buzon.dejar(&operacion, limpieza::atender(&encargos, limpiador)),
     }
 }
 
@@ -199,13 +198,20 @@ mod pruebas {
         let e = Espia(RefCell::default());
         for (area, modo, id, texto) in [
             (AREAS[0], Modo::Desactivar, "TrkWks", "--aplicar 1 S-1-5-21-1-2-3-1001 TrkWks"),
-            (AREAS[1], Modo::Quitar, "inicio-0123456789abcdef", "--inicio quitar 1 S-1-5-21-1-2-3-1001 inicio-0123456789abcdef"),
+            (
+                AREAS[1],
+                Modo::Quitar,
+                "inicio-0123456789abcdef",
+                "--inicio quitar 1 S-1-5-21-1-2-3-1001 inicio-0123456789abcdef",
+            ),
             (AREAS[2], Modo::Quitar, "resto-0123456789abcdef", "--restos 1 S-1-5-21-1-2-3-1001 resto-0123456789abcdef"),
         ] {
             assert!(pedir_cambio(&e, area, modo, "1", SID, &[id.into()]).is_ok());
             assert_eq!(*e.0.borrow(), texto);
             let partes: Vec<String> = texto.split(' ').map(Into::into).collect();
-            let Some(Orden::Cambiar { area: a, modo: m, ids, .. }) = interpretar(&partes, AREAS) else { panic!("{texto}") };
+            let Some(Orden::Cambiar { area: a, modo: m, ids, .. }) = interpretar(&partes, AREAS) else {
+                panic!("{texto}")
+            };
             assert_eq!((a.orden(), m, ids), (area.orden(), modo, vec![id.to_string()]));
         }
         let muchos = vec!["resto-0123456789abcdef".to_string(); 2000];

@@ -105,7 +105,9 @@ fn pedir(parametros: &str) -> Result<(), Fallo> {
         match salida as i32 {
             codigo::HECHO => Ok(()),
             codigo::SIN_PERMISOS => Err(Fallo::Rechazado),
-            codigo::SIN_HISTORIAL => Err(Fallo::Otro("No se pudo guardar o leer la copia del historial. El proceso se detuvo ahí.".into())),
+            codigo::SIN_HISTORIAL => {
+                Err(Fallo::Otro("No se pudo guardar o leer la copia del historial. El proceso se detuvo ahí.".into()))
+            }
             c => Err(Fallo::Otro(format!("El proceso con permisos terminó con el código {c}."))),
         }
     }

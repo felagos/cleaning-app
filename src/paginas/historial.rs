@@ -101,12 +101,14 @@ impl Pagina for PaginaHistorial {
                     parrafo(format!("{situacion}. {}", fecha_local(e.fecha))).font_size(12.0).into(),
                 ];
                 textos.extend(
-                    [&e.nota, &e.error].into_iter().filter(|t| !t.is_empty()).map(|t| parrafo(t).font_size(12.0).into()),
+                    [&e.nota, &e.error]
+                        .into_iter()
+                        .filter(|t| !t.is_empty())
+                        .map(|t| parrafo(t).font_size(12.0).into()),
                 );
                 let referencia = e.referencia();
-                let mut hijos: Vec<View> = vec![
-                    StackPanel::new().vertical_alignment(VerticalAlignment::Center).children(textos).into(),
-                ];
+                let mut hijos: Vec<View> =
+                    vec![StackPanel::new().vertical_alignment(VerticalAlignment::Center).children(textos).into()];
                 if e.se_puede_deshacer() {
                     let r = referencia.clone();
                     hijos.push(

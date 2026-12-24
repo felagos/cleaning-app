@@ -89,11 +89,10 @@ impl PaginaCatalogo {
                     .is_enabled(desactivable(l) && !entorno.ocupado)
                     .automation_name(format!("Seleccionar {}, {}", el.nombre, l.texto))
                     .min_width(0.0)
-                    .on_is_checked_changed(cx.callback(move |v: Option<bool>| msg::<Self>(Accion::Marcar(id, v == Some(true))))),
-                StackPanel::new().grid_column(1).children((
-                    parrafo(el.nombre),
-                    parrafo(el.que_hace).font_size(12.0),
-                )),
+                    .on_is_checked_changed(
+                        cx.callback(move |v: Option<bool>| msg::<Self>(Accion::Marcar(id, v == Some(true)))),
+                    ),
+                StackPanel::new().grid_column(1).children((parrafo(el.nombre), parrafo(el.que_hace).font_size(12.0))),
                 TextBlock::new().text(estado).grid_column(2).vertical_alignment(VerticalAlignment::Center),
             ));
         let riesgo = match el.riesgo {
@@ -200,7 +199,7 @@ impl Pagina for PaginaCatalogo {
                         .orientation(Orientation::Horizontal)
                         .spacing(12.0)
                         .margin(Thickness::xy(0.0, 24.0))
-                        .children((ProgressRing::new().automation_name("Cargando"), "Leyendo el estado de Windows"))
+                        .children((ProgressRing::new().automation_name("Cargando"), "Leyendo el estado de Windows")),
                 )];
             }
             Datos::Fallo(motivo) => {
@@ -213,7 +212,8 @@ impl Pagina for PaginaCatalogo {
         }
         let mut lista = Vec::new();
         for (estado, titulo, nota) in GRUPOS {
-            let grupo: Vec<_> = self.lecturas().iter().filter(|l| l.estado == estado && self.visible(l, vista, e)).collect();
+            let grupo: Vec<_> =
+                self.lecturas().iter().filter(|l| l.estado == estado && self.visible(l, vista, e)).collect();
             if grupo.is_empty() {
                 continue;
             }
@@ -227,10 +227,7 @@ impl Pagina for PaginaCatalogo {
             if !nota.is_empty() {
                 cabecera.push(parrafo(nota).font_size(12.0).into());
             }
-            lista.push(keyed(
-                titulo,
-                StackPanel::new().margin(Thickness::new(0.0, 20.0, 0.0, 4.0)).children(cabecera),
-            ));
+            lista.push(keyed(titulo, StackPanel::new().margin(Thickness::new(0.0, 20.0, 0.0, 4.0)).children(cabecera)));
             lista.extend(grupo.into_iter().map(|l| self.tarjeta(l, e, cx)));
         }
         if lista.is_empty() {

@@ -137,10 +137,7 @@ pub fn parrafo(texto: impl AsRef<str>) -> TextBlock {
 
 pub fn dato(titulo: &str, texto: impl AsRef<str>) -> View {
     StackPanel::new()
-        .children((
-            parrafo(titulo).font_weight(FontWeight::SEMI_BOLD),
-            parrafo(texto).is_text_selection_enabled(true),
-        ))
+        .children((parrafo(titulo).font_weight(FontWeight::SEMI_BOLD), parrafo(texto).is_text_selection_enabled(true)))
         .into()
 }
 

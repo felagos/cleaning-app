@@ -84,8 +84,7 @@ impl Principal {
             }
         };
         for v in self.paginas.iter().flat_map(|p| p.vistas()) {
-            let item: View =
-                elemento_de_menu(v.clave, v.titulo, v.glifo).is_selected(self.vista == v.clave).into();
+            let item: View = elemento_de_menu(v.clave, v.titulo, v.glifo).is_selected(self.vista == v.clave).into();
             // Las vistas seguidas del mismo grupo van juntas.
             match (v.grupo, &mut grupo) {
                 (Some(g), Some((actual, hijos))) if g == *actual => hijos.push(item),
@@ -158,14 +157,9 @@ impl Component for Principal {
 
     fn view(&self, _: &(), cx: &mut ViewContext<Self>) -> View {
         cx.window_visuals(
-            WindowVisuals::new()
-                .backdrop(SystemBackdrop::Mica)
-                .client_size(1120.0, 760.0)
-                .constraints(WindowConstraints {
-                    min_width: Some(480.0),
-                    min_height: Some(400.0),
-                    ..Default::default()
-                }),
+            WindowVisuals::new().backdrop(SystemBackdrop::Mica).client_size(1120.0, 760.0).constraints(
+                WindowConstraints { min_width: Some(480.0), min_height: Some(400.0), ..Default::default() },
+            ),
         );
 
         let (abierta, vista) = self.abierta();

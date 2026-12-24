@@ -23,6 +23,11 @@ impl Raiz {
         }
     }
 
+    /// Forma parte del texto del que salen los identificadores guardados: no se puede cambiar.
+    pub(crate) fn huella(self) -> &'static str {
+        if self == Self::Equipo { "Equipo" } else { "Usuario" }
+    }
+
     pub fn abreviada(self) -> &'static str {
         if self == Self::Equipo { "HKLM" } else { "HKCU" }
     }
@@ -122,8 +127,15 @@ fn hojas_de_texto(texto: &str) -> Option<Vec<Hoja>> {
 /// Estado anterior de una pieza, suficiente para dejarla como estaba.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Copia {
-    Servicio { nombre: String, inicio: u32, diferido: bool, en_marcha: bool },
-    Tarea { ruta: String },
+    Servicio {
+        nombre: String,
+        inicio: u32,
+        diferido: bool,
+        en_marcha: bool,
+    },
+    Tarea {
+        ruta: String,
+    },
     Valor {
         raiz: Raiz,
         clave: String,
@@ -134,11 +146,21 @@ pub enum Copia {
         previo: Option<Valor>,
     },
     /// Acceso directo, con su contenido.
-    Archivo { ruta: PathBuf, bytes: Vec<u8> },
+    Archivo {
+        ruta: PathBuf,
+        bytes: Vec<u8>,
+    },
     /// Una clave entera. Las subclaves van después de la que las contiene.
-    Clave { raiz: Raiz, clave: String, contenido: Vec<Hoja> },
+    Clave {
+        raiz: Raiz,
+        clave: String,
+        contenido: Vec<Hoja>,
+    },
     /// Un servicio completo, con todo lo que guarda su clave.
-    ServicioEntero { nombre: String, contenido: Vec<Hoja> },
+    ServicioEntero {
+        nombre: String,
+        contenido: Vec<Hoja>,
+    },
 }
 
 impl Copia {
@@ -174,11 +196,9 @@ impl Copia {
                 diferido: *diferido == "1",
                 en_marcha: *en_marcha == "1",
             },
-            ["clave", raiz, clave, hojas] => Self::Clave {
-                raiz: Raiz::de_texto(raiz)?,
-                clave: (*clave).into(),
-                contenido: hojas_de_texto(hojas)?,
-            },
+            ["clave", raiz, clave, hojas] => {
+                Self::Clave { raiz: Raiz::de_texto(raiz)?, clave: (*clave).into(), contenido: hojas_de_texto(hojas)? }
+            }
             ["servicio-entero", nombre, hojas] => {
                 Self::ServicioEntero { nombre: (*nombre).into(), contenido: hojas_de_texto(hojas)? }
             }
@@ -253,7 +273,14 @@ impl Sistema {
     }
 
     fn copiar_hojas(&self, raiz: Raiz, clave: &str) -> Hecho<Vec<Hoja>> {
-        fn recorrer(s: &Sistema, raiz: Raiz, clave: &str, rel: &str, hojas: &mut Vec<Hoja>, total: &mut usize) -> Hecho<()> {
+        fn recorrer(
+            s: &Sistema,
+            raiz: Raiz,
+            clave: &str,
+            rel: &str,
+            hojas: &mut Vec<Hoja>,
+            total: &mut usize,
+        ) -> Hecho<()> {
             let valores = s.registro.valores(raiz, clave)?;
             *total += rel.len() + valores.iter().map(|(n, v)| n.len() + v.bytes.len()).sum::<usize>();
             if *total > MAXIMO_CLAVE {
@@ -304,7 +331,10 @@ mod pruebas {
                 raiz: Raiz::Usuario,
                 clave: r"A\B".into(),
                 contenido: vec![
-                    Hoja { clave: String::new(), valores: vec![(String::new(), v(1, &[0])), ("a|b:c;\t".into(), v(3, &[]))] },
+                    Hoja {
+                        clave: String::new(),
+                        valores: vec![(String::new(), v(1, &[0])), ("a|b:c;\t".into(), v(3, &[]))],
+                    },
                     Hoja { clave: "Sub".into(), valores: vec![] },
                 ],
             },

@@ -101,7 +101,8 @@ fn leer_tareas(elemento: &'static Elemento, rutas: &[&str], s: &Sistema) -> Opti
     if total + fallos == 0 {
         return None;
     }
-    let (estado, texto) = resumir(total - habilitadas, total, fallos, ["Programada", "Desactivada", "Desactivada en parte"]);
+    let (estado, texto) =
+        resumir(total - habilitadas, total, fallos, ["Programada", "Desactivada", "Desactivada en parte"]);
     Some(Lectura { elemento, estado, texto, tecnico })
 }
 

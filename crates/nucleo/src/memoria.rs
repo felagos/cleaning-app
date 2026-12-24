@@ -3,8 +3,8 @@
 use crate::cambio::{Hoja, Raiz, SERVICIOS, Valor};
 use crate::motor::{Cierre, Entrada};
 use crate::puertos::{
-    Almacen, Archivo, Archivos, Causa, DetalleServicio, ErrorSistema, EstadoServicio, Hecho, Hijo, Programas,
-    Registro, Servicios, Sistema, Tareas,
+    Almacen, Archivo, Archivos, Causa, DetalleServicio, ErrorSistema, EstadoServicio, Hecho, Hijo, Programas, Registro,
+    Servicios, Sistema, Tareas,
 };
 use std::cell::RefCell;
 use std::collections::BTreeMap;

@@ -79,12 +79,15 @@ fn el_registro_vuelve_exactamente_a_como_estaba() {
     let k = CURRENT_USER.create(format!("{}\\Existe", z.0)).unwrap();
     k.set_u32("Numero", 7).unwrap();
     k.set_expand_string("Texto", "%TEMP%").unwrap();
-    let area = area(elemento("p", ajustes(vec![
-        z.regla("Existe", "Numero", Dato::Numero(0)),
-        z.regla("Existe", "Texto", Dato::Texto("Deny")),
-        z.regla("Existe", "NoEstaba", Dato::Numero(1)),
-        z.regla(r"Nueva\Dentro", "V", Dato::Numero(1)),
-    ])));
+    let area = area(elemento(
+        "p",
+        ajustes(vec![
+            z.regla("Existe", "Numero", Dato::Numero(0)),
+            z.regla("Existe", "Texto", Dato::Texto("Deny")),
+            z.regla("Existe", "NoEstaba", Dato::Numero(1)),
+            z.regla(r"Nueva\Dentro", "V", Dato::Numero(1)),
+        ]),
+    ));
     let h = z.historial();
     aplicar(&h, &area, Modo::Desactivar, "1", &["p".into()]);
     assert_eq!(h.leer().unwrap()[0].situacion, Situacion::Aplicado);
@@ -239,7 +242,11 @@ fn los_restos_se_quitan_y_vuelven_iguales() {
     let dll = CURRENT_USER.create(clave("Dll")).unwrap();
     dll.set_u32(falso, 2).unwrap();
     dll.set_u32(r"C:\Windows\System32\kernel32.dll", 1).unwrap();
-    CURRENT_USER.create(clave(r"Son\App\Aviso\.Current")).unwrap().set_string("", r"C:\no-existe-limpiador\a.wav").unwrap();
+    CURRENT_USER
+        .create(clave(r"Son\App\Aviso\.Current"))
+        .unwrap()
+        .set_string("", r"C:\no-existe-limpiador\a.wav")
+        .unwrap();
     CURRENT_USER.create(clave("Ayuda")).unwrap().set_string("vieja.chm", r"C:\no-existe-limpiador").unwrap();
     let en = |n: &str| vec![(Raiz::Usuario, clave(n))];
     let sitios = Sitios {
@@ -294,7 +301,9 @@ fn solo_ofrece_servicios_que_no_puede_necesitar_nadie() {
     crear("Controlador", 1, falso, "LocalSystem");
     crear("ConClave", 0x10, falso, r".\alguien");
     crear("Necesario", 0x10, falso, "LocalSystem");
-    crear("Otro", 0x10, r"C:\Windows\explorer.exe", "LocalSystem").set_multi_string("DependOnService", &["necesario"]).unwrap();
+    crear("Otro", 0x10, r"C:\Windows\explorer.exe", "LocalSystem")
+        .set_multi_string("DependOnService", &["necesario"])
+        .unwrap();
     crear("DeWindows", 0x20, r"%windir%\no-existe-limpiador.exe", "LocalSystem");
     let sid = sid_actual().unwrap();
     let sitios = Sitios { servicios: Some((Raiz::Usuario, ruta.clone())), ..Default::default() };

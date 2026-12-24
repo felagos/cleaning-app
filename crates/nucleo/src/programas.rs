@@ -28,7 +28,10 @@ mod pruebas {
     fn saca_el_programa_de_cada_forma_de_orden() {
         for (orden, ruta) in [
             (r#""D:\Steam\steam.exe" -silent"#, r"D:\Steam\steam.exe"),
-            (r"C:\Program Files\Docker\Docker\Docker Desktop.exe", r"C:\Program Files\Docker\Docker\Docker Desktop.exe"),
+            (
+                r"C:\Program Files\Docker\Docker\Docker Desktop.exe",
+                r"C:\Program Files\Docker\Docker\Docker Desktop.exe",
+            ),
             (r#"C:\Program Files\P\P.Launcher.exe "----ms:a.exe""#, r"C:\Program Files\P\P.Launcher.exe"),
             (r"C:\a.exe.d\b.exe -x", r"C:\a.exe.d\b.exe"),
             ("rundll32 algo.dll", "rundll32"),

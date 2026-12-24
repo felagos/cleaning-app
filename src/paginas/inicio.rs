@@ -91,8 +91,12 @@ impl PaginaInicio {
             detalle.push(dato("Antes de cambiarlo", t));
         }
         match p.archivo {
-            Archivo::Falta => detalle.push(dato("Estado", "El programa que abría ya no está en el equipo. Puedes quitar la entrada.")),
-            Archivo::SinComprobar => detalle.push(dato("Estado", "No se ha podido comprobar si el programa sigue en el equipo.")),
+            Archivo::Falta => {
+                detalle.push(dato("Estado", "El programa que abría ya no está en el equipo. Puedes quitar la entrada."))
+            }
+            Archivo::SinComprobar => {
+                detalle.push(dato("Estado", "No se ha podido comprobar si el programa sigue en el equipo."))
+            }
             Archivo::Existe => {}
         }
         let origen = match &e.lugar {

@@ -114,8 +114,7 @@ impl Busqueda<'_> {
             }
             let (Some(nombre), Some(orden)) = (leer("DisplayName"), leer("UninstallString")) else { continue };
             let Some(programa) = programa_de(&orden, &*self.0.programas).filter(|p| self.falta(p)) else { continue };
-            let carpeta_falta =
-                leer("InstallLocation").is_none_or(|t| self.estado(&self.limpia(&t)) == Archivo::Falta);
+            let carpeta_falta = leer("InstallLocation").is_none_or(|t| self.estado(&self.limpia(&t)) == Archivo::Falta);
             let icono_falta = leer("DisplayIcon").is_none_or(|t| {
                 // El icono puede llevar un número: «programa.exe,0».
                 let t =

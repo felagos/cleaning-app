@@ -20,10 +20,18 @@ const CARPETA: &str = r"Microsoft\Windows\Start Menu\Programs\Startup";
 /// Dónde está declarada la entrada.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Lugar {
-    Registro { raiz: Raiz, clave: String },
-    Carpeta { raiz: Raiz, ruta: PathBuf },
+    Registro {
+        raiz: Raiz,
+        clave: String,
+    },
+    Carpeta {
+        raiz: Raiz,
+        ruta: PathBuf,
+    },
     /// Aplicación de Microsoft Store: se puede desactivar, pero no tiene entrada que quitar.
-    Paquete { clave: String },
+    Paquete {
+        clave: String,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -47,9 +55,11 @@ impl Entrada {
         let (origen, aprobacion) = match &lugar {
             Lugar::Registro { raiz, clave } => {
                 let sub = if clave.contains("WOW6432Node") { "Run32" } else { "Run" };
-                (format!("r{raiz:?}|{clave}"), Some((*raiz, format!("{aprobados}\\{sub}"))))
+                (format!("r{}|{clave}", raiz.huella()), Some((*raiz, format!("{aprobados}\\{sub}"))))
             }
-            Lugar::Carpeta { raiz, .. } => (format!("c{raiz:?}"), Some((*raiz, format!("{aprobados}\\StartupFolder")))),
+            Lugar::Carpeta { raiz, .. } => {
+                (format!("c{}", raiz.huella()), Some((*raiz, format!("{aprobados}\\StartupFolder"))))
+            }
             Lugar::Paquete { clave } => (format!("p|{clave}"), None),
         };
         let id = identificador(PREFIJO, &format!("{origen}|{nombre}"));
@@ -149,14 +159,16 @@ impl AreaReversible for Inicio {
         sistema: &'a Sistema,
     ) -> Box<dyn Iterator<Item = Propuesta> + 'a> {
         let entradas = self.listar(sid, sistema).into_iter().filter(|e| ids.contains(&e.id));
-        Box::new(entradas.map(move |e| Propuesta {
-            pasos: match modo {
-                Modo::Desactivar => desactivar(&e, sistema),
-                Modo::Quitar => quitar(&e, sistema),
+        Box::new(entradas.map(move |e| {
+            Propuesta {
+                pasos: match modo {
+                    Modo::Desactivar => desactivar(&e, sistema),
+                    Modo::Quitar => quitar(&e, sistema),
+                }
+                .map_err(|e| e.motivo()),
+                id: e.id,
+                nombre: e.visible,
             }
-            .map_err(|e| e.motivo()),
-            id: e.id,
-            nombre: e.visible,
         }))
     }
 }
@@ -343,6 +355,10 @@ mod pruebas {
         let lugar = Lugar::Registro { raiz: Raiz::Usuario, clave: RUN.into() };
         let e = Entrada::nueva(lugar, "LimpiadorPruebaInicio".into(), String::new(), String::new(), APROBADOS);
         assert_eq!(e.id, "inicio-95c3e88190bba29e");
+        let id = |lugar| Entrada::nueva(lugar, "x.lnk".into(), String::new(), String::new(), APROBADOS).id;
+        assert_eq!(id(Lugar::Carpeta { raiz: Raiz::Equipo, ruta: PathBuf::new() }), "inicio-71bdc751b367957a");
+        assert_eq!(id(Lugar::Registro { raiz: Raiz::Equipo, clave: RUN_32.into() }), "inicio-c9aa85ef2d5da1ef");
+        assert_eq!(id(Lugar::Paquete { clave: r"A\B".into() }), "inicio-d8959f7431ab776f");
     }
 
     #[test]

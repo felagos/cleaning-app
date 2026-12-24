@@ -72,7 +72,9 @@ fn limpiar(propias: &[Pieza], encargos: &[Encargo]) -> Aviso {
         match equipo::pedir_limpieza(&nueva_operacion(), encargos) {
             Ok(b) => total.sumar(b),
             Err(Fallo::Rechazado) => {
-                problema = Some("No se ha tocado lo que está en carpetas de Windows, porque no se aceptó el permiso.".to_string());
+                problema = Some(
+                    "No se ha tocado lo que está en carpetas de Windows, porque no se aceptó el permiso.".to_string(),
+                );
             }
             Err(Fallo::Otro(m)) => problema = Some(m),
         }
@@ -218,17 +220,11 @@ impl PaginaLimpieza {
         let id = h.zona.id;
         let q = busqueda.trim().to_lowercase();
         // La búsqueda filtra los archivos si alguno coincide; si solo coincide la categoría, salen todos.
-        let coinciden: Vec<_> = h
-            .piezas
-            .iter()
-            .enumerate()
-            .filter(|(_, p)| q.is_empty() || p.nombre.to_lowercase().contains(&q))
-            .collect();
+        let coinciden: Vec<_> =
+            h.piezas.iter().enumerate().filter(|(_, p)| q.is_empty() || p.nombre.to_lowercase().contains(&q)).collect();
         let piezas = if coinciden.is_empty() { h.piezas.iter().enumerate().collect() } else { coinciden };
-        let mut filas = vec![keyed(
-            "titulo",
-            TextBlock::new().text("Elegir uno a uno").font_weight(FontWeight::SEMI_BOLD),
-        )];
+        let mut filas =
+            vec![keyed("titulo", TextBlock::new().text("Elegir uno a uno").font_weight(FontWeight::SEMI_BOLD))];
         filas.extend(piezas.iter().take(FILAS).map(|&(i, p)| {
             let medida = match (&p.objetivo, h.zona.apartado) {
                 (Objetivo::ZonaEntera, _) => String::new(),
@@ -250,9 +246,9 @@ impl PaginaLimpieza {
                             .is_enabled(!ocupado)
                             .automation_name(format!("Seleccionar {}, {medida}", p.nombre))
                             .min_width(0.0)
-                            .on_is_checked_changed(cx.callback(move |v: Option<bool>| {
-                                msg::<Self>(Accion::Marcar(id, i, v == Some(true)))
-                            })),
+                            .on_is_checked_changed(
+                                cx.callback(move |v: Option<bool>| msg::<Self>(Accion::Marcar(id, i, v == Some(true)))),
+                            ),
                         StackPanel::new().grid_column(1).children(textos),
                         TextBlock::new().text(&medida).grid_column(2).vertical_alignment(VerticalAlignment::Center),
                     )),
@@ -300,9 +296,9 @@ impl Pagina for PaginaLimpieza {
                 self.vaciar();
                 self.fase = Fase::Analizando;
                 e.aviso = None;
-                self.tarea = Some(cx.spawn_background(|ficha| {
-                    msg::<Self>(Accion::Analizado(analizar(&|| ficha.is_cancelled())))
-                }));
+                self.tarea = Some(
+                    cx.spawn_background(|ficha| msg::<Self>(Accion::Analizado(analizar(&|| ficha.is_cancelled())))),
+                );
             }
             Accion::Cancelar => {
                 if let Some(t) = self.tarea.take() {
@@ -353,8 +349,8 @@ impl Pagina for PaginaLimpieza {
                         propias.extend(elegidas.into_iter().cloned());
                         continue;
                     }
-                    let entera = elegidas.len() == h.piezas.len()
-                        || elegidas.iter().any(|p| p.objetivo == Objetivo::ZonaEntera);
+                    let entera =
+                        elegidas.len() == h.piezas.len() || elegidas.iter().any(|p| p.objetivo == Objetivo::ZonaEntera);
                     let rutas = elegidas.iter().filter_map(|p| match &p.objetivo {
                         Objetivo::Ruta(r) => Some(r.clone()),
                         _ => None,

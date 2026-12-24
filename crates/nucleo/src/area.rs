@@ -60,9 +60,10 @@ pub trait AreaReversible: Sync {
 /// Identificador estable a partir de lo que distingue a un elemento. FNV-1a de 64 bits: solo
 /// distingue entradas, no protege nada.
 pub fn identificador(prefijo: &str, texto: &str) -> String {
-    let h = texto.to_lowercase().bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-    });
+    let h = texto
+        .to_lowercase()
+        .bytes()
+        .fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
     format!("{prefijo}-{h:016x}")
 }
 

@@ -70,7 +70,10 @@ pub fn buscar(id: &str) -> Option<&'static Zona> {
 pub enum Objetivo {
     Ruta(PathBuf),
     /// El archivo guardado en la Papelera y su ficha con el nombre original.
-    Papelera { datos: PathBuf, ficha: PathBuf },
+    Papelera {
+        datos: PathBuf,
+        ficha: PathBuf,
+    },
     Clave(&'static str),
     /// Carpeta que solo se puede leer con permisos: se limpia entera, sin conocer su contenido.
     ZonaEntera,
@@ -156,9 +159,8 @@ pub fn de_argumento(texto: &str) -> Option<Vec<Encargo>> {
         .map(|parte| {
             let mut campos = parte.split(':');
             let zona = buscar(campos.next()?).filter(|z| z.sistema)?;
-            let rutas: Vec<PathBuf> = campos
-                .map(|h| String::from_utf8(de_hex(h)?).ok().map(PathBuf::from))
-                .collect::<Option<_>>()?;
+            let rutas: Vec<PathBuf> =
+                campos.map(|h| String::from_utf8(de_hex(h)?).ok().map(PathBuf::from)).collect::<Option<_>>()?;
             Some(Encargo { zona: zona.id.into(), rutas: (!rutas.is_empty()).then_some(rutas) })
         })
         .collect()
@@ -177,7 +179,9 @@ pub fn atender(encargos: &[Encargo], limpiador: &dyn Limpiador) -> Balance {
         let Some(zona) = buscar(&e.zona).filter(|z| z.sistema) else { continue };
         let mut hallazgo = limpiador.analizar(zona, &|| false);
         if let Some(rutas) = &e.rutas {
-            hallazgo.piezas.retain(|p| matches!(&p.objetivo, Objetivo::Ruta(r) if rutas.iter().any(|x| misma_ruta(x, r))));
+            hallazgo
+                .piezas
+                .retain(|p| matches!(&p.objetivo, Objetivo::Ruta(r) if rutas.iter().any(|x| misma_ruta(x, r))));
         }
         total.sumar(limpiador.borrar(&hallazgo.piezas));
     }

@@ -62,8 +62,15 @@ impl Seccion {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Objetivo {
     /// La clave entera, con todo lo que contiene.
-    Clave { raiz: Raiz, clave: String },
-    Valor { raiz: Raiz, clave: String, valor: String },
+    Clave {
+        raiz: Raiz,
+        clave: String,
+    },
+    Valor {
+        raiz: Raiz,
+        clave: String,
+        valor: String,
+    },
     Acceso(PathBuf),
     /// Servicio completo, por su nombre interno.
     Servicio(String),
@@ -82,8 +89,8 @@ pub struct Resto {
 impl Resto {
     fn nuevo(seccion: Seccion, nombre: String, falta: String, objetivo: Objetivo) -> Self {
         let origen = match &objetivo {
-            Objetivo::Clave { raiz, clave } => format!("{raiz:?}|{clave}"),
-            Objetivo::Valor { raiz, clave, valor } => format!("{raiz:?}|{clave}|{valor}"),
+            Objetivo::Clave { raiz, clave } => format!("{}|{clave}", raiz.huella()),
+            Objetivo::Valor { raiz, clave, valor } => format!("{}|{clave}|{valor}", raiz.huella()),
             Objetivo::Acceso(r) => r.display().to_string(),
             Objetivo::Servicio(n) => format!("servicio|{n}"),
         };
@@ -214,4 +221,22 @@ fn quitar(objetivo: &Objetivo, s: &Sistema) -> Hecho<Vec<Paso>> {
         Objetivo::Servicio(nombre) => s.copiar_servicio(nombre),
     }?;
     Ok(vec![Paso { copia, accion: Accion::Quitar }])
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    /// Cambiarlos impediría deshacer lo que ya se quitó.
+    #[test]
+    fn los_identificadores_guardados_no_cambian() {
+        let id = |o| Resto::nuevo(Seccion::Rutas, String::new(), String::new(), o).id;
+        assert_eq!(id(Objetivo::Clave { raiz: Raiz::Usuario, clave: r"A\B".into() }), "resto-754a2431c7122c0a");
+        assert_eq!(
+            id(Objetivo::Valor { raiz: Raiz::Equipo, clave: "A".into(), valor: "V".into() }),
+            "resto-a99ff262f4aaec69"
+        );
+        assert_eq!(id(Objetivo::Acceso(r"C:\x.lnk".into())), "resto-abbfdab1696c4ad1");
+        assert_eq!(id(Objetivo::Servicio("X".into())), "resto-2a40a080a1a74cb1");
+    }
 }

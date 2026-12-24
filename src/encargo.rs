@@ -108,7 +108,11 @@ fn resumen(entradas: &Result<Vec<Entrada>, String>, refs: &[String], tarea: Tare
     let entradas = match entradas {
         Ok(e) => e,
         Err(m) => {
-            return Aviso { gravedad: InfoBarSeverity::Error, titulo: "No se pudo comprobar el resultado", mensaje: m.clone() };
+            return Aviso {
+                gravedad: InfoBarSeverity::Error,
+                titulo: "No se pudo comprobar el resultado",
+                mensaje: m.clone(),
+            };
         }
     };
     let (mut hechos, mut lineas) = (0, Vec::new());
