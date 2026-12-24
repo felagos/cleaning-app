@@ -1,0 +1,87 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+App de escritorio nativa para Windows, escrita en Rust, con interfaz WinUI 3 mediante `windows-rs`. Sin interfaz web ni webview.
+
+El valor `web` de Platform es solo el más cercano que admite el esquema (`web`, `ios`, `android`, `adaptive`): no autoriza HTML/CSS ni convenciones de navegador. Prevalecen las convenciones de Windows y WinUI 3.
+
+Validado en `prototipo-winui/` (2026-12-24) con `windows-reactor` 0.101, la biblioteca de WinUI 3 del repositorio `microsoft/windows-rs`, y Rust GNU sin Build Tools. Es una versión preliminar y su API puede cambiar: fijar la versión. Requiere Windows App Runtime 2.6.4 o posterior, salvo que se distribuya junto a la app.
+
+## Users
+
+Dos públicos principales, ambos confirmados:
+
+- **Usuarios avanzados:** gamers, desarrolladores y entusiastas que quieren controlar qué se ejecuta en su Windows.
+- **Usuarios sin conocimientos técnicos:** personas que quieren un PC más limpio y necesitan explicaciones y opciones seguras.
+
+## Product Purpose
+
+Permite revisar y limpiar Windows desde un solo lugar: servicios innecesarios, telemetría, funciones de IA y archivos sobrantes. Tiene éxito si ambos públicos entienden qué van a cambiar, lo aplican y pueden volver atrás.
+
+## Positioning
+
+Limpieza de Windows que explica cada cambio, permite deshacer lo que toca de Windows, avisa antes de borrar archivos y funciona sin red ni telemetría propia. El código abierto permite comprobarlo.
+
+## Operating Context
+
+- Se ejecuta en local, en el PC que se va a limpiar.
+- Leer el estado de muchos elementos no exige elevación; cambiar servicios y políticas del sistema requiere permisos de administrador.
+- Las actualizaciones de Windows pueden volver a activar elementos desactivados o añadir otros nuevos.
+
+## Capabilities and Constraints
+
+Alcance confirmado:
+
+- **Servicios de Windows:** ver, clasificar y desactivar los innecesarios, sin tocar los de terceros.
+- **Telemetría:** desactivar servicios, tareas programadas y ajustes de recopilación de datos.
+- **Funciones de IA:** bloquear Copilot, Recall, Click to Do y la IA de Paint, Edge y otras apps.
+- **Limpieza de archivos:** borrar temporales, cachés, informes de error y Papelera, por categorías o archivo a archivo. Las cachés de desarrollo, solo en el modo avanzado.
+- **Rastros de uso:** borrar las listas de lo abierto y buscado.
+- **Programas de inicio:** desactivarlos o quitar su entrada, con copia para deshacer. Usa el mismo registro que el Administrador de tareas. Las aplicaciones de Microsoft Store solo se pueden desactivar.
+- **Limpieza del registro:** servicios sin programa, desinstaladores, rutas de programas, accesos directos, archivos compartidos, sonidos y ayuda. Solo entradas cuyo destino no existe, en el modo avanzado y con copia para deshacer. Descartado a propósito el resto (controladores, servicios de Windows, firewall, extensiones, controles COM, fuentes): mucho riesgo y casi ningún beneficio. También la detección de software malicioso y una «integridad» sin criterio comprobable. La app debe decir que no libera espacio apreciable ni acelera el equipo.
+
+Compromisos:
+
+- **Los cambios en Windows se pueden deshacer:** se guarda el estado anterior y se restaura uno a uno o todos.
+- **Los archivos y rastros borrados no se pueden recuperar,** y la app lo avisa antes. Nada viene marcado de entrada y no hay limpieza en un clic.
+- **Cada cambio se explica** en lenguaje claro: qué hace el elemento, qué se pierde y qué riesgo tiene.
+- **Sin red ni telemetría:** la app funciona en local y no envía ningún dato.
+
+Dos modos confirmados:
+
+- **Sencillo (inicial):** solo elementos de riesgo bajo; explica qué hace cada uno, qué se pierde, el riesgo y cómo volver atrás.
+- **Avanzado:** todos los desactivables; añade nombre técnico, dependencias, tipo de inicio y ruta.
+
+Aplicación de cambios: el usuario selecciona, revisa el conjunto y lo aplica con un solo permiso de administrador. Los elementos esenciales de Windows no se muestran.
+
+Distribución: gratis y de código abierto.
+
+Decisiones abiertas:
+
+- Nombre del producto (`cleaning-app` es solo el nombre de la carpeta).
+- Cómo se publican las actualizaciones de la app, dado el compromiso de no usar la red.
+- Licencia, idiomas y versiones de Windows compatibles.
+- Detección de hardware y programas instalados para adaptar las recomendaciones: se ofreció como compromiso distintivo y no se eligió. No prometerla.
+
+## Brand Commitments
+
+- Preferencia visual del usuario: la convención de la categoría, al nivel de calidad de la Configuración de Windows 11, con controles WinUI 3 estándar.
+
+## Evidence on Hand
+
+No existen todavía mediciones de rendimiento, testimonios, usuarios, capturas ni logotipo. No inventarlos.
+
+## Product Principles
+
+1. Explicar antes de cambiar: nadie aplica algo sin poder saber qué hace y qué pierde.
+2. Ningún cambio en Windows sin vuelta atrás; ningún borrado sin aviso claro.
+3. Ser sinceros sobre el efecto: no prometer mejoras de rendimiento que no se hayan medido.
+4. La confianza se demuestra: funcionamiento local y código a la vista.
+5. Servir a quien no sabe sin estorbar a quien sabe.
