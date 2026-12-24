@@ -12,7 +12,7 @@ App de escritorio nativa para Windows, escrita en Rust, con interfaz WinUI 3 med
 
 El valor `web` de Platform es solo el más cercano que admite el esquema (`web`, `ios`, `android`, `adaptive`): no autoriza HTML/CSS ni convenciones de navegador. Prevalecen las convenciones de Windows y WinUI 3.
 
-Validado en `prototipo-winui/` (2026-12-24) con `windows-reactor` 0.101, la biblioteca de WinUI 3 del repositorio `microsoft/windows-rs`, y Rust GNU sin Build Tools. Es una versión preliminar y su API puede cambiar: fijar la versión. Requiere Windows App Runtime 2.6.4 o posterior, salvo que se distribuya junto a la app.
+Validado en una prueba técnica (2026-12-24, ya retirada; sigue en el historial de Git) con `windows-reactor` 0.101, la biblioteca de WinUI 3 del repositorio `microsoft/windows-rs`, y Rust GNU sin Build Tools. Es una versión preliminar y su API puede cambiar: fijar la versión. Requiere Windows App Runtime 2.6.4 o posterior, salvo que se distribuya junto a la app.
 
 ## Users
 
