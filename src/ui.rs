@@ -105,7 +105,9 @@ fn glyph(code: &str) -> TextBlock {
 /// How the window is arranged. With larger text, it behaves as if it were narrower.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Layout {
-    pub menu: NavigationViewPaneDisplayMode,
+    /// The menu floats over the page and hides when it is closed. Otherwise it stays next to it.
+    pub floating: bool,
+    pub menu_open: bool,
     pub menu_width: f64,
     /// Margin at both sides of the page.
     pub margin: f64,
@@ -114,21 +116,22 @@ pub struct Layout {
 }
 
 impl Layout {
-    pub fn new(width: f64) -> Self {
-        // Widths where WinUI folds the menu.
+    /// `asked` is whether the user wants the menu open. Until they say so, it depends on the room.
+    pub fn new(width: f64, asked: Option<bool>) -> Self {
+        // Widths where WinUI folds and hides the menu.
         const OPEN: f64 = 1008.0;
         const COMPACT: f64 = 641.0;
         let folded_menu = 48.0 * scale();
         let menu_width = (280.0 * scale()).min(width - 40.0);
         let room = width / scale();
-        let (menu, margin, taken) = if room >= OPEN {
-            (NavigationViewPaneDisplayMode::Auto, 56.0, menu_width)
-        } else if room >= COMPACT {
-            (NavigationViewPaneDisplayMode::LeftCompact, 56.0, folded_menu)
-        } else {
-            (NavigationViewPaneDisplayMode::LeftMinimal, 16.0, 0.0)
+        let floating = room < COMPACT;
+        let menu_open = asked.unwrap_or(room >= OPEN);
+        let (margin, taken) = match (floating, menu_open) {
+            (true, _) => (16.0, 0.0),
+            (false, true) => (56.0, menu_width),
+            (false, false) => (56.0, folded_menu),
         };
-        Self { menu, menu_width, margin, content: width - taken - 2.0 * margin }
+        Self { floating, menu_open, menu_width, margin, content: width - taken - 2.0 * margin }
     }
 
     /// There is no room for a status or a control next to its text: it goes below.
@@ -373,10 +376,18 @@ mod tests {
 
     #[test]
     fn a_narrow_window_folds_the_menu() {
-        let menu = |w| Layout::new(w).menu;
-        assert_eq!(menu(1120.0), NavigationViewPaneDisplayMode::Auto);
-        assert_eq!(menu(800.0), NavigationViewPaneDisplayMode::LeftCompact);
-        assert_eq!(menu(480.0), NavigationViewPaneDisplayMode::LeftMinimal);
-        assert!(!Layout::new(480.0).stacked() && Layout::new(400.0).stacked());
+        let menu = |w| (Layout::new(w, None).floating, Layout::new(w, None).menu_open);
+        assert_eq!(menu(1120.0), (false, true));
+        assert_eq!(menu(800.0), (false, false));
+        assert_eq!(menu(480.0), (true, false));
+        assert!(!Layout::new(480.0, None).stacked() && Layout::new(400.0, None).stacked());
+    }
+
+    #[test]
+    fn an_open_menu_makes_room_for_itself() {
+        let content = |asked| Layout::new(800.0, Some(asked)).content;
+        assert_eq!(content(false) - content(true), 280.0 - 48.0);
+        let floating = |asked| Layout::new(600.0, Some(asked)).content;
+        assert_eq!(floating(false), floating(true));
     }
 }

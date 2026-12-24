@@ -33,6 +33,10 @@ pub struct Environment {
     pub loaders: Vec<fn() -> Option<Msg>>,
     /// Width of the window.
     pub width: f64,
+    /// Whether the user opened or closed the menu next to the page. It stays that way.
+    pub menu: Option<bool>,
+    /// The menu that floats over the page, in a narrow window, is open.
+    pub floating_menu: bool,
     preferences: Preferences,
     /// Changes when everything on the screen must be created again.
     pub drawing: u64,
@@ -95,7 +99,16 @@ impl Environment {
     }
 
     pub fn layout(&self) -> Layout {
-        Layout::new(self.width)
+        let floating = Layout::new(self.width, None).floating;
+        Layout::new(self.width, if floating { Some(self.floating_menu) } else { self.menu })
+    }
+
+    pub fn open_menu(&mut self, open: bool) {
+        if self.layout().floating {
+            self.floating_menu = open;
+        } else if self.layout().menu_open != open {
+            self.menu = Some(open);
+        }
     }
 
     /// What is being searched for, ignoring case. Empty if there is no search.
