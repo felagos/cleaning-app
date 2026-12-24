@@ -199,7 +199,7 @@ fn analyze_folders(
     if no_access && zone.system {
         pieces.push(Piece {
             target: Target::WholeZone,
-            name: "Contenido visible solo con permiso de administrador".into(),
+            name: String::new(),
             location: String::new(),
             bytes: 0,
             items: 0,

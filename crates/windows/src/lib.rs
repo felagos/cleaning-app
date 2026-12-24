@@ -8,15 +8,17 @@ mod elevation;
 mod error;
 mod files;
 mod history;
+mod preferences;
 mod programs;
 mod registry;
 mod services;
 mod tasks;
 
 pub use cleaner::{Bases, WindowsCleaner};
-pub use clock::local_date;
+pub use clock::{LocalTime, local_time};
 pub use elevation::{Runas, current_sid, is_admin};
 pub use history::{History, RegistryMailbox};
+pub use preferences::{UserPreferences, windows_language};
 
 use cleaner_core::ports::System;
 use std::rc::Rc;

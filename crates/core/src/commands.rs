@@ -3,6 +3,7 @@
 use crate::area::{Mode, ReversibleArea};
 use crate::cleanup::{self, Balance, CleanupRequest};
 use crate::engine;
+use crate::message::Message;
 use crate::ports::{Cleaner, Elevator, Failure, HistoryStore, Mailbox, System};
 
 const UNDO: &str = "--undo";
@@ -77,12 +78,12 @@ pub fn parse_command(args: &[String], areas: &Areas) -> Option<Command> {
 
 fn ask(elevator: &dyn Elevator, arguments: &str, too_long: &str) -> Result<(), Failure> {
     if arguments.len() > MAX_ARGUMENT {
-        return Err(Failure::Other(too_long.into()));
+        return Err(Failure::Other(Message::new(too_long)));
     }
     elevator.ask(arguments)
 }
 
-const TOO_MANY: &str = "Hay demasiadas entradas elegidas. Hazlo en varias tandas.";
+const TOO_MANY: &str = "errors.tooManyEntries";
 
 pub fn request_change(
     elevator: &dyn Elevator,
@@ -107,7 +108,7 @@ pub fn request_cleanup(
     requests: &[CleanupRequest],
 ) -> Result<Balance, Failure> {
     let list = cleanup::to_argument(requests);
-    let too_long = "Hay demasiados archivos del sistema elegidos uno a uno. Marca la categoría entera.";
+    let too_long = "errors.tooManyFiles";
     ask(elevator, &format!("{CLEAN} {operation} {list}"), too_long)?;
     mailbox.collect_balance(operation).map_err(Failure::Other)
 }
@@ -121,7 +122,7 @@ pub fn serve(
     store: &dyn HistoryStore,
     cleaner: &dyn Cleaner,
     mailbox: &dyn Mailbox,
-) -> Result<(), String> {
+) -> Result<(), Message> {
     match command {
         Command::Change { area, mode, operation, sid, ids } => {
             engine::apply(area, mode, &operation, &sid, &ids, &system_for(&sid), store)

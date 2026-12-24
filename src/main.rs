@@ -6,6 +6,8 @@
 mod machine;
 mod pages;
 mod request;
+mod text_size;
+mod ui;
 mod window;
 
 use windows_reactor::App;

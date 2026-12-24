@@ -1,6 +1,6 @@
 [workspace]
 members = ["crates/*"]
-default-members = [".", "crates/core", "crates/windows"]
+default-members = [".", "crates/core", "crates/i18n", "crates/windows"]
 
 [package]
 name = "limpiador-windows"
@@ -10,16 +10,20 @@ description = "Disables Windows services, telemetry and AI features, and cleans 
 
 [dependencies]
 cleaner-core = { path = "crates/core" }
+cleaner-i18n = { path = "crates/i18n" }
 cleaner-windows = { path = "crates/windows" }
 # Preliminary library: exact version so that an update does not change the interface.
 windows-reactor = "=0.101.0"
 
-# Only for the window icon.
+# Only for the window icon and the text size of the controls.
 [dependencies.windows]
 version = "0.101"
 features = [
+    "Foundation",
+    "Foundation_Collections",
     "Win32_Foundation",
     "Win32_System_LibraryLoader",
+    "Win32_System_WinRT",
     "Win32_UI_HiDpi",
     "Win32_UI_WindowsAndMessaging",
 ]

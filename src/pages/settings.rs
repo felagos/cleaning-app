@@ -1,0 +1,167 @@
+//! Settings page: language, text size, theme and details. Everything applies as soon as it is chosen.
+
+use super::{Cc, Page, PageView, msg};
+use crate::request::Environment;
+use crate::ui::{Control, Vc, beside, frame, paragraph, scale, small};
+use cleaner_core::preferences::{Language, Preferences, TEXT_SIZES, Theme};
+use cleaner_i18n::tr;
+use windows_reactor::*;
+
+/// Position chosen in each list. The first one is always that of Windows.
+#[derive(Clone, Copy)]
+pub enum Action {
+    Language(Option<usize>),
+    TextSize(Option<usize>),
+    Theme(Option<usize>),
+    Details(bool),
+}
+
+#[derive(Default)]
+pub struct SettingsPage;
+
+fn position<T: PartialEq>(all: &[T], chosen: Option<T>) -> usize {
+    chosen.and_then(|c| all.iter().position(|x| *x == c)).map_or(0, |i| i + 1)
+}
+
+fn at<T: Copy>(all: &[T], i: usize) -> Option<T> {
+    i.checked_sub(1).and_then(|i| all.get(i)).copied()
+}
+
+fn choice(
+    id: &'static str,
+    name: &str,
+    options: Vec<String>,
+    selected: usize,
+    e: &Environment,
+    cx: &Vc,
+    action: fn(Option<usize>) -> Action,
+) -> View {
+    let list = ComboBox::new()
+        .automation_id(id)
+        .automation_name(name)
+        .items_source(options)
+        .selected_index(selected)
+        .min_width((180.0 * scale()).min(260.0))
+        .on_selection_changed(cx.callback(move |i| msg::<SettingsPage>(action(i))));
+    // It is created again when it changes the text, and it must not lose the keyboard.
+    if e.last_choice == Some(id) { list.element_ref(&e.focus).into() } else { list.into() }
+}
+
+fn setting(key: &'static str, detail: &str, control: View, below: Vec<View>, e: &Environment) -> KeyedView {
+    let text = StackPanel::new().children((paragraph(tr!(key)), small(detail)));
+    let mut content = vec![beside(text, Some(control), e.layout().stacked())];
+    content.extend(below);
+    keyed(key, frame(StackPanel::new().spacing(12.0).children(content)))
+}
+
+const LANGUAGE: &str = "language";
+const TEXT_SIZE: &str = "text-size";
+const THEME: &str = "theme";
+
+impl Page for SettingsPage {
+    type Action = Action;
+
+    fn page_views(&self) -> Vec<PageView> {
+        vec![PageView {
+            key: "settings",
+            title: "settings.title",
+            description: "settings.description",
+            glyph: "\u{E713}",
+            group: None,
+            at_the_end: true,
+        }]
+    }
+
+    fn update(&mut self, action: Action, e: &mut Environment, _: &Cc) {
+        let mut p = e.preferences();
+        // A list may report "nothing chosen" while its texts are being replaced.
+        match action {
+            Action::Language(Some(i)) => {
+                p.language = at(&Language::ALL, i);
+                e.last_choice = Some(LANGUAGE);
+            }
+            Action::TextSize(Some(i)) => {
+                p.text_size = TEXT_SIZES.get(i).copied().unwrap_or(TEXT_SIZES[0]);
+                e.last_choice = Some(TEXT_SIZE);
+            }
+            Action::Theme(Some(i)) => {
+                p.theme = at(&Theme::ALL, i);
+                e.last_choice = Some(THEME);
+            }
+            Action::Details(on) => p.always_show_details = on,
+            _ => return,
+        }
+        e.choose(p);
+    }
+
+    fn buttons(&self, _: &str, _: &Environment, _: &Vc) -> Vec<Control> {
+        Vec::new()
+    }
+
+    fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
+        let Preferences { language, theme, text_size, always_show_details } = e.preferences();
+        let windows = || tr!("settings.useWindows").to_string();
+        // Each language in its own words, so that it can be found from any other.
+        let languages = vec![windows(), "Español".into(), "English".into()];
+        let themes = vec![windows(), tr!("settings.light").into(), tr!("settings.dark").into()];
+        let sizes = TEXT_SIZES.iter().map(|s| tr!("settings.percent", value = s)).collect();
+        let size = TEXT_SIZES.iter().position(|s| *s == text_size).unwrap_or_default();
+        let sample =
+            StackPanel::new().children((paragraph(tr!("settings.sample")), small(tr!("settings.sampleSmall"))));
+        let details = ToggleSwitch::new()
+            .min_width(0.0)
+            .automation_name(tr!("settings.details"))
+            .is_on(always_show_details)
+            .on_content(tr!("settings.on"))
+            .off_content(tr!("settings.off"))
+            .on_toggled(cx.callback(|on: bool| msg::<Self>(Action::Details(on))));
+        vec![
+            setting(
+                "settings.language",
+                tr!("settings.languageDetail"),
+                choice(
+                    LANGUAGE,
+                    tr!("settings.language"),
+                    languages,
+                    position(&Language::ALL, language),
+                    e,
+                    cx,
+                    Action::Language,
+                ),
+                Vec::new(),
+                e,
+            ),
+            setting(
+                "settings.textSize",
+                tr!("settings.textSizeDetail"),
+                choice(TEXT_SIZE, tr!("settings.textSize"), sizes, size, e, cx, Action::TextSize),
+                vec![sample.into()],
+                e,
+            ),
+            setting(
+                "settings.theme",
+                tr!("settings.themeDetail"),
+                choice(THEME, tr!("settings.theme"), themes, position(&Theme::ALL, theme), e, cx, Action::Theme),
+                Vec::new(),
+                e,
+            ),
+            setting("settings.details", tr!("settings.detailsDetail"), details.into(), Vec::new(), e),
+        ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_first_option_is_that_of_windows() {
+        for chosen in [None, Some(Language::Spanish), Some(Language::English)] {
+            assert_eq!(at(&Language::ALL, position(&Language::ALL, chosen)), chosen);
+        }
+        assert_eq!(position::<Theme>(&Theme::ALL, None), 0);
+        // The names in the list are written by hand, in this order.
+        assert_eq!(Language::ALL, [Language::Spanish, Language::English]);
+        assert_eq!(Theme::ALL, [Theme::Light, Theme::Dark]);
+    }
+}

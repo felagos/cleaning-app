@@ -1,0 +1,761 @@
+{
+  "app": {
+    "name": "Windows Cleaner"
+  },
+  "format": {
+    "decimal": ".",
+    "date": "{{month_name}} {{day}}, {{year}} at {{hour12}}:{{minute}} {{half}}",
+    "months": {
+      "1": "Jan",
+      "2": "Feb",
+      "3": "Mar",
+      "4": "Apr",
+      "5": "May",
+      "6": "Jun",
+      "7": "Jul",
+      "8": "Aug",
+      "9": "Sep",
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Dec"
+    }
+  },
+  "common": {
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "search": "Search",
+    "searchList": "Search the list",
+    "mode": "Mode",
+    "simpleMode": "Simple mode",
+    "advancedMode": "Advanced mode",
+    "cancel": "Cancel",
+    "close": "Close message",
+    "selected": "Selected",
+    "select": "Select {{name}}",
+    "review": "Review",
+    "noMatch": "Nothing matches your search. Try another word.",
+    "permission": "Windows will ask for administrator permission."
+  },
+  "menu": {
+    "cleanup": "Cleanup"
+  },
+  "notice": {
+    "information": "Information",
+    "success": "Success",
+    "warning": "Warning",
+    "error": "Error",
+    "working": "Working",
+    "workingDetail": "Accept the administrator permission if Windows asks. This may take a few seconds, or longer if there are many files.",
+    "nothingChanged": "Nothing was changed",
+    "permissionNeeded": "You need to accept the administrator permission to continue.",
+    "failed": "Could not finish",
+    "seeHistory": "Check the history to see what did change.",
+    "notChecked": "Could not check the result",
+    "restored_one": "{{count}} item restored.",
+    "restored_other": "{{count}} items restored.",
+    "removed_one": "{{count}} entry removed.",
+    "removed_other": "{{count}} entries removed.",
+    "disabled_one": "{{count}} item disabled.",
+    "disabled_other": "{{count}} items disabled.",
+    "mayNeedRestart": "Some settings take effect after you restart or sign in again.",
+    "applied": "Changes applied",
+    "undone": "Changes undone",
+    "incomplete": "Not everything could be finished"
+  },
+  "categories": {
+    "services": {
+      "title": "Services",
+      "description": "Programs that Windows runs in the background and you can disable."
+    },
+    "telemetry": {
+      "title": "Telemetry",
+      "description": "Usage and diagnostic data that Windows collects or sends."
+    },
+    "ai": {
+      "title": "AI features",
+      "description": "Artificial intelligence features in Windows and its apps."
+    }
+  },
+  "status": {
+    "active": "Active",
+    "stopped": "Stopped",
+    "disabled": "Disabled",
+    "stopsOnRestart": "Stops on restart",
+    "scheduled": "Scheduled",
+    "taskDisabled": "Disabled",
+    "partlyDisabled": "Partly disabled",
+    "allowed": "Allowed",
+    "blocked": "Blocked",
+    "partlyBlocked": "Partly blocked",
+    "noData": "No data"
+  },
+  "technical": {
+    "name": "Technical name",
+    "error": "Error",
+    "service": "Service",
+    "startType": "Startup type",
+    "automatic": "Automatic",
+    "manual": "Manual",
+    "disabled": "Disabled",
+    "other": "Other",
+    "dependents": "Active services that depend on it",
+    "none": "None",
+    "unknown": "Could not be checked",
+    "path": "Path",
+    "task": "Scheduled task",
+    "taskEnabled": "{{path}}: enabled",
+    "taskDisabled": "{{path}}: disabled",
+    "registryValue": "Registry value",
+    "valueAbsent": "{{value}} = not set",
+    "valueError": "{{value}} = error {{code}}"
+  },
+  "services": {
+    "groupActive": "Active",
+    "groupStopped": "Stopped",
+    "groupStoppedNote": "They are not running, but Windows can start them at any time.",
+    "groupDisabled": "Disabled",
+    "groupNoData": "No data",
+    "groupNoDataNote": "Windows did not allow reading their status.",
+    "whatYouLose": "What you lose by disabling it",
+    "risk": "Risk",
+    "riskLow": "Low. Few people miss it.",
+    "riskMedium": "Medium. First check that you do not use what depends on it.",
+    "readAgain": "Read again",
+    "hidden_one": "{{count}} selected item is only visible in advanced mode.",
+    "hidden_other": "{{count}} selected items are only visible in advanced mode.",
+    "loading": "Reading the state of Windows",
+    "notRead": "Could not read the state of Windows",
+    "tryAgain": "Select “Read again” to try once more.",
+    "noMatchSimple": "Nothing matches your search. Try another word or advanced mode.",
+    "noneLow": "There are no low-risk items here. Advanced mode shows the rest.",
+    "none": "This PC has no items in this category.",
+    "reviewTitle": "Review changes",
+    "reviewIntro": "Windows will ask for administrator permission. The current state is saved before each change, and you can undo it from History.",
+    "reviewItem": "Now: {{now}}. After: {{after}}. {{lose}}",
+    "disableButton": "Disable ({{count}})"
+  },
+  "startup": {
+    "title": "Startup",
+    "description": "What opens on its own when you sign in. Disabling or removing an entry does not uninstall the program.",
+    "windowsSecurity": "Windows Security icon",
+    "windowsSecurityNote": "Shows the Windows Security icon. Your PC will still be protected, but you will see fewer alerts. Better to leave it.",
+    "realtekNote": "Handles Realtek audio features, such as detecting headphones when you plug them in. Better to leave it.",
+    "gone": "No longer exists",
+    "unknownCompany": "Unknown company",
+    "storeApp": "Microsoft Store app",
+    "beforeChanging": "Before you change it",
+    "state": "Status",
+    "fileMissing": "The program it opened is no longer on the PC. You can remove the entry.",
+    "fileUnchecked": "Could not check whether the program is still on the PC.",
+    "source": "Source",
+    "registryUser": "Registry, only for your account",
+    "registryAll": "Registry, for all users",
+    "folderUser": "Your Startup folder",
+    "folderAll": "Startup folder for all users",
+    "store": "Microsoft Store. It can only be disabled",
+    "entry": "Entry",
+    "opens": "What it opens",
+    "disable": "Disable",
+    "remove": "Remove from the list",
+    "none": "No program opens when you sign in.",
+    "disableTitle": "Disable at startup",
+    "disableIntro": "They will not open on their own when you sign in. You can still open them whenever you want.",
+    "removeTitle": "Remove from startup",
+    "removeButton": "Remove",
+    "removeIntro": "Their entry will disappear from this list and from Task Manager. The program stays installed, and some add themselves again when opened or updated.",
+    "reviewPermission": "Windows will ask for administrator permission. You can undo it from History."
+  },
+  "files": {
+    "title": "Files",
+    "description": "Files that take up space and you can delete. What you delete cannot be recovered."
+  },
+  "traces": {
+    "title": "Traces",
+    "description": "Lists of what you have opened and searched for. Deleting them protects your privacy, but it does not free up space and cannot be undone."
+  },
+  "cleanup": {
+    "freed_one": "{{size}} freed ({{count}} item).",
+    "freed_other": "{{size}} freed ({{count}} items).",
+    "deleted_one": "{{count}} item deleted.",
+    "deleted_other": "{{count}} items deleted.",
+    "skipped_one": "{{count}} item was left because it was in use or protected.",
+    "skipped_other": "{{count}} items were left because they were in use or protected.",
+    "systemUntouched": "What is in Windows folders was not touched, because the permission was not accepted.",
+    "nothingDeleted": "Nothing was deleted",
+    "incomplete": "Cleanup not finished",
+    "finished": "Cleanup finished",
+    "couldNotDelete": "Nothing could be deleted",
+    "unknownSize": "Unknown size",
+    "whatHappens": "What happens if you delete it",
+    "permissionTitle": "Permission",
+    "wholeZone": "Contents only visible with administrator permission",
+    "chooseOne": "Choose one by one",
+    "hideList": "Hide the list",
+    "onlyLargest": "Showing the {{shown}} largest of {{total}}. Use the search to find another.",
+    "analyze": "Analyze",
+    "analyzeAgain": "Analyze again",
+    "clearSelection": "Clear selection",
+    "selectRegenerable": "Select what regenerates",
+    "start": "Select “Analyze” to see what can be deleted. Analyzing does not change anything.",
+    "measuring": "Measuring folders. It may take a while if there are many files.",
+    "analyzing": "Analyzing",
+    "analyzed": "Analysis finished: {{size}} can be deleted.",
+    "none": "There is nothing to clean here.",
+    "noUndo": "This cannot be undone",
+    "noUndoDetail": "What you delete will not go to the Recycle Bin or to History.",
+    "systemPermission": "Windows will ask for administrator permission to delete in its folders.",
+    "partOf": "{{name}}: {{chosen}} of {{total}}",
+    "delete": "Delete",
+    "deleteSize": "Delete {{size}}",
+    "reviewTitle": "Review what will be deleted"
+  },
+  "registry": {
+    "title": "Registry",
+    "description": "Entries that point to files that no longer exist. Removing them tidies things up, but it does not free up noticeable space or speed up the PC.",
+    "entries_one": "{{count}} entry",
+    "entries_other": "{{count}} entries",
+    "missing": "Missing: {{path}}",
+    "location": "Located in: {{place}}",
+    "service": "service {{name}}",
+    "search": "Search",
+    "searchAgain": "Search again",
+    "searching": "Searching",
+    "advancedOnly": "This section is for people who know the registry. Choose “Advanced mode” to use it.",
+    "start": "Select “Search” to check the registry and the shortcuts. Searching does not change anything.",
+    "none": "No broken entries were found.",
+    "found_one": "{{count}} broken entry found.",
+    "found_other": "{{count}} broken entries found.",
+    "reviewTitle": "Remove broken entries",
+    "reviewIntro": "Windows will ask for administrator permission. A copy of each entry is saved before removing it, and you can recover it from History.",
+    "reviewItem": "{{kind}}. Missing: {{path}}",
+    "removeButton": "Remove ({{count}})"
+  },
+  "leftovers": {
+    "uninstallers": {
+      "title": "Programs already uninstalled",
+      "what": "They are still in the list of installed apps, but nothing is left of them."
+    },
+    "appPaths": {
+      "title": "Program paths",
+      "what": "Short names to open programs that are gone."
+    },
+    "shortcuts": {
+      "title": "Broken shortcuts",
+      "what": "Desktop and Start menu icons whose program or file is missing."
+    },
+    "sharedFiles": {
+      "title": "Shared files",
+      "what": "Count of programs that use a file that no longer exists."
+    },
+    "sounds": {
+      "title": "Sounds",
+      "what": "Windows sounds whose file is missing."
+    },
+    "help": {
+      "title": "Help files",
+      "what": "Locations of old help files that no longer exist."
+    },
+    "services": {
+      "title": "Services without a program",
+      "what": "Leftovers from uninstalled programs. They cannot start and nothing depends on them."
+    }
+  },
+  "history": {
+    "title": "History",
+    "description": "What you have disabled or removed with this app. Undoing leaves each item as it was before.",
+    "undo": "Undo",
+    "undoItem": "Undo {{name}}",
+    "undoAll": "Undo all",
+    "undoCount": "Undo ({{count}})",
+    "none": "You have not disabled anything yet. When you do, you can undo it from here.",
+    "notRead": "Could not read the history",
+    "removed": "Removed",
+    "removedFromStartup": "Removed from startup",
+    "removedFromRegistry": "Removed from the registry or the shortcuts",
+    "disabled": "Disabled",
+    "pending": "Not confirmed: undo it to leave it as it was",
+    "undone": "Undone",
+    "failed": "It could not be changed and was left as it was",
+    "reviewIntro": "All of this will go back to how it was. Windows will ask for administrator permission.",
+    "removedOn": "Removed on {{date}}",
+    "disabledOn": "Disabled on {{date}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "The language and appearance of this app. Changes apply right away.",
+    "useWindows": "Same as Windows",
+    "language": "Language",
+    "languageDetail": "Messages written by Windows stay in its own language.",
+    "textSize": "Text size",
+    "textSizeDetail": "It adds to the size you have chosen in Windows.",
+    "sample": "This is how the names in the list look.",
+    "sampleSmall": "And this is how their explanations look.",
+    "percent": "{{value}}%",
+    "theme": "Theme",
+    "themeDetail": "With a Windows contrast theme, its colors are always used.",
+    "light": "Light",
+    "dark": "Dark",
+    "details": "Always show details",
+    "detailsDetail": "Opens the explanations of each item. File lists stay closed.",
+    "on": "On",
+    "off": "Off",
+    "notSaved": "Could not save the settings"
+  },
+  "notes": {
+    "stopsOnRestart": "It will stop when you restart the PC.",
+    "taskGone": "Some task no longer exists in Windows.",
+    "startsWhenNeeded": "Windows will start it when needed or on restart."
+  },
+  "errors": {
+    "denied": "Windows does not allow changing it.",
+    "keyTooLarge": "The key is too large to save a copy.",
+    "serviceRunning": "The service is running.",
+    "noExactCopy": "An exact copy cannot be saved.",
+    "notFullyRestored": "Also, not everything could be left as it was.",
+    "notSupported": "That change cannot be made to this item.",
+    "damagedCopy": "The saved copy is damaged.",
+    "cannotDisable": "It cannot be disabled.",
+    "onlyDisable": "This entry can only be disabled.",
+    "tooManyEntries": "Too many entries are selected. Do it in several batches.",
+    "tooManyFiles": "Too many system files are selected one by one. Select the whole category.",
+    "servicesUnreadable": "The services could not be read.",
+    "shortcutMoved": "The shortcut is not where it should be and was not touched.",
+    "shortcutTooLarge": "The shortcut is too large to save a copy.",
+    "shortcutChanged": "The shortcut changed while it was being removed and was not touched.",
+    "serviceCopyIncomplete": "The saved copy of the service is incomplete.",
+    "historyUnreadable": "The history could not be read.",
+    "historyUnavailable": "The history could not be used.",
+    "copyNotSaved": "The copy could not be saved.",
+    "resultUnreadable": "The result could not be read.",
+    "elevatedHistory": "The copy in the history could not be saved or read. The process stopped there.",
+    "elevatedCode": "The elevated process ended with code {{code}}."
+  },
+  "catalog": {
+    "StiSvc": {
+      "name": "Scanners and older cameras",
+      "what": "Imports pictures from scanners and some cameras.",
+      "lose": "You will not be able to scan from Windows, nor with many multifunction printers."
+    },
+    "TrkWks": {
+      "name": "Shortcut tracking",
+      "what": "Finds linked files when they move to another folder or drive.",
+      "lose": "Some shortcuts will no longer repair themselves."
+    },
+    "MapsBroker": {
+      "name": "Offline maps",
+      "what": "Gives apps access to downloaded maps.",
+      "lose": "Downloaded maps will not be available or updated."
+    },
+    "RetailDemo": {
+      "name": "Retail demo mode",
+      "what": "Controls the PC while it is on display in a store.",
+      "lose": "Nothing on a personal PC."
+    },
+    "WalletService": {
+      "name": "Windows Wallet",
+      "what": "Stores items for wallet apps.",
+      "lose": "Apps that use the Windows wallet may fail."
+    },
+    "SEMgrSvc": {
+      "name": "Contactless payments (NFC)",
+      "what": "Manages payments and secure elements over NFC.",
+      "lose": "You will not be able to make contactless payments from this PC."
+    },
+    "WpcMonSvc": {
+      "name": "Parental controls",
+      "what": "Applies Microsoft Family limits to children's accounts.",
+      "lose": "Parental controls will stop working. Do not disable this if you use them."
+    },
+    "SmsRouter": {
+      "name": "SMS messages",
+      "what": "Delivers SMS messages to apps.",
+      "lose": "Apps will not receive SMS through the PC's modem."
+    },
+    "WwanSvc": {
+      "name": "Mobile data",
+      "what": "Manages connections with a SIM card or eSIM.",
+      "lose": "You will not be able to connect with mobile data. Wi-Fi and cable work as before."
+    },
+    "autotimesvc": {
+      "name": "Mobile network time",
+      "what": "Sets the clock with data from the mobile network.",
+      "lose": "The clock will not be set by the mobile network. The internet will still do it."
+    },
+    "RemoteRegistry": {
+      "name": "Remote registry",
+      "what": "Lets other computers change this one's registry.",
+      "lose": "The registry cannot be managed from another computer."
+    },
+    "SNMPTrap": {
+      "name": "SNMP network alerts",
+      "what": "Receives alerts from network devices managed with SNMP.",
+      "lose": "SNMP monitoring tools will not receive alerts."
+    },
+    "PeerDistSvc": {
+      "name": "BranchCache",
+      "what": "Shares downloaded content between a company's computers.",
+      "lose": "This PC will not share content with BranchCache."
+    },
+    "workfolderssvc": {
+      "name": "Work Folders",
+      "what": "Syncs files with a company server.",
+      "lose": "Work Folders will stop syncing."
+    },
+    "wisvc": {
+      "name": "Windows Insider Program",
+      "what": "Manages preview versions of Windows.",
+      "lose": "You will not be able to get Insider versions."
+    },
+    "AssignedAccessManagerSvc": {
+      "name": "Kiosk mode",
+      "what": "Limits the PC to a single app.",
+      "lose": "Kiosk mode will not work."
+    },
+    "PushToInstall": {
+      "name": "Remote app installation",
+      "what": "Installs apps you choose on the Microsoft Store website.",
+      "lose": "You will not be able to install apps on this PC from the web."
+    },
+    "PhoneSvc": {
+      "name": "Phone connection",
+      "what": "Manages the state of calls on the PC.",
+      "lose": "Phone Link calls may stop working."
+    },
+    "Spooler": {
+      "name": "Print queue",
+      "what": "Sends documents to the printer.",
+      "lose": "You will not be able to print, not even to PDF."
+    },
+    "lfsvc": {
+      "name": "Location",
+      "what": "Gives the PC's position to apps that have permission.",
+      "lose": "Weather, maps and Find my device will not know where you are."
+    },
+    "WbioSrvc": {
+      "name": "Fingerprint and face recognition",
+      "what": "Lets you sign in with biometric data.",
+      "lose": "You will not be able to sign in with your face or fingerprint."
+    },
+    "SCardSvr": {
+      "name": "Smart cards",
+      "what": "Reads ID cards and certificates.",
+      "lose": "You will not be able to use electronic ID cards or other smart cards."
+    },
+    "icssvc": {
+      "name": "Mobile hotspot",
+      "what": "Shares the PC's connection over Wi-Fi.",
+      "lose": "You will not be able to use the PC as a hotspot."
+    },
+    "TermService": {
+      "name": "Remote Desktop",
+      "what": "Lets another computer control this one.",
+      "lose": "You will not be able to connect with Remote Desktop. Other features, such as Hyper-V, may be affected."
+    },
+    "WinRM": {
+      "name": "Remote management",
+      "what": "Lets this PC be managed with remote PowerShell.",
+      "lose": "This PC cannot be managed with remote PowerShell."
+    },
+    "CscService": {
+      "name": "Offline files",
+      "what": "Keeps local copies of network folders.",
+      "lose": "You will not be able to open network files offline."
+    },
+    "XblAuthManager": {
+      "name": "Xbox sign-in",
+      "what": "Signs in to Xbox services.",
+      "lose": "Games that use Xbox Live may not work."
+    },
+    "XblGameSave": {
+      "name": "Xbox saved games",
+      "what": "Syncs saved games with the Xbox cloud.",
+      "lose": "Xbox games will not sync and you could lose progress."
+    },
+    "XboxNetApiSvc": {
+      "name": "Xbox networking",
+      "what": "Helps with Xbox multiplayer connections.",
+      "lose": "Multiplayer may fail in some games."
+    },
+    "DiagTrack": {
+      "name": "User experiences and telemetry",
+      "what": "Collects diagnostic data and sends it to Microsoft. It is the main channel.",
+      "lose": "Microsoft will not receive diagnostic data through this service."
+    },
+    "wuqisvc": {
+      "name": "Usage and quality insights",
+      "what": "Summarizes how the PC is used, also to show personalized offers.",
+      "lose": "There will be no offers based on that data, nor some automatic repairs."
+    },
+    "WerSvc": {
+      "name": "Error reports",
+      "what": "Prepares and sends information when an app fails.",
+      "lose": "Failures will not be reported and will be harder to diagnose."
+    },
+    "whesvc": {
+      "name": "Windows health and experience",
+      "what": "Monitors the PC to improve the experience, according to Microsoft.",
+      "lose": "Microsoft does not say what depends on it. There may be unexpected effects."
+    },
+    "InventorySvc": {
+      "name": "Inventory and compatibility",
+      "what": "Records your apps and checks whether they work with new versions.",
+      "lose": "Windows may be worse at spotting problems before a major update."
+    },
+    "dmwappushservice": {
+      "name": "Management messages (WAP)",
+      "what": "Receives messages to manage the PC remotely.",
+      "lose": "A company PC may no longer be managed properly. Ask first."
+    },
+    "WSAIFabricSvc": {
+      "name": "Windows AI service",
+      "what": "Offers local AI models to Windows and to apps.",
+      "lose": "Features that use local AI will not be available."
+    },
+    "tareas-ceip": {
+      "name": "Customer experience program",
+      "what": "Gathers usage data about Windows and USB devices.",
+      "lose": "Microsoft will not receive that usage data."
+    },
+    "tareas-comentarios": {
+      "name": "Feedback and diagnostics",
+      "what": "Prepares surveys and downloads diagnostic instructions.",
+      "lose": "Windows will ask you for feedback less often."
+    },
+    "tareas-errores": {
+      "name": "Sending of pending errors",
+      "what": "Uploads error reports that were not sent at the time.",
+      "lose": "Pending reports will stay on the PC."
+    },
+    "tareas-energia": {
+      "name": "Energy telemetry",
+      "what": "Collects data about the PC's power use.",
+      "lose": "Microsoft will not receive that power data."
+    },
+    "tareas-censo": {
+      "name": "Device census",
+      "what": "Records the hardware and its settings.",
+      "lose": "Windows Update may be worse at offering the right versions for your PC."
+    },
+    "tareas-compatibilidad": {
+      "name": "Compatibility check",
+      "what": "Analyzes programs and drivers before updates.",
+      "lose": "Windows may not warn you about an incompatible program before updating."
+    },
+    "tareas-uso": {
+      "name": "Use of Windows features",
+      "what": "Records which new or trial features are used.",
+      "lose": "The way new features reach you may change."
+    },
+    "nivel-diagnostico": {
+      "name": "Optional diagnostic data",
+      "what": "Sets how much data Windows can send.",
+      "lose": "Windows limits what it sends to the minimum your edition allows. On Home and Pro it does not reach zero."
+    },
+    "id-publicidad": {
+      "name": "Advertising ID",
+      "what": "Lets apps show you ads based on your activity.",
+      "lose": "You will see the same ads, but less personalized."
+    },
+    "experiencias-personalizadas": {
+      "name": "Tailored experiences",
+      "what": "Uses your diagnostic data to give you tips and ads.",
+      "lose": "Windows tips will be generic."
+    },
+    "datos-escritura": {
+      "name": "Typing data",
+      "what": "Sends samples of what you type to improve recognition.",
+      "lose": "Typing suggestions will not improve with your data."
+    },
+    "diccionario-personal": {
+      "name": "Personal dictionary",
+      "what": "Learns from how you write by hand and on the keyboard.",
+      "lose": "The keyboard and handwriting will not adapt to you."
+    },
+    "apps-abiertas": {
+      "name": "Tracking of opened apps",
+      "what": "Remembers which apps you open to improve Start and search.",
+      "lose": "Start will not show your most used apps."
+    },
+    "comentarios": {
+      "name": "Feedback requests",
+      "what": "Asks what you think about Windows.",
+      "lose": "Windows will stop asking for your opinion."
+    },
+    "historial-actividad": {
+      "name": "Activity history",
+      "what": "Stores which apps and files you use.",
+      "lose": "You will not be able to resume recent activities in apps that use it."
+    },
+    "busqueda-web": {
+      "name": "Web suggestions in search",
+      "what": "Sends what you search for in the Start menu to the internet.",
+      "lose": "Start search will only find what is on your PC."
+    },
+    "diagnostico-apps": {
+      "name": "Diagnostics between apps",
+      "what": "Lets some apps see data about others that are open.",
+      "lose": "Some monitoring tools will show less information."
+    },
+    "copilot": {
+      "name": "Windows Copilot",
+      "what": "It is the AI assistant built into Windows.",
+      "lose": "The built-in Copilot will not open. If you have the app, it is uninstalled separately."
+    },
+    "recall": {
+      "name": "Recall",
+      "what": "Saves screenshots so you can search your activity. Only on Copilot+ PCs.",
+      "lose": "You will not be able to search what you saw before."
+    },
+    "click-to-do": {
+      "name": "Click to Do",
+      "what": "Suggests actions for the text and images on the screen.",
+      "lose": "Those actions will not appear."
+    },
+    "agente-configuracion": {
+      "name": "Settings agent",
+      "what": "Finds and changes settings with natural language.",
+      "lose": "Search in Settings will go back to normal."
+    },
+    "agentes": {
+      "name": "AI agents",
+      "what": "Lets AI agents act and connect to your apps.",
+      "lose": "Agents will not be able to work on this PC."
+    },
+    "ia-apps": {
+      "name": "App access to AI",
+      "what": "Lets apps use the Windows AI models.",
+      "lose": "Apps will not be able to use those models."
+    },
+    "ia-paint": {
+      "name": "AI in Paint",
+      "what": "Generates images, and fills, erases or cuts out with AI.",
+      "lose": "Paint will keep only its classic tools."
+    },
+    "ia-bloc": {
+      "name": "AI in Notepad",
+      "what": "Writes, rewrites and summarizes text.",
+      "lose": "Notepad will not offer those options."
+    },
+    "ia-edge": {
+      "name": "AI in Microsoft Edge",
+      "what": "Includes Copilot, writing help and AI search in the history.",
+      "lose": "Edge will not offer those features. It will show that some settings are managed."
+    },
+    "voz-en-linea": {
+      "name": "Online speech recognition",
+      "what": "Sends your voice to Microsoft to turn it into text.",
+      "lose": "Dictation and apps that use cloud speech will not work."
+    }
+  },
+  "zones": {
+    "temp": {
+      "name": "Temporary files",
+      "what": "Leftovers from programs while they work or are installed.",
+      "consequence": "Nothing important. Anything used in the last 24 hours is kept."
+    },
+    "recycle-bin": {
+      "name": "Recycle Bin",
+      "what": "Files you have deleted.",
+      "consequence": "They are your files and you will not be able to restore them. Check the list before deleting."
+    },
+    "brave": {
+      "name": "Brave cache",
+      "what": "Copies of pages and images so they load faster.",
+      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. Close the browser first."
+    },
+    "chrome": {
+      "name": "Google Chrome cache",
+      "what": "Copies of pages and images so they load faster.",
+      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. Close the browser first."
+    },
+    "edge": {
+      "name": "Microsoft Edge cache",
+      "what": "Copies of pages and images so they load faster.",
+      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. Close the browser first."
+    },
+    "firefox": {
+      "name": "Firefox cache",
+      "what": "Copies of pages and images so they load faster.",
+      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. Close the browser first."
+    },
+    "apps": {
+      "name": "Discord and VS Code cache",
+      "what": "Copies of images and code so these apps open faster.",
+      "consequence": "They will take a little longer to open the first time. Close them first."
+    },
+    "shaders": {
+      "name": "Game shaders",
+      "what": "Graphics data that games and the driver prepare once.",
+      "consequence": "Games may stutter until they prepare it again."
+    },
+    "thumbnails": {
+      "name": "Thumbnails",
+      "what": "Previews of photos, videos and icons in folders.",
+      "consequence": "Folders with photos will take longer to show the first time."
+    },
+    "errors": {
+      "name": "Error reports from your programs",
+      "what": "Data saved when a program fails.",
+      "consequence": "You will not be able to use them to look into past failures."
+    },
+    "windows-temp": {
+      "name": "Windows temporary files",
+      "what": "Leftovers from installations and system tasks.",
+      "consequence": "Nothing important. Anything used in the last 24 hours is kept."
+    },
+    "windows-update": {
+      "name": "Windows Update downloads",
+      "what": "Files from updates already downloaded.",
+      "consequence": "If an update is pending, it will be downloaded again."
+    },
+    "windows-errors": {
+      "name": "Windows error reports",
+      "what": "Data saved when the system fails, including blue screens.",
+      "consequence": "You will not be able to use them to look into past failures."
+    },
+    "windows-logs": {
+      "name": "Old maintenance logs",
+      "what": "Archived notes about Windows installations and repairs.",
+      "consequence": "It will be harder to look into an old update problem."
+    },
+    "npm": {
+      "name": "npm cache",
+      "what": "Node.js packages already downloaded.",
+      "consequence": "npm will download them again when it needs them. That takes a connection and time."
+    },
+    "pip": {
+      "name": "pip cache",
+      "what": "Python packages already downloaded.",
+      "consequence": "pip will download them again when it needs them."
+    },
+    "cargo": {
+      "name": "Cargo cache",
+      "what": "Rust packages already downloaded.",
+      "consequence": "Cargo will download them again. Without a connection you will not be able to compile."
+    },
+    "gradle": {
+      "name": "Gradle cache",
+      "what": "Java and Android packages and build results.",
+      "consequence": "The next build will be slower and will need a connection."
+    },
+    "maven": {
+      "name": "Local Maven repository",
+      "what": "Downloaded Java packages and the ones you installed with “mvn install”.",
+      "consequence": "The downloaded ones come back on their own, but the ones you installed do not: you will have to build them again."
+    },
+    "recent": {
+      "name": "Recent files",
+      "what": "The list of documents and folders you have opened.",
+      "consequence": "The recent list will be empty. Your files and pinned items are not touched."
+    },
+    "explorer-history": {
+      "name": "File Explorer and Run history",
+      "what": "What you typed in the address bar, the search box and the Run box.",
+      "consequence": "Those boxes will stop suggesting what you typed before.",
+      "runBox": "Run history",
+      "addresses": "File Explorer addresses",
+      "searches": "File Explorer searches",
+      "documents": "Names of recent documents"
+    }
+  }
+}

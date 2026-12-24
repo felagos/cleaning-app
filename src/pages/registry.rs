@@ -1,10 +1,12 @@
 //! Registry cleanup page: search, choose, review and remove.
 
-use super::{CLEANUP, Cc, Page, PageView, Vc, dialog, fact, message, mode_selector, msg, paragraph};
+use super::{CLEANUP, Cc, Page, PageView, Review, dialog, msg};
 use crate::machine::{self, REGISTRY};
 use crate::request::Environment;
+use crate::ui::{Card, Control, Vc, button, fact, message, mode_selector, paragraph, small, with_count};
 use cleaner_core::area::Mode;
 use cleaner_core::registry::{Leftover, LeftoverKind};
+use cleaner_i18n::{message as words, tr};
 use std::collections::HashSet;
 use windows_reactor::*;
 
@@ -55,7 +57,7 @@ impl RegistryPage {
         }
     }
 
-    fn card(&self, s: LeftoverKind, group: &[&Leftover], busy: bool, cx: &Vc) -> KeyedView {
+    fn card(&self, s: LeftoverKind, group: &[&Leftover], e: &Environment, cx: &Vc) -> KeyedView {
         let total = self.every_leftover().iter().filter(|r| r.kind == s).count();
         let chosen = self.chosen().iter().filter(|r| r.kind == s).count();
         let mark = match chosen {
@@ -63,23 +65,18 @@ impl RegistryPage {
             n if n == total => Some(true),
             _ => None,
         };
-        let account = if total == 1 { "1 entrada".to_string() } else { format!("{total} entradas") };
-        let header = Grid::new()
-            .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-            .column_spacing(12.0)
-            .margin(Thickness::xy(0.0, 12.0))
-            .children((
-                CheckBox::new()
-                    .is_checked(mark)
-                    .is_enabled(!busy)
-                    .automation_name(format!("Seleccionar {}, {account}", s.title()))
-                    .min_width(0.0)
-                    .on_click(cx.callback(move |()| msg::<Self>(Action::SelectSection(s, mark != Some(true))))),
-                StackPanel::new()
-                    .grid_column(1)
-                    .children((paragraph(s.title()), paragraph(s.what_it_is()).font_size(12.0))),
-                TextBlock::new().text(&account).grid_column(2).vertical_alignment(VerticalAlignment::Center),
-            ));
+        let account = tr!("registry.entries", count = total);
+        let title = tr!(&s.text_key("title"));
+        let card = Card {
+            check: CheckBox::new()
+                .is_checked(mark)
+                .is_enabled(!e.busy)
+                .automation_name(format!("{}, {account}", tr!("common.select", name = title)))
+                .on_click(cx.callback(move |()| msg::<Self>(Action::SelectSection(s, mark != Some(true))))),
+            name: title,
+            explanation: tr!(&s.text_key("what")),
+            status: &account,
+        };
         let rows =
             group.iter().map(|r| {
                 let id = r.id.clone();
@@ -88,29 +85,22 @@ impl RegistryPage {
                     Grid::new().columns([GridLength::Auto, GridLength::STAR]).column_spacing(12.0).children((
                         CheckBox::new()
                             .is_checked(self.selected_ids.contains(&r.id))
-                            .is_enabled(!busy)
-                            .automation_name(format!("Seleccionar {}", r.name))
+                            .is_enabled(!e.busy)
+                            .automation_name(tr!("common.select", name = r.name))
                             .min_width(0.0)
                             .on_is_checked_changed(cx.callback(move |v: Option<bool>| {
                                 msg::<Self>(Action::Select(id.clone(), v == Some(true)))
                             })),
                         StackPanel::new().grid_column(1).children((
                             paragraph(&r.name),
-                            paragraph(format!("Falta: {}", r.missing)).font_size(12.0),
-                            paragraph(format!("Está en: {}", r.location())).font_size(12.0),
+                            small(tr!("registry.missing", path = r.missing)),
+                            small(tr!("registry.location", place = words(&r.location()))),
                         )),
                     )),
                 )
             });
-        keyed(
-            s.title(),
-            Expander::new()
-                .automation_name(format!("{}, {account}", s.title()))
-                .horizontal_alignment(HorizontalAlignment::Stretch)
-                .horizontal_content_alignment(HorizontalAlignment::Stretch)
-                .header(header)
-                .content(StackPanel::new().spacing(12.0).keyed_children(rows)),
-        )
+        let expander = card.expander(e.layout().stacked());
+        keyed(s.key(), e.open_details(expander).content(StackPanel::new().spacing(12.0).keyed_children(rows)))
     }
 }
 
@@ -120,10 +110,11 @@ impl Page for RegistryPage {
     fn page_views(&self) -> Vec<PageView> {
         vec![PageView {
             key: "registry",
-            title: "Registro",
-            description: "Entradas que apuntan a archivos que ya no existen. Quitarlas pone orden, pero no libera espacio apreciable ni acelera el equipo.",
+            title: "registry.title",
+            description: "registry.description",
             glyph: "\u{E74C}",
             group: Some(&CLEANUP),
+            at_the_end: false,
         }]
     }
 
@@ -142,6 +133,10 @@ impl Page for RegistryPage {
             }
             Action::Found(leftovers) => {
                 self.selected_ids.retain(|id| leftovers.iter().any(|r| r.id == *id));
+                e.announcement = Some(match leftovers.len() {
+                    0 => tr!("registry.none").into(),
+                    n => tr!("registry.found", count = n),
+                });
                 self.leftovers = Some(leftovers);
                 self.searching = false;
             }
@@ -163,48 +158,43 @@ impl Page for RegistryPage {
         }
     }
 
-    fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<View> {
-        let mode = mode_selector(e, cx);
+    fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
+        let mode = mode_selector(e.advanced, cx);
         if !e.advanced {
             return vec![mode];
         }
-        let unused_drive = !e.busy && !self.searching;
-        let search = Button::new().is_enabled(unused_drive).on_click(cx.callback(|()| msg::<Self>(Action::Search)));
+        let idle = !e.busy && !self.searching;
+        let search = |text, style| button(text, idle, style, cx.callback(|()| msg::<Self>(Action::Search)));
         if self.leftovers.is_none() {
-            return vec![mode, search.style(ButtonStyle::Accent).content("Buscar").into()];
+            return vec![mode, search(tr!("registry.search"), ButtonStyle::Accent)];
         }
         let n = self.chosen().len();
+        let review = cx.callback(|()| msg::<Self>(Action::Review));
         vec![
             mode,
-            search.content("Volver a buscar").into(),
-            Button::new()
-                .style(ButtonStyle::Accent)
-                .is_enabled(unused_drive && n > 0)
-                .on_click(cx.callback(|()| msg::<Self>(Action::Review)))
-                .content(if n == 0 { "Revisar".to_string() } else { format!("Revisar ({n})") })
-                .into(),
+            search(tr!("registry.searchAgain"), ButtonStyle::Default),
+            button(&with_count(tr!("common.review"), n), idle && n > 0, ButtonStyle::Accent, review),
         ]
     }
 
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         if !e.advanced {
-            return message(
-                "Esta sección es para usuarios que conocen el registro. Elige «Modo avanzado» para usarla.",
-            );
+            return message(tr!("registry.advancedOnly"));
         }
         if self.searching {
             return vec![keyed(
                 "searching",
-                ProgressBar::new().is_indeterminate(true).automation_name("Buscando").margin(Thickness::xy(0.0, 24.0)),
+                ProgressBar::new()
+                    .is_indeterminate(true)
+                    .automation_name(tr!("registry.searching"))
+                    .margin(Thickness::xy(0.0, 24.0)),
             )];
         }
         let Some(leftovers) = &self.leftovers else {
-            return message(
-                "Pulsa «Buscar» para comprobar el registro y los accesos directos. La búsqueda no cambia nada.",
-            );
+            return message(tr!("registry.start"));
         };
         if leftovers.is_empty() {
-            return message("No se ha encontrado ninguna entrada rota.");
+            return message(tr!("registry.none"));
         }
         let q = e.needle();
         let mut list = Vec::new();
@@ -215,25 +205,25 @@ impl Page for RegistryPage {
                 .filter(|r| q.is_empty() || r.name.to_lowercase().contains(&q) || r.missing.to_lowercase().contains(&q))
                 .collect();
             if !group.is_empty() {
-                list.push(self.card(s, &group, e.busy, cx));
+                list.push(self.card(s, &group, e, cx));
             }
         }
         if list.is_empty() {
-            return message("Nada coincide con la búsqueda. Prueba con otra palabra.");
+            return message(tr!("common.noMatch"));
         }
         list
     }
 
-    fn review(&self, cx: &Vc) -> Option<ContentDialog> {
+    fn review(&self, cx: &Vc) -> Option<Review> {
         if !self.reviewing {
             return None;
         }
         let chosen = self.chosen();
-        let mut body: Vec<View> = vec![
-            paragraph("Windows te pedirá permiso de administrador. Antes de quitar cada entrada se guarda una copia y podrás recuperarla desde Historial.").into(),
-        ];
-        body.extend(chosen.iter().map(|r| fact(&r.name, format!("{}. Falta: {}", r.kind.title(), r.missing))));
-        let button = format!("Quitar ({})", chosen.len());
-        Some(dialog::<Self>("Quitar entradas rotas", button, body, Action::Decide, cx))
+        let mut body: Vec<View> = vec![paragraph(tr!("registry.reviewIntro")).into()];
+        body.extend(chosen.iter().map(|r| {
+            fact(&r.name, tr!("registry.reviewItem", kind = tr!(&r.kind.text_key("title")), path = r.missing))
+        }));
+        let button = tr!("registry.removeButton", count = chosen.len());
+        Some(dialog::<Self>(tr!("registry.reviewTitle"), &button, body, Action::Decide, cx))
     }
 }

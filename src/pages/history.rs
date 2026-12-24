@@ -1,13 +1,16 @@
 //! History page: see what was changed and undo it.
 
-use super::{Cc, Page, PageView, Vc, dialog, fact, failure, message, msg, paragraph};
+use super::{Cc, Page, PageView, Review, dialog, msg};
 use crate::machine::{self, local_date};
 use crate::request::{Environment, name_of};
+use crate::ui::{Control, Vc, beside, button, fact, failure, frame, message, paragraph, small, with_count};
 use cleaner_core::engine::{Entry, Situation};
+use cleaner_core::message::Message;
+use cleaner_i18n::{message as words, tr};
 use windows_reactor::*;
 
 pub enum Action {
-    Loaded(Result<Vec<Entry>, String>),
+    Loaded(Result<Vec<Entry>, Message>),
     Undo(Vec<String>),
     /// Review "undo all".
     Review,
@@ -15,7 +18,7 @@ pub enum Action {
 }
 
 pub struct HistoryPage {
-    entries: Result<Vec<Entry>, String>,
+    entries: Result<Vec<Entry>, Message>,
     reviewing: bool,
 }
 
@@ -41,10 +44,11 @@ impl Page for HistoryPage {
     fn page_views(&self) -> Vec<PageView> {
         vec![PageView {
             key: "history",
-            title: "Historial",
-            description: "Lo que has desactivado o quitado con esta aplicación. Deshacer deja cada elemento como estaba antes.",
+            title: "history.title",
+            description: "history.description",
             glyph: "\u{E81C}",
             group: None,
+            at_the_end: false,
         }]
     }
 
@@ -66,92 +70,66 @@ impl Page for HistoryPage {
         }
     }
 
-    fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<View> {
+    fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
         let n = self.undoable().len();
-        vec![
-            Button::new()
-                .is_enabled(!e.busy && n > 0)
-                .on_click(cx.callback(|()| msg::<Self>(Action::Review)))
-                .content(if n == 0 { "Deshacer todo".to_string() } else { format!("Deshacer todo ({n})") })
-                .into(),
-        ]
+        let review = cx.callback(|()| msg::<Self>(Action::Review));
+        vec![button(&with_count(tr!("history.undoAll"), n), !e.busy && n > 0, ButtonStyle::Default, review)]
     }
 
     fn list(&self, _: &str, environment: &Environment, cx: &Vc) -> Vec<KeyedView> {
         let entries = match &self.entries {
             Ok(e) if e.is_empty() => {
-                return message("Todavía no has desactivado nada. Cuando lo hagas, podrás deshacerlo desde aquí.");
+                return message(tr!("history.none"));
             }
             Ok(e) => e,
-            Err(m) => return failure("No se ha podido leer el historial", m),
+            Err(m) => return failure(tr!("history.notRead"), &words(m)),
         };
         entries
             .iter()
             .map(|e| {
                 let situation = match e.situation {
-                    Situation::Applied if e.removed => machine::area_of(&e.id).map_or("Quitado", |a| a.removed_label()),
-                    Situation::Applied => "Desactivado",
-                    Situation::Pending => "Sin confirmar: deshazlo para dejarlo como estaba",
-                    Situation::Undone => "Deshecho",
-                    Situation::Failed => "No se pudo cambiar y se dejó como estaba",
+                    Situation::Applied if e.removed => {
+                        machine::area_of(&e.id).map_or("history.removed", |a| a.removed_label())
+                    }
+                    Situation::Applied => "history.disabled",
+                    Situation::Pending => "history.pending",
+                    Situation::Undone => "history.undone",
+                    Situation::Failed => "history.failed",
                 };
                 let name = name_of(e);
-                let mut texts: Vec<View> = vec![
-                    paragraph(name).into(),
-                    paragraph(format!("{situation}. {}", local_date(e.date))).font_size(12.0).into(),
-                ];
-                texts.extend(
-                    [&e.note, &e.error]
-                        .into_iter()
-                        .filter(|t| !t.is_empty())
-                        .map(|t| paragraph(t).font_size(12.0).into()),
-                );
+                let mut texts: Vec<View> =
+                    vec![paragraph(name).into(), small(format!("{}. {}", tr!(situation), local_date(e.date))).into()];
+                texts.extend([&e.note, &e.error].into_iter().filter(|t| !t.is_empty()).map(|t| small(words(t)).into()));
                 let reference = e.reference();
-                let mut children_of: Vec<View> =
-                    vec![StackPanel::new().vertical_alignment(VerticalAlignment::Center).children(texts).into()];
-                if e.can_undo() {
+                let undo = e.can_undo().then(|| {
                     let r = reference.clone();
-                    children_of.push(
-                        Button::new()
-                            .grid_column(1)
-                            .is_enabled(!environment.busy)
-                            .automation_name(format!("Deshacer {name}"))
-                            .on_click(cx.callback(move |()| msg::<Self>(Action::Undo(vec![r.clone()]))))
-                            .content("Deshacer")
-                            .into(),
-                    );
-                }
-                keyed(
-                    reference,
-                    Border::new()
-                        .background(ThemeBrush::CardBackground)
-                        .border_brush(ThemeBrush::CardStroke)
-                        .border_thickness(1.0)
-                        .corner_radius(4.0)
-                        .padding(Thickness::xy(16.0, 12.0))
-                        .content(
-                            Grid::new()
-                                .columns([GridLength::STAR, GridLength::Auto])
-                                .column_spacing(12.0)
-                                .children(children_of),
-                        ),
-                )
+                    Button::new()
+                        .is_enabled(!environment.busy)
+                        .automation_name(tr!("history.undoItem", name = name))
+                        .on_click(cx.callback(move |()| msg::<Self>(Action::Undo(vec![r.clone()]))))
+                        .content(tr!("history.undo"))
+                        .into()
+                });
+                let texts = StackPanel::new().children(texts);
+                keyed(reference, frame(beside(texts, undo, environment.layout().stacked())))
             })
             .collect()
     }
 
     /// List of what "undo all" will revert, so as not to do it blindly.
-    fn review(&self, cx: &Vc) -> Option<ContentDialog> {
+    fn review(&self, cx: &Vc) -> Option<Review> {
         if !self.reviewing {
             return None;
         }
         let entries = self.undoable();
-        let mut body: Vec<View> =
-            vec![paragraph("Todo esto volverá a estar como antes. Windows te pedirá permiso de administrador.").into()];
+        let mut body: Vec<View> = vec![paragraph(tr!("history.reviewIntro")).into()];
         body.extend(entries.iter().map(|e| {
-            let done = if e.removed { "Quitado" } else { "Desactivado" };
-            fact(name_of(e), format!("{done} el {}", local_date(e.date)))
+            let date = local_date(e.date);
+            let done =
+                if e.removed { tr!("history.removedOn", date = date) } else { tr!("history.disabledOn", date = date) };
+            fact(name_of(e), done)
         }));
-        Some(dialog::<Self>("Deshacer todo", format!("Deshacer ({})", entries.len()), body, Action::Decide, cx))
+        let button = tr!("history.undoCount", count = entries.len());
+        Some(dialog::<Self>(tr!("history.undoAll"), &button, body, Action::Decide, cx))
     }
 }

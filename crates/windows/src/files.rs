@@ -1,5 +1,5 @@
 use crate::error::translate;
-use cleaner_core::ports::{Child, FileState, Files, SysResult};
+use cleaner_core::ports::{Child, FileState, Files, SysResult, SystemError};
 use std::fs::{File, OpenOptions};
 use std::io::{Read as _, Write as _};
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
@@ -10,7 +10,6 @@ use windows::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, FILE_DISPOSITION_INFO, FileDispositionInfo, GETFINALPATHNAMEBYHANDLE_FLAGS,
     GetFileInformationByHandle, GetFinalPathNameByHandleW, SetFileInformationByHandle,
 };
-use windows::core::HRESULT;
 
 pub struct WindowsFiles;
 
@@ -38,15 +37,15 @@ impl Files for WindowsFiles {
     }
 
     fn read_shortcut(&self, path: &Path) -> SysResult<Vec<u8>> {
-        read_shortcut(path).map(|(_, bytes)| bytes).map_err(translate)
+        read_shortcut(path).map(|(_, bytes)| bytes)
     }
 
     fn remove_shortcut(&self, path: &Path, expected: &[u8]) -> SysResult<()> {
-        remove_shortcut(path, expected).map_err(translate)
+        remove_shortcut(path, expected)
     }
 
     fn restore_shortcut(&self, path: &Path, bytes: &[u8]) -> SysResult<()> {
-        restore_shortcut(path, bytes).map_err(translate)
+        restore_shortcut(path, bytes)
     }
 }
 
@@ -65,30 +64,26 @@ fn file_state_of(path: &Path) -> FileState {
 
 const MAX_SHORTCUT: u64 = 64 * 1024;
 
-fn failure(text: &str) -> windows::core::Error {
-    windows::core::Error::new(HRESULT(0x8000_4005_u32 as i32), text)
-}
-
 /// Checks that the open file really is the one at that path. The user controls the startup folder,
 /// and a link could take the elevated process somewhere else.
-fn check_location(f: &File, path: &Path) -> windows::core::Result<()> {
+fn check_location(f: &File, path: &Path) -> SysResult<()> {
     let h = HANDLE(f.as_raw_handle());
     let mut real_path = [0u16; 1024];
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: the handle belongs to `f`, which stays open, and the outputs are our own.
     let length = unsafe {
-        GetFileInformationByHandle(h, &mut info)?;
+        GetFileInformationByHandle(h, &mut info).map_err(translate)?;
         GetFinalPathNameByHandleW(h, &mut real_path, GETFINALPATHNAMEBYHANDLE_FLAGS(0)) as usize
     };
     let real_path = String::from_utf16_lossy(real_path.get(..length).unwrap_or_default()).to_lowercase();
     let requested = path.to_string_lossy().to_lowercase();
     if real_path.trim_start_matches(r"\\?\") != requested || info.nNumberOfLinks != 1 {
-        return Err(failure("El acceso directo no está donde debería y no se ha tocado."));
+        return Err(SystemError::new("errors.shortcutMoved"));
     }
     Ok(())
 }
 
-fn read_shortcut(path: &Path) -> windows::core::Result<(File, Vec<u8>)> {
+fn read_shortcut(path: &Path) -> SysResult<(File, Vec<u8>)> {
     const DELETE_AND_READ: u32 = 0x0001_0000 | 0x8000_0000;
     const DO_NOT_FOLLOW_LINKS: u32 = 0x0020_0000;
     const SHARE_READ: u32 = 1;
@@ -96,17 +91,18 @@ fn read_shortcut(path: &Path) -> windows::core::Result<(File, Vec<u8>)> {
         .access_mode(DELETE_AND_READ)
         .share_mode(SHARE_READ)
         .custom_flags(DO_NOT_FOLLOW_LINKS)
-        .open(path)?;
+        .open(path)
+        .map_err(translate)?;
     check_location(&f, path)?;
-    if f.metadata()?.len() > MAX_SHORTCUT {
-        return Err(failure("El acceso directo es demasiado grande para guardar una copia."));
+    if f.metadata().map_err(translate)?.len() > MAX_SHORTCUT {
+        return Err(SystemError::new("errors.shortcutTooLarge"));
     }
     let mut bytes = Vec::new();
-    f.read_to_end(&mut bytes)?;
+    f.read_to_end(&mut bytes).map_err(translate)?;
     Ok((f, bytes))
 }
 
-fn delete_open_file(f: &File) -> windows::core::Result<()> {
+fn delete_open_file(f: &File) -> SysResult<()> {
     let disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     // SAFETY: the structure matches the requested class; the file already checked is deleted.
     unsafe {
@@ -117,25 +113,26 @@ fn delete_open_file(f: &File) -> windows::core::Result<()> {
             size_of::<FILE_DISPOSITION_INFO>() as u32,
         )
     }
+    .map_err(translate)
 }
 
-fn remove_shortcut(path: &Path, expected: &[u8]) -> windows::core::Result<()> {
+fn remove_shortcut(path: &Path, expected: &[u8]) -> SysResult<()> {
     let (f, bytes) = read_shortcut(path)?;
     if bytes != expected {
-        return Err(failure("El acceso directo cambió mientras se quitaba y no se ha tocado."));
+        return Err(SystemError::new("errors.shortcutChanged"));
     }
     delete_open_file(&f)
 }
 
-fn restore_shortcut(path: &Path, bytes: &[u8]) -> windows::core::Result<()> {
+fn restore_shortcut(path: &Path, bytes: &[u8]) -> SysResult<()> {
     const DELETE_AND_WRITE: u32 = 0x0001_0000 | 0x4000_0000 | 0x80;
     let mut f = match OpenOptions::new().write(true).access_mode(DELETE_AND_WRITE).create_new(true).open(path) {
         Ok(f) => f,
         // The program created it again: its own copy is respected.
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(()),
-        Err(e) => return Err(e.into()),
+        Err(e) => return Err(translate(e)),
     };
-    if let Err(e) = check_location(&f, path).and_then(|()| f.write_all(bytes).map_err(Into::into)) {
+    if let Err(e) = check_location(&f, path).and_then(|()| f.write_all(bytes).map_err(translate)) {
         let _ = delete_open_file(&f);
         return Err(e);
     }

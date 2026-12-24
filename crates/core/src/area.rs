@@ -1,6 +1,7 @@
 //! The contract fulfilled by every feature that changes something recoverable.
 
 use crate::change::Step;
+use crate::message::Message;
 use crate::ports::System;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,9 +23,10 @@ impl Mode {
 /// What an area wants to change in one of its items.
 pub struct Proposal {
     pub id: String,
+    /// For what has no translated name.
     pub name: String,
     /// With no steps, it was already as requested and is left alone. An error is recorded in the history.
-    pub steps: Result<Vec<Step>, String>,
+    pub steps: Result<Vec<Step>, Message>,
 }
 
 /// A feature of the application. It only proposes changes: backing them up, applying them, recording
@@ -39,9 +41,9 @@ pub trait ReversibleArea: Sync {
     /// else, so it must reject whatever it does not know. Two areas cannot recognize the same one.
     fn recognizes(&self, id: &str) -> bool;
 
-    /// How the history describes something of its own that was removed.
+    /// How the history describes something of its own that was removed: a translation key.
     fn removed_label(&self) -> &'static str {
-        "Quitado"
+        "history.removed"
     }
 
     /// Looks the items up again and prepares their steps. Only the identifier comes from outside.

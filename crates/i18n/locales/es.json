@@ -1,0 +1,761 @@
+{
+  "app": {
+    "name": "Limpiador de Windows"
+  },
+  "format": {
+    "decimal": ",",
+    "date": "{{day2}}/{{month}}/{{year}} a las {{hour}}:{{minute}}",
+    "months": {
+      "1": "ene",
+      "2": "feb",
+      "3": "mar",
+      "4": "abr",
+      "5": "may",
+      "6": "jun",
+      "7": "jul",
+      "8": "ago",
+      "9": "sep",
+      "10": "oct",
+      "11": "nov",
+      "12": "dic"
+    }
+  },
+  "common": {
+    "items_one": "{{count}} elemento",
+    "items_other": "{{count}} elementos",
+    "search": "Buscar",
+    "searchList": "Buscar en la lista",
+    "mode": "Modo",
+    "simpleMode": "Modo sencillo",
+    "advancedMode": "Modo avanzado",
+    "cancel": "Cancelar",
+    "close": "Cerrar aviso",
+    "selected": "Seleccionado",
+    "select": "Seleccionar {{name}}",
+    "review": "Revisar",
+    "noMatch": "Nada coincide con la búsqueda. Prueba con otra palabra.",
+    "permission": "Windows te pedirá permiso de administrador."
+  },
+  "menu": {
+    "cleanup": "Limpieza"
+  },
+  "notice": {
+    "information": "Información",
+    "success": "Correcto",
+    "warning": "Atención",
+    "error": "Error",
+    "working": "Trabajando",
+    "workingDetail": "Acepta el permiso de administrador si Windows lo pide. Puede tardar unos segundos, o más si hay muchos archivos.",
+    "nothingChanged": "No se ha cambiado nada",
+    "permissionNeeded": "Hace falta aceptar el permiso de administrador para continuar.",
+    "failed": "No se ha podido completar",
+    "seeHistory": "Consulta el historial para ver qué llegó a cambiar.",
+    "notChecked": "No se pudo comprobar el resultado",
+    "restored_one": "{{count}} elemento restaurado.",
+    "restored_other": "{{count}} elementos restaurados.",
+    "removed_one": "{{count}} entrada quitada.",
+    "removed_other": "{{count}} entradas quitadas.",
+    "disabled_one": "{{count}} elemento desactivado.",
+    "disabled_other": "{{count}} elementos desactivados.",
+    "mayNeedRestart": "Algunos ajustes se notan al reiniciar o volver a iniciar sesión.",
+    "applied": "Cambios aplicados",
+    "undone": "Cambios deshechos",
+    "incomplete": "No se ha podido completar todo"
+  },
+  "categories": {
+    "services": {
+      "title": "Servicios",
+      "description": "Programas que Windows ejecuta en segundo plano y puedes desactivar."
+    },
+    "telemetry": {
+      "title": "Telemetría",
+      "description": "Datos de uso y diagnóstico que Windows recopila o envía."
+    },
+    "ai": {
+      "title": "Funciones de IA",
+      "description": "Funciones de inteligencia artificial de Windows y sus aplicaciones."
+    }
+  },
+  "status": {
+    "active": "Activo",
+    "stopped": "Detenido",
+    "disabled": "Desactivado",
+    "stopsOnRestart": "Se detendrá al reiniciar",
+    "scheduled": "Programada",
+    "taskDisabled": "Desactivada",
+    "partlyDisabled": "Desactivada en parte",
+    "allowed": "Permitido",
+    "blocked": "Bloqueado",
+    "partlyBlocked": "Bloqueado en parte",
+    "noData": "Sin datos"
+  },
+  "technical": {
+    "name": "Nombre técnico",
+    "error": "Error",
+    "service": "Servicio",
+    "startType": "Tipo de inicio",
+    "automatic": "Automático",
+    "manual": "Manual",
+    "disabled": "Deshabilitado",
+    "other": "Otro",
+    "dependents": "Servicios activos que dependen de él",
+    "none": "Ninguno",
+    "unknown": "No se pudo consultar",
+    "path": "Ruta",
+    "task": "Tarea programada",
+    "taskEnabled": "{{path}}: habilitada",
+    "taskDisabled": "{{path}}: deshabilitada",
+    "registryValue": "Valor del registro",
+    "valueAbsent": "{{value}} = sin definir",
+    "valueError": "{{value}} = error {{code}}"
+  },
+  "services": {
+    "groupActive": "Activos",
+    "groupStopped": "Detenidos",
+    "groupStoppedNote": "No están en marcha, pero Windows puede iniciarlos cuando quiera.",
+    "groupDisabled": "Desactivados",
+    "groupNoData": "Sin datos",
+    "groupNoDataNote": "Windows no ha permitido leer su estado.",
+    "whatYouLose": "Qué pierdes al desactivarlo",
+    "risk": "Riesgo",
+    "riskLow": "Bajo. Poca gente lo echa en falta.",
+    "riskMedium": "Medio. Comprueba antes que no usas lo que depende de él.",
+    "readAgain": "Volver a leer",
+    "hidden_one": "Hay {{count}} elemento seleccionado que solo se ve en el modo avanzado.",
+    "hidden_other": "Hay {{count}} elementos seleccionados que solo se ven en el modo avanzado.",
+    "loading": "Leyendo el estado de Windows",
+    "notRead": "No se ha podido leer el estado de Windows",
+    "tryAgain": "Pulsa «Volver a leer» para intentarlo de nuevo.",
+    "noMatchSimple": "Nada coincide con la búsqueda. Prueba con otra palabra o con el modo avanzado.",
+    "noneLow": "No hay elementos de riesgo bajo aquí. El modo avanzado muestra el resto.",
+    "none": "Este equipo no tiene elementos de esta categoría.",
+    "reviewTitle": "Revisar cambios",
+    "reviewIntro": "Windows te pedirá permiso de administrador. Antes de cada cambio se guarda el estado actual y podrás deshacerlo desde Historial.",
+    "reviewItem": "Ahora: {{now}}. Después: {{after}}. {{lose}}",
+    "disableButton": "Desactivar ({{count}})"
+  },
+  "startup": {
+    "title": "Inicio",
+    "description": "Lo que se abre solo al iniciar sesión. Desactivar o quitar una entrada no desinstala el programa.",
+    "windowsSecurity": "Icono de Seguridad de Windows",
+    "windowsSecurityNote": "Muestra el icono de Seguridad de Windows. Tu equipo seguirá protegido, pero verás menos avisos. Mejor dejarlo.",
+    "realtekNote": "Gestiona funciones de audio de Realtek, como detectar los auriculares al conectarlos. Mejor dejarlo.",
+    "gone": "Ya no existe",
+    "unknownCompany": "Empresa desconocida",
+    "storeApp": "Aplicación de Microsoft Store",
+    "beforeChanging": "Antes de cambiarlo",
+    "state": "Estado",
+    "fileMissing": "El programa que abría ya no está en el equipo. Puedes quitar la entrada.",
+    "fileUnchecked": "No se ha podido comprobar si el programa sigue en el equipo.",
+    "source": "Origen",
+    "registryUser": "Registro, solo para tu usuario",
+    "registryAll": "Registro, para todos los usuarios",
+    "folderUser": "Tu carpeta Inicio",
+    "folderAll": "Carpeta Inicio de todos los usuarios",
+    "store": "Microsoft Store. Solo se puede desactivar",
+    "entry": "Entrada",
+    "opens": "Qué abre",
+    "disable": "Desactivar",
+    "remove": "Quitar de la lista",
+    "none": "Ningún programa se abre al iniciar sesión.",
+    "disableTitle": "Desactivar en el inicio",
+    "disableIntro": "No se abrirán solos al iniciar sesión. Podrás abrirlos tú cuando quieras.",
+    "removeTitle": "Quitar del inicio",
+    "removeButton": "Quitar",
+    "removeIntro": "Su entrada desaparecerá de esta lista y del Administrador de tareas. El programa sigue instalado, y algunos vuelven a añadirse al abrirse o actualizarse.",
+    "reviewPermission": "Windows te pedirá permiso de administrador. Podrás deshacerlo desde Historial."
+  },
+  "files": {
+    "title": "Archivos",
+    "description": "Archivos que ocupan espacio y puedes borrar. Lo que borres no se puede recuperar."
+  },
+  "traces": {
+    "title": "Rastros",
+    "description": "Listas de lo que has abierto y buscado. Borrarlas protege tu privacidad, pero no libera espacio ni se puede deshacer."
+  },
+  "cleanup": {
+    "freed_one": "Se han liberado {{size}} ({{count}} elemento).",
+    "freed_other": "Se han liberado {{size}} ({{count}} elementos).",
+    "deleted_one": "Se ha borrado {{count}} elemento.",
+    "deleted_other": "Se han borrado {{count}} elementos.",
+    "skipped_one": "Se ha dejado {{count}} elemento que estaba en uso o protegido.",
+    "skipped_other": "Se han dejado {{count}} elementos que estaban en uso o protegidos.",
+    "systemUntouched": "No se ha tocado lo que está en carpetas de Windows, porque no se aceptó el permiso.",
+    "nothingDeleted": "No se ha borrado nada",
+    "incomplete": "Limpieza incompleta",
+    "finished": "Limpieza terminada",
+    "couldNotDelete": "No se ha podido borrar nada",
+    "unknownSize": "Tamaño desconocido",
+    "whatHappens": "Qué pasa al borrarlo",
+    "permissionTitle": "Permiso",
+    "wholeZone": "Contenido visible solo con permiso de administrador",
+    "chooseOne": "Elegir uno a uno",
+    "hideList": "Ocultar la lista",
+    "onlyLargest": "Se muestran los {{shown}} más grandes de {{total}}. Usa la búsqueda para encontrar otro.",
+    "analyze": "Analizar",
+    "analyzeAgain": "Volver a analizar",
+    "clearSelection": "Quitar selección",
+    "selectRegenerable": "Seleccionar lo que se regenera",
+    "start": "Pulsa «Analizar» para ver qué se puede borrar. El análisis no cambia nada.",
+    "measuring": "Midiendo carpetas. Puede tardar un poco si hay muchos archivos.",
+    "analyzing": "Analizando",
+    "analyzed": "Análisis terminado: {{size}} que se pueden borrar.",
+    "none": "No hay nada que limpiar aquí.",
+    "noUndo": "Esto no se puede deshacer",
+    "noUndoDetail": "Lo que borres no irá a la Papelera ni al Historial.",
+    "systemPermission": "Windows te pedirá permiso de administrador para borrar en sus carpetas.",
+    "partOf": "{{name}}: {{chosen}} de {{total}}",
+    "delete": "Borrar",
+    "deleteSize": "Borrar {{size}}",
+    "reviewTitle": "Revisar lo que se va a borrar"
+  },
+  "registry": {
+    "title": "Registro",
+    "description": "Entradas que apuntan a archivos que ya no existen. Quitarlas pone orden, pero no libera espacio apreciable ni acelera el equipo.",
+    "entries_one": "{{count}} entrada",
+    "entries_other": "{{count}} entradas",
+    "missing": "Falta: {{path}}",
+    "location": "Está en: {{place}}",
+    "service": "servicio {{name}}",
+    "search": "Buscar",
+    "searchAgain": "Volver a buscar",
+    "searching": "Buscando",
+    "advancedOnly": "Esta sección es para usuarios que conocen el registro. Elige «Modo avanzado» para usarla.",
+    "start": "Pulsa «Buscar» para comprobar el registro y los accesos directos. La búsqueda no cambia nada.",
+    "none": "No se ha encontrado ninguna entrada rota.",
+    "found_one": "Se ha encontrado {{count}} entrada rota.",
+    "found_other": "Se han encontrado {{count}} entradas rotas.",
+    "reviewTitle": "Quitar entradas rotas",
+    "reviewIntro": "Windows te pedirá permiso de administrador. Antes de quitar cada entrada se guarda una copia y podrás recuperarla desde Historial.",
+    "reviewItem": "{{kind}}. Falta: {{path}}",
+    "removeButton": "Quitar ({{count}})"
+  },
+  "leftovers": {
+    "uninstallers": {
+      "title": "Programas ya desinstalados",
+      "what": "Siguen en la lista de aplicaciones instaladas, pero no queda nada de ellos."
+    },
+    "appPaths": {
+      "title": "Rutas de programas",
+      "what": "Nombres cortos para abrir programas que ya no están."
+    },
+    "shortcuts": {
+      "title": "Accesos directos rotos",
+      "what": "Iconos del escritorio y del menú Inicio cuyo programa o archivo falta."
+    },
+    "sharedFiles": {
+      "title": "Archivos compartidos",
+      "what": "Cuenta de programas que usan un archivo que ya no existe."
+    },
+    "sounds": {
+      "title": "Sonidos",
+      "what": "Sonidos de Windows cuyo archivo falta."
+    },
+    "help": {
+      "title": "Archivos de ayuda",
+      "what": "Ubicaciones de ayudas antiguas que ya no existen."
+    },
+    "services": {
+      "title": "Servicios sin programa",
+      "what": "Restos de programas desinstalados. No pueden arrancar y nada depende de ellos."
+    }
+  },
+  "history": {
+    "title": "Historial",
+    "description": "Lo que has desactivado o quitado con esta aplicación. Deshacer deja cada elemento como estaba antes.",
+    "undo": "Deshacer",
+    "undoItem": "Deshacer {{name}}",
+    "undoAll": "Deshacer todo",
+    "undoCount": "Deshacer ({{count}})",
+    "none": "Todavía no has desactivado nada. Cuando lo hagas, podrás deshacerlo desde aquí.",
+    "notRead": "No se ha podido leer el historial",
+    "removed": "Quitado",
+    "removedFromStartup": "Quitado del inicio",
+    "removedFromRegistry": "Quitado del registro o de los accesos directos",
+    "disabled": "Desactivado",
+    "pending": "Sin confirmar: deshazlo para dejarlo como estaba",
+    "undone": "Deshecho",
+    "failed": "No se pudo cambiar y se dejó como estaba",
+    "reviewIntro": "Todo esto volverá a estar como antes. Windows te pedirá permiso de administrador.",
+    "removedOn": "Quitado el {{date}}",
+    "disabledOn": "Desactivado el {{date}}"
+  },
+  "settings": {
+    "title": "Configuración",
+    "description": "El idioma y el aspecto de esta aplicación. Los cambios se aplican al instante.",
+    "useWindows": "Usar el de Windows",
+    "language": "Idioma",
+    "languageDetail": "Los mensajes que escribe Windows siguen en su idioma.",
+    "textSize": "Tamaño del texto",
+    "textSizeDetail": "Se suma al tamaño que hayas elegido en Windows.",
+    "sample": "Así se leen los nombres de la lista.",
+    "sampleSmall": "Y así, sus explicaciones.",
+    "percent": "{{value}} %",
+    "theme": "Tema",
+    "themeDetail": "Con un tema de contraste de Windows, se usan siempre sus colores.",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "details": "Mostrar siempre los detalles",
+    "detailsDetail": "Abre las explicaciones de cada elemento. Las listas de archivos siguen cerradas.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "notSaved": "No se ha podido guardar la configuración"
+  },
+  "notes": {
+    "stopsOnRestart": "Se detendrá al reiniciar el equipo.",
+    "taskGone": "Alguna tarea ya no existe en Windows.",
+    "startsWhenNeeded": "Windows lo iniciará cuando lo necesite o al reiniciar."
+  },
+  "errors": {
+    "denied": "Windows no permite cambiarlo.",
+    "keyTooLarge": "La clave es demasiado grande para guardar una copia.",
+    "serviceRunning": "El servicio está en marcha.",
+    "noExactCopy": "No se puede guardar una copia exacta.",
+    "notFullyRestored": "Además, no se pudo dejar todo como estaba.",
+    "notSupported": "Ese cambio no se puede hacer en este elemento.",
+    "damagedCopy": "La copia guardada está dañada.",
+    "cannotDisable": "No se puede desactivar.",
+    "onlyDisable": "Esta entrada solo se puede desactivar.",
+    "tooManyEntries": "Hay demasiadas entradas elegidas. Hazlo en varias tandas.",
+    "tooManyFiles": "Hay demasiados archivos del sistema elegidos uno a uno. Marca la categoría entera.",
+    "servicesUnreadable": "No se pudo consultar los servicios.",
+    "shortcutMoved": "El acceso directo no está donde debería y no se ha tocado.",
+    "shortcutTooLarge": "El acceso directo es demasiado grande para guardar una copia.",
+    "shortcutChanged": "El acceso directo cambió mientras se quitaba y no se ha tocado.",
+    "serviceCopyIncomplete": "La copia guardada del servicio está incompleta.",
+    "historyUnreadable": "No se pudo leer el historial.",
+    "historyUnavailable": "No se pudo usar el historial.",
+    "copyNotSaved": "No se pudo guardar la copia.",
+    "resultUnreadable": "No se pudo leer el resultado.",
+    "elevatedHistory": "No se pudo guardar o leer la copia del historial. El proceso se detuvo ahí.",
+    "elevatedCode": "El proceso con permisos terminó con el código {{code}}."
+  },
+  "catalog": {
+    "StiSvc": {
+      "name": "Escáneres y cámaras antiguas",
+      "what": "Permite importar imágenes desde escáneres y algunas cámaras.",
+      "lose": "No podrás escanear desde Windows ni con muchas impresoras multifunción."
+    },
+    "TrkWks": {
+      "name": "Seguimiento de accesos directos",
+      "what": "Encuentra archivos enlazados cuando cambian de carpeta o de disco.",
+      "lose": "Algunos accesos directos dejarán de repararse solos."
+    },
+    "MapsBroker": {
+      "name": "Mapas sin conexión",
+      "what": "Da a las aplicaciones acceso a los mapas descargados.",
+      "lose": "Los mapas descargados no estarán disponibles ni se actualizarán."
+    },
+    "RetailDemo": {
+      "name": "Modo de demostración en tiendas",
+      "what": "Controla el equipo cuando está expuesto en una tienda.",
+      "lose": "Nada en un equipo personal."
+    },
+    "WalletService": {
+      "name": "Cartera de Windows",
+      "what": "Guarda objetos para las aplicaciones de cartera.",
+      "lose": "Las aplicaciones que usen la cartera de Windows pueden fallar."
+    },
+    "SEMgrSvc": {
+      "name": "Pagos por proximidad (NFC)",
+      "what": "Gestiona los pagos y los elementos seguros con NFC.",
+      "lose": "No podrás pagar por proximidad desde este equipo."
+    },
+    "WpcMonSvc": {
+      "name": "Control parental",
+      "what": "Aplica los límites de Microsoft Family en las cuentas infantiles.",
+      "lose": "El control parental dejará de aplicarse. No lo desactives si lo usas."
+    },
+    "SmsRouter": {
+      "name": "Mensajes SMS",
+      "what": "Reparte los mensajes SMS entre las aplicaciones.",
+      "lose": "Las aplicaciones no recibirán SMS a través del módem del equipo."
+    },
+    "WwanSvc": {
+      "name": "Datos móviles",
+      "what": "Gestiona las conexiones con tarjeta SIM o eSIM.",
+      "lose": "No podrás conectarte con datos móviles. El Wi-Fi y el cable siguen igual."
+    },
+    "autotimesvc": {
+      "name": "Hora de la red móvil",
+      "what": "Ajusta la hora con los datos de la red móvil.",
+      "lose": "La hora no se ajustará por red móvil. Internet seguirá haciéndolo."
+    },
+    "RemoteRegistry": {
+      "name": "Registro remoto",
+      "what": "Permite que otros equipos modifiquen el registro de este.",
+      "lose": "No se podrá administrar el registro desde otro equipo."
+    },
+    "SNMPTrap": {
+      "name": "Avisos de red SNMP",
+      "what": "Recibe avisos de equipos de red gestionados con SNMP.",
+      "lose": "Las herramientas de supervisión SNMP no recibirán avisos."
+    },
+    "PeerDistSvc": {
+      "name": "BranchCache",
+      "what": "Comparte contenido descargado entre equipos de una empresa.",
+      "lose": "Este equipo no compartirá contenido con BranchCache."
+    },
+    "workfolderssvc": {
+      "name": "Carpetas de trabajo",
+      "what": "Sincroniza archivos con un servidor de empresa.",
+      "lose": "Las carpetas de trabajo dejarán de sincronizarse."
+    },
+    "wisvc": {
+      "name": "Programa Windows Insider",
+      "what": "Gestiona las versiones preliminares de Windows.",
+      "lose": "No podrás recibir versiones Insider."
+    },
+    "AssignedAccessManagerSvc": {
+      "name": "Modo quiosco",
+      "what": "Limita el equipo a una sola aplicación.",
+      "lose": "El modo quiosco no funcionará."
+    },
+    "PushToInstall": {
+      "name": "Instalación remota de aplicaciones",
+      "what": "Instala aplicaciones elegidas en la web de Microsoft Store.",
+      "lose": "No podrás instalar aplicaciones en este equipo desde la web."
+    },
+    "PhoneSvc": {
+      "name": "Enlace con el teléfono",
+      "what": "Gestiona el estado de las llamadas en el equipo.",
+      "lose": "Las llamadas de Enlace Móvil pueden dejar de funcionar."
+    },
+    "Spooler": {
+      "name": "Cola de impresión",
+      "what": "Envía los documentos a la impresora.",
+      "lose": "No podrás imprimir, tampoco a PDF."
+    },
+    "lfsvc": {
+      "name": "Ubicación",
+      "what": "Da la posición del equipo a las aplicaciones que tienen permiso.",
+      "lose": "El tiempo, los mapas y Encontrar mi dispositivo no sabrán dónde estás."
+    },
+    "WbioSrvc": {
+      "name": "Huella y reconocimiento facial",
+      "what": "Permite iniciar sesión con datos biométricos.",
+      "lose": "No podrás entrar con la cara ni con la huella."
+    },
+    "SCardSvr": {
+      "name": "Tarjetas inteligentes",
+      "what": "Lee tarjetas de identificación y certificados.",
+      "lose": "No podrás usar el DNI electrónico ni otras tarjetas."
+    },
+    "icssvc": {
+      "name": "Zona con cobertura inalámbrica móvil",
+      "what": "Comparte la conexión del equipo por Wi-Fi.",
+      "lose": "No podrás usar el equipo como punto de acceso."
+    },
+    "TermService": {
+      "name": "Escritorio remoto",
+      "what": "Permite controlar este equipo desde otro.",
+      "lose": "No podrás entrar por Escritorio remoto. Otras funciones, como Hyper-V, pueden verse afectadas."
+    },
+    "WinRM": {
+      "name": "Administración remota",
+      "what": "Permite administrar el equipo con PowerShell remoto.",
+      "lose": "No se podrá administrar este equipo con PowerShell remoto."
+    },
+    "CscService": {
+      "name": "Archivos sin conexión",
+      "what": "Guarda copias locales de carpetas de red.",
+      "lose": "No podrás abrir archivos de red sin conexión."
+    },
+    "XblAuthManager": {
+      "name": "Inicio de sesión de Xbox",
+      "what": "Inicia sesión en los servicios de Xbox.",
+      "lose": "Los juegos que usan Xbox Live pueden no funcionar."
+    },
+    "XblGameSave": {
+      "name": "Partidas guardadas de Xbox",
+      "what": "Sincroniza las partidas con la nube de Xbox.",
+      "lose": "Las partidas de Xbox no se sincronizarán y podrías perder progreso."
+    },
+    "XboxNetApiSvc": {
+      "name": "Red de Xbox",
+      "what": "Facilita las conexiones multijugador de Xbox.",
+      "lose": "El modo multijugador de algunos juegos puede fallar."
+    },
+    "DiagTrack": {
+      "name": "Experiencias del usuario y telemetría",
+      "what": "Recopila y envía a Microsoft los datos de diagnóstico. Es el canal principal.",
+      "lose": "Microsoft no recibirá datos de diagnóstico por este servicio."
+    },
+    "wuqisvc": {
+      "name": "Información de uso y calidad",
+      "what": "Resume el uso del equipo, también para mostrar ofertas personalizadas.",
+      "lose": "No habrá ofertas basadas en esos datos ni algunas reparaciones automáticas."
+    },
+    "WerSvc": {
+      "name": "Informes de errores",
+      "what": "Prepara y envía información cuando una aplicación falla.",
+      "lose": "Los fallos no se comunicarán y será más difícil diagnosticarlos."
+    },
+    "whesvc": {
+      "name": "Estado y experiencia de Windows",
+      "what": "Supervisa el equipo para, según Microsoft, mejorar la experiencia.",
+      "lose": "Microsoft no detalla qué depende de él. Puede haber efectos no previstos."
+    },
+    "InventorySvc": {
+      "name": "Inventario y compatibilidad",
+      "what": "Registra las aplicaciones y evalúa si son compatibles con nuevas versiones.",
+      "lose": "Windows puede detectar peor los problemas antes de una actualización grande."
+    },
+    "dmwappushservice": {
+      "name": "Mensajes de administración (WAP)",
+      "what": "Recibe mensajes para administrar el equipo a distancia.",
+      "lose": "Un equipo de empresa puede dejar de administrarse bien. Consúltalo antes."
+    },
+    "WSAIFabricSvc": {
+      "name": "Servicio de IA de Windows",
+      "what": "Ofrece modelos de IA locales a Windows y a las aplicaciones.",
+      "lose": "Las funciones que usan IA local no estarán disponibles."
+    },
+    "tareas-ceip": {
+      "name": "Programa de mejora de la experiencia",
+      "what": "Reúne datos de uso de Windows y de los dispositivos USB.",
+      "lose": "Microsoft no recibirá esos datos de uso."
+    },
+    "tareas-comentarios": {
+      "name": "Comentarios y diagnóstico",
+      "what": "Prepara encuestas y descarga instrucciones de diagnóstico.",
+      "lose": "Windows te pedirá menos comentarios."
+    },
+    "tareas-errores": {
+      "name": "Envío de errores pendientes",
+      "what": "Sube los informes de errores que no se enviaron en su momento.",
+      "lose": "Los informes pendientes se quedarán en el equipo."
+    },
+    "tareas-energia": {
+      "name": "Telemetría de energía",
+      "what": "Recoge datos sobre el consumo del equipo.",
+      "lose": "Microsoft no recibirá esos datos de consumo."
+    },
+    "tareas-censo": {
+      "name": "Censo del equipo",
+      "what": "Registra el hardware y la configuración.",
+      "lose": "Windows Update puede ofrecer peor las versiones adecuadas para tu equipo."
+    },
+    "tareas-compatibilidad": {
+      "name": "Evaluación de compatibilidad",
+      "what": "Analiza programas y controladores antes de las actualizaciones.",
+      "lose": "Windows puede no avisar de un programa incompatible antes de actualizar."
+    },
+    "tareas-uso": {
+      "name": "Uso de las funciones de Windows",
+      "what": "Registra qué funciones nuevas o en prueba se usan.",
+      "lose": "Puede cambiar la forma en que llegan las funciones nuevas."
+    },
+    "nivel-diagnostico": {
+      "name": "Datos de diagnóstico opcionales",
+      "what": "Fija cuántos datos puede enviar Windows.",
+      "lose": "Windows limita el envío al mínimo que permite tu edición. En Home y Pro no llega a cero."
+    },
+    "id-publicidad": {
+      "name": "Identificador de publicidad",
+      "what": "Permite a las aplicaciones mostrarte anuncios según tu actividad.",
+      "lose": "Verás los mismos anuncios, pero menos personalizados."
+    },
+    "experiencias-personalizadas": {
+      "name": "Experiencias personalizadas",
+      "what": "Usa tus datos de diagnóstico para darte consejos y anuncios.",
+      "lose": "Los consejos de Windows serán genéricos."
+    },
+    "datos-escritura": {
+      "name": "Datos de escritura",
+      "what": "Envía muestras de lo que escribes para mejorar el reconocimiento.",
+      "lose": "Las sugerencias de escritura no mejorarán con tus datos."
+    },
+    "diccionario-personal": {
+      "name": "Diccionario personal",
+      "what": "Aprende de tu forma de escribir a mano y con el teclado.",
+      "lose": "El teclado y la escritura a mano no se adaptarán a ti."
+    },
+    "apps-abiertas": {
+      "name": "Seguimiento de aplicaciones abiertas",
+      "what": "Recuerda qué aplicaciones abres para mejorar Inicio y la búsqueda.",
+      "lose": "Inicio no mostrará las aplicaciones que más usas."
+    },
+    "comentarios": {
+      "name": "Solicitudes de comentarios",
+      "what": "Te pregunta tu opinión sobre Windows.",
+      "lose": "Windows dejará de pedirte opinión."
+    },
+    "historial-actividad": {
+      "name": "Historial de actividad",
+      "what": "Guarda qué aplicaciones y archivos usas.",
+      "lose": "No podrás retomar actividades recientes en las aplicaciones que lo usan."
+    },
+    "busqueda-web": {
+      "name": "Sugerencias web en la búsqueda",
+      "what": "Envía a internet lo que buscas en el menú Inicio.",
+      "lose": "La búsqueda de Inicio solo encontrará lo que hay en tu equipo."
+    },
+    "diagnostico-apps": {
+      "name": "Diagnóstico entre aplicaciones",
+      "what": "Permite a unas aplicaciones ver datos de otras que están abiertas.",
+      "lose": "Algunas herramientas de supervisión mostrarán menos información."
+    },
+    "copilot": {
+      "name": "Copilot de Windows",
+      "what": "Es el asistente de IA integrado en Windows.",
+      "lose": "El Copilot integrado no se abrirá. Si tienes la aplicación, se desinstala aparte."
+    },
+    "recall": {
+      "name": "Recall",
+      "what": "Guarda capturas de pantalla para buscar en tu actividad. Solo en equipos Copilot+.",
+      "lose": "No podrás buscar en lo que viste antes."
+    },
+    "click-to-do": {
+      "name": "Click to Do",
+      "what": "Propone acciones sobre el texto y las imágenes de la pantalla.",
+      "lose": "No aparecerán esas acciones."
+    },
+    "agente-configuracion": {
+      "name": "Agente de Configuración",
+      "what": "Busca y cambia ajustes con lenguaje natural.",
+      "lose": "La búsqueda de Configuración volverá a ser la normal."
+    },
+    "agentes": {
+      "name": "Agentes de IA",
+      "what": "Permite que agentes de IA actúen y se conecten a tus aplicaciones.",
+      "lose": "Los agentes no podrán trabajar en este equipo."
+    },
+    "ia-apps": {
+      "name": "Acceso de las aplicaciones a la IA",
+      "what": "Permite a las aplicaciones usar los modelos de IA de Windows.",
+      "lose": "Las aplicaciones no podrán usar esos modelos."
+    },
+    "ia-paint": {
+      "name": "IA de Paint",
+      "what": "Genera imágenes y rellena, borra o recorta con IA.",
+      "lose": "Paint conservará solo las herramientas clásicas."
+    },
+    "ia-bloc": {
+      "name": "IA del Bloc de notas",
+      "what": "Escribe, reescribe y resume textos.",
+      "lose": "El Bloc de notas no ofrecerá esas opciones."
+    },
+    "ia-edge": {
+      "name": "IA de Microsoft Edge",
+      "what": "Incluye Copilot, la redacción asistida y la búsqueda con IA en el historial.",
+      "lose": "Edge no ofrecerá esas funciones. Mostrará que algunos ajustes están administrados."
+    },
+    "voz-en-linea": {
+      "name": "Reconocimiento de voz en línea",
+      "what": "Envía tu voz a Microsoft para convertirla en texto.",
+      "lose": "El dictado y las aplicaciones que usan la voz en la nube no funcionarán."
+    }
+  },
+  "zones": {
+    "temp": {
+      "name": "Archivos temporales",
+      "what": "Restos que dejan los programas mientras trabajan o se instalan.",
+      "consequence": "Nada importante. Se conserva lo que se haya usado en las últimas 24 horas."
+    },
+    "recycle-bin": {
+      "name": "Papelera",
+      "what": "Archivos que tú has eliminado.",
+      "consequence": "Son archivos tuyos y no podrás restaurarlos. Mira la lista antes de borrar."
+    },
+    "brave": {
+      "name": "Caché de Brave",
+      "what": "Copias de páginas e imágenes para cargarlas antes.",
+      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador."
+    },
+    "chrome": {
+      "name": "Caché de Google Chrome",
+      "what": "Copias de páginas e imágenes para cargarlas antes.",
+      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador."
+    },
+    "edge": {
+      "name": "Caché de Microsoft Edge",
+      "what": "Copias de páginas e imágenes para cargarlas antes.",
+      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador."
+    },
+    "firefox": {
+      "name": "Caché de Firefox",
+      "what": "Copias de páginas e imágenes para cargarlas antes.",
+      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador."
+    },
+    "apps": {
+      "name": "Caché de Discord y VS Code",
+      "what": "Copias de imágenes y código para abrir antes estas aplicaciones.",
+      "consequence": "Tardarán algo más en abrirse la primera vez. Ciérralas antes."
+    },
+    "shaders": {
+      "name": "Shaders de juegos",
+      "what": "Datos gráficos que los juegos y el controlador preparan una vez.",
+      "consequence": "Los juegos pueden ir a tirones hasta que los vuelvan a preparar."
+    },
+    "thumbnails": {
+      "name": "Miniaturas",
+      "what": "Vistas previas de fotos, vídeos e iconos en las carpetas.",
+      "consequence": "Las carpetas con fotos tardarán más en mostrarse la primera vez."
+    },
+    "errors": {
+      "name": "Informes de error de tus programas",
+      "what": "Datos que se guardan cuando un programa falla.",
+      "consequence": "No podrás usarlos para investigar fallos anteriores."
+    },
+    "windows-temp": {
+      "name": "Temporales de Windows",
+      "what": "Restos de instalaciones y tareas del sistema.",
+      "consequence": "Nada importante. Se conserva lo que se haya usado en las últimas 24 horas."
+    },
+    "windows-update": {
+      "name": "Descargas de Windows Update",
+      "what": "Archivos de actualizaciones ya descargadas.",
+      "consequence": "Si queda una actualización pendiente, se volverá a descargar."
+    },
+    "windows-errors": {
+      "name": "Informes de error de Windows",
+      "what": "Datos que se guardan cuando falla el sistema, incluidos los pantallazos azules.",
+      "consequence": "No podrás usarlos para investigar fallos anteriores."
+    },
+    "windows-logs": {
+      "name": "Registros antiguos de mantenimiento",
+      "what": "Anotaciones ya archivadas de instalaciones y reparaciones de Windows.",
+      "consequence": "Será más difícil investigar un problema antiguo de actualización."
+    },
+    "npm": {
+      "name": "Caché de npm",
+      "what": "Paquetes de Node.js ya descargados.",
+      "consequence": "npm los volverá a descargar cuando los necesite. Harán falta conexión y tiempo."
+    },
+    "pip": {
+      "name": "Caché de pip",
+      "what": "Paquetes de Python ya descargados.",
+      "consequence": "pip los volverá a descargar cuando los necesite."
+    },
+    "cargo": {
+      "name": "Caché de Cargo",
+      "what": "Paquetes de Rust ya descargados.",
+      "consequence": "Cargo los volverá a descargar. Sin conexión no podrás compilar."
+    },
+    "gradle": {
+      "name": "Caché de Gradle",
+      "what": "Paquetes y resultados de compilaciones de Java y Android.",
+      "consequence": "La próxima compilación será más lenta y necesitará conexión."
+    },
+    "maven": {
+      "name": "Repositorio local de Maven",
+      "what": "Paquetes de Java descargados y los que tú has instalado con «mvn install».",
+      "consequence": "Los descargados vuelven solos, pero los que instalaste tú no: tendrás que compilarlos otra vez."
+    },
+    "recent": {
+      "name": "Archivos recientes",
+      "what": "La lista de documentos y carpetas que has abierto.",
+      "consequence": "La lista de recientes quedará vacía. Tus archivos y los accesos fijados no se tocan."
+    },
+    "explorer-history": {
+      "name": "Historial del Explorador y de Ejecutar",
+      "what": "Lo que has escrito en la barra de direcciones, el buscador y el cuadro Ejecutar.",
+      "consequence": "Esos cuadros dejarán de sugerirte lo que escribiste antes.",
+      "runBox": "Historial de Ejecutar",
+      "addresses": "Direcciones del Explorador",
+      "searches": "Búsquedas del Explorador",
+      "documents": "Nombres de documentos recientes"
+    }
+  }
+}

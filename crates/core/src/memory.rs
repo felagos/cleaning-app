@@ -2,6 +2,7 @@
 
 use crate::change::{KeyNode, RegValue, Root, SERVICES};
 use crate::engine::{Entry, Outcome};
+use crate::message::Message;
 use crate::ports::{
     Cause, Child, FileState, Files, HistoryStore, Programs, Registry, ServiceDetail, ServiceState, Services, SysResult,
     System, SystemError, Tasks,
@@ -29,7 +30,7 @@ struct Contents {
 }
 
 fn not_found<T>() -> SysResult<T> {
-    Err(SystemError { cause: Cause::NotFound, code: 2, message: "Not found.".into() })
+    Err(SystemError { cause: Cause::NotFound, code: 2, message: Message::raw("Not found.") })
 }
 
 fn at(root: Root, key: &str) -> RegKey {
@@ -99,7 +100,7 @@ impl Registry for Memory {
 
     fn create(&self, root: Root, key: &str) -> SysResult<()> {
         if self.0.protected.borrow().as_ref().is_some_and(|p| key.to_lowercase().starts_with(p)) {
-            return Err(SystemError { cause: Cause::Denied, code: 5, message: "Denied.".into() });
+            return Err(SystemError { cause: Cause::Denied, code: 5, message: Message::raw("Denied.") });
         }
         let parts: Vec<_> = key.split('\\').collect();
         for n in 1..=parts.len() {
@@ -239,7 +240,7 @@ impl Files for Memory {
 
     fn remove_shortcut(&self, path: &Path, expected: &[u8]) -> SysResult<()> {
         if self.read_shortcut(path)? != expected {
-            return Err(SystemError::new("It changed."));
+            return Err(SystemError::new("errors.shortcutChanged"));
         }
         self.0.files.borrow_mut().remove(path);
         Ok(())
@@ -272,24 +273,24 @@ impl Programs for Memory {
 }
 
 impl HistoryStore for Memory {
-    fn read(&self) -> Result<Vec<Entry>, String> {
+    fn read(&self) -> Result<Vec<Entry>, Message> {
         Ok(self.history())
     }
 
-    fn open(&self, operation: &str, id: &str) -> Result<Entry, String> {
+    fn open(&self, operation: &str, id: &str) -> Result<Entry, Message> {
         let entry = self.0.history.borrow().get(&(operation.into(), id.into())).cloned();
-        entry.ok_or_else(|| "Not in the history.".into())
+        entry.ok_or_else(|| Message::raw("Not in the history."))
     }
 
-    fn save(&self, entry: &Entry) -> Result<(), String> {
+    fn save(&self, entry: &Entry) -> Result<(), Message> {
         let key = (entry.operation.clone(), entry.id.clone());
         self.0.history.borrow_mut().insert(key, entry.clone());
         Ok(())
     }
 
-    fn close(&self, operation: &str, id: &str, outcome: &Outcome) -> Result<(), String> {
+    fn close(&self, operation: &str, id: &str, outcome: &Outcome) -> Result<(), Message> {
         let mut history = self.0.history.borrow_mut();
-        let e = history.get_mut(&(operation.into(), id.into())).ok_or("Not in the history.")?;
+        let e = history.get_mut(&(operation.into(), id.into())).ok_or_else(|| Message::raw("Not in the history."))?;
         e.situation = outcome.situation.unwrap_or(e.situation);
         if let Some(n) = &outcome.note {
             e.note.clone_from(n);

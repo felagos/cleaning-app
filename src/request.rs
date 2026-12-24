@@ -1,16 +1,20 @@
 //! What the pages share, and requesting changes from the elevated process.
 
-use crate::machine;
+use crate::machine::{self, UserPreferences};
 use crate::pages::Cc;
+use crate::ui::{Layout, Severity, set_text_size};
 use crate::window::Msg;
 use cleaner_core::area::{Mode, ReversibleArea};
 use cleaner_core::catalog;
 use cleaner_core::engine::{Entry, Situation, new_operation};
+use cleaner_core::message::Message;
 use cleaner_core::ports::Failure;
-use windows_reactor::InfoBarSeverity;
+use cleaner_core::preferences::Preferences;
+use cleaner_i18n::{message, set_language, tr};
+use windows_reactor::{ComboBox, ElementRef, Expander};
 
 pub struct Notice {
-    pub severity: InfoBarSeverity,
+    pub severity: Severity,
     pub title: &'static str,
     pub message: String,
 }
@@ -23,14 +27,81 @@ pub struct Environment {
     /// A request is in progress.
     pub busy: bool,
     pub notice: Option<Notice>,
+    /// Said by screen readers after the current message, without moving the focus.
+    pub announcement: Option<String>,
     /// How each page reads its data.
     pub loaders: Vec<fn() -> Option<Msg>>,
+    /// Width of the window.
+    pub width: f64,
+    preferences: Preferences,
+    /// Changes when everything on the screen must be created again.
+    pub drawing: u64,
+    /// Setting changed last, which keeps the focus when it is created again.
+    pub last_choice: Option<&'static str>,
+    pub focus: ElementRef<ComboBox>,
 }
 
 impl Environment {
+    /// With what this user chose the last time.
+    pub fn new(width: f64, loaders: Vec<fn() -> Option<Msg>>) -> Self {
+        let mut this = Self { width, loaders, ..Default::default() };
+        this.follow(UserPreferences::of_this_user().load());
+        this
+    }
+
+    pub fn preferences(&self) -> Preferences {
+        self.preferences
+    }
+
+    fn follow(&mut self, p: Preferences) {
+        set_language(p.language.unwrap_or_else(machine::windows_language));
+        set_text_size(p.text_size);
+        // Without it, only the text drawn by the application would grow.
+        let _ = crate::text_size::apply(p.text_size);
+        self.preferences = p;
+    }
+
+    /// Applies and remembers what was chosen.
+    pub fn choose(&mut self, p: Preferences) {
+        let before = self.preferences;
+        if p == before {
+            return;
+        }
+        self.follow(p);
+        if (p.language, p.text_size) != (before.language, before.text_size) {
+            self.drawing += 1;
+        }
+        // The one on the screen may be in the previous language.
+        self.notice = None;
+        if let Err(m) = UserPreferences::of_this_user().save(&p) {
+            self.show(Notice { severity: Severity::Error, title: tr!("settings.notSaved"), message: message(&m) });
+        }
+    }
+
+    /// Shows a result, also to whoever cannot see it.
+    pub fn show(&mut self, notice: Notice) {
+        self.announcement = Some(format!("{}. {}", notice.title, notice.message));
+        self.notice = Some(notice);
+    }
+
+    /// Opens the details of an item from the start, if this user wants it that way.
+    pub fn open_details(&self, item: Expander) -> Expander {
+        if self.preferences.always_show_details { item.is_expanded(true) } else { item }
+    }
+
+    pub fn layout(&self) -> Layout {
+        Layout::new(self.width)
+    }
+
     /// What is being searched for, ignoring case. Empty if there is no search.
     pub fn needle(&self) -> String {
         self.query.trim().to_lowercase()
+    }
+
+    pub fn start_working(&mut self) {
+        self.busy = true;
+        self.notice = None;
+        self.announcement = Some(format!("{}. {}", tr!("notice.working"), tr!("notice.workingDetail")));
     }
 
     /// Changes those items with administrator rights and reads everything again.
@@ -55,8 +126,7 @@ impl Environment {
         if self.busy || refs.is_empty() {
             return;
         }
-        self.busy = true;
-        self.notice = None;
+        self.start_working();
         let loaders = self.loaders.clone();
         // The task is delivered on its own; there is no need to be able to cancel it.
         let _ = cx.spawn_background(move |_| {
@@ -69,7 +139,7 @@ impl Environment {
 /// Name of a history entry. What is not in the catalog stores its own.
 pub fn name_of(e: &Entry) -> &str {
     match catalog::find(&e.id) {
-        Some(c) => c.name,
+        Some(c) => tr!(&c.text_key("name")),
         None if e.name.is_empty() => &e.id,
         None => &e.name,
     }
@@ -86,33 +156,25 @@ fn notice_for(done: Result<(), Failure>, refs: &[String], task: Task) -> Notice 
     match done {
         Ok(()) => summary(&machine::history(), refs, task),
         Err(Failure::Rejected) => Notice {
-            severity: InfoBarSeverity::Informational,
-            title: "No se ha cambiado nada",
-            message: "Hace falta aceptar el permiso de administrador para continuar.".into(),
+            severity: Severity::Information,
+            title: tr!("notice.nothingChanged"),
+            message: tr!("notice.permissionNeeded").into(),
         },
         Err(Failure::Other(m)) => Notice {
-            severity: InfoBarSeverity::Error,
-            title: "No se ha podido completar",
-            message: format!("{m} Consulta el historial para ver qué llegó a cambiar."),
+            severity: Severity::Error,
+            title: tr!("notice.failed"),
+            message: message(&m.then(Message::new("notice.seeHistory"))),
         },
     }
 }
 
-fn plural(n: usize, one: &str, several: &str) -> String {
-    if n == 1 { format!("1 {one}") } else { format!("{n} {several}") }
-}
-
 /// Sums up what was written to the history, which is what really happened.
-fn summary(entries: &Result<Vec<Entry>, String>, refs: &[String], task: Task) -> Notice {
+fn summary(entries: &Result<Vec<Entry>, Message>, refs: &[String], task: Task) -> Notice {
     let undo = task == Task::Undo;
     let entries = match entries {
         Ok(e) => e,
         Err(m) => {
-            return Notice {
-                severity: InfoBarSeverity::Error,
-                title: "No se pudo comprobar el resultado",
-                message: m.clone(),
-            };
+            return Notice { severity: Severity::Error, title: tr!("notice.notChecked"), message: message(m) };
         }
     };
     let (mut succeeded_count, mut lines) = (0, Vec::new());
@@ -121,23 +183,22 @@ fn summary(entries: &Result<Vec<Entry>, String>, refs: &[String], task: Task) ->
         succeeded_count += usize::from(succeeded);
         let detail = if succeeded { &e.note } else { &e.error };
         if !succeeded || !detail.is_empty() {
-            lines.push(format!("{}: {detail}", name_of(e)));
+            lines.push(format!("{}: {}", name_of(e), message(detail)));
         }
     }
     let failures = refs.len().saturating_sub(succeeded_count);
     let sentence = match task {
-        Task::Undo => plural(succeeded_count, "elemento restaurado.", "elementos restaurados."),
-        Task::Remove => plural(succeeded_count, "entrada quitada.", "entradas quitadas."),
-        Task::Disable => format!(
-            "{} Algunos ajustes se notan al reiniciar o volver a iniciar sesión.",
-            plural(succeeded_count, "elemento desactivado.", "elementos desactivados.")
-        ),
+        Task::Undo => tr!("notice.restored", count = succeeded_count),
+        Task::Remove => tr!("notice.removed", count = succeeded_count),
+        Task::Disable => {
+            format!("{} {}", tr!("notice.disabled", count = succeeded_count), tr!("notice.mayNeedRestart"))
+        }
     };
     lines.insert(0, sentence);
     let (severity, title) = match (failures, undo) {
-        (0, false) => (InfoBarSeverity::Success, "Cambios aplicados"),
-        (0, true) => (InfoBarSeverity::Success, "Cambios deshechos"),
-        _ => (InfoBarSeverity::Warning, "No se ha podido completar todo"),
+        (0, false) => (Severity::Success, tr!("notice.applied")),
+        (0, true) => (Severity::Success, tr!("notice.undone")),
+        _ => (Severity::Warning, tr!("notice.incomplete")),
     };
     Notice { severity, title, message: lines.join("\n") }
 }

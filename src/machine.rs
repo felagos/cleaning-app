@@ -5,12 +5,13 @@ use cleaner_core::catalog::Catalog;
 use cleaner_core::cleanup::{Balance, CleanupRequest};
 use cleaner_core::commands::{self, Areas, code};
 use cleaner_core::engine::Entry;
+use cleaner_core::message::Message;
 use cleaner_core::ports::{Failure, HistoryStore as _, System};
 use cleaner_core::registry::Registry;
 use cleaner_core::startup::Startup;
 use cleaner_windows::{History, RegistryMailbox, Runas, current_sid, is_admin, system};
 
-pub use cleaner_windows::{WindowsCleaner, local_date};
+pub use cleaner_windows::{UserPreferences, WindowsCleaner, windows_language};
 
 pub static CATALOG: Catalog = Catalog::WINDOWS;
 pub static STARTUP: Startup = Startup::WINDOWS;
@@ -23,17 +24,17 @@ pub fn area_of(id: &str) -> Option<&'static dyn ReversibleArea> {
 }
 
 /// This machine, for the user who opened the window. The closure also gets their SID.
-pub fn for_current_user<T>(read: impl FnOnce(&str, &System) -> T) -> Result<T, String> {
-    let sid = current_sid().map_err(|e| e.message())?;
+pub fn for_current_user<T>(read: impl FnOnce(&str, &System) -> T) -> Result<T, Message> {
+    let sid = current_sid().map_err(|e| Message::raw(e.message()))?;
     Ok(read(&sid, &system(&sid)))
 }
 
-pub fn history() -> Result<Vec<Entry>, String> {
+pub fn history() -> Result<Vec<Entry>, Message> {
     History::of_this_machine().read()
 }
 
 pub fn request_change(area: &dyn ReversibleArea, mode: Mode, operation: &str, ids: &[String]) -> Result<(), Failure> {
-    let sid = current_sid().map_err(|e| Failure::Other(e.message()))?;
+    let sid = current_sid().map_err(|e| Failure::Other(Message::raw(e.message())))?;
     commands::request_change(&Runas, area, mode, operation, &sid, ids)
 }
 
@@ -43,6 +44,13 @@ pub fn request_undo(references: &[String]) -> Result<(), Failure> {
 
 pub fn request_cleanup(operation: &str, requests: &[CleanupRequest]) -> Result<Balance, Failure> {
     commands::request_cleanup(&Runas, &RegistryMailbox, operation, requests)
+}
+
+/// Date and time in words, by the clock of this machine.
+pub fn local_date(seconds: u64) -> String {
+    cleaner_windows::local_time(seconds)
+        .map(|t| cleaner_i18n::date(t.year, t.month, t.day, t.hour, t.minute))
+        .unwrap_or_default()
 }
 
 /// Serves a request from the window. Returns `None` if the application was opened normally.

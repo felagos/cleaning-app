@@ -6,6 +6,7 @@ mod reading;
 use crate::area::{Mode, Proposal, ReversibleArea};
 use crate::change::{Action, Backup, RegValue, Root, Step};
 use crate::engine::START_DISABLED;
+use crate::message::Message;
 use crate::ports::{SysResult, System};
 
 pub use items::CATALOG;
@@ -26,22 +27,6 @@ impl Category {
             Self::Services => "services",
             Self::Telemetry => "telemetry",
             Self::Ai => "ai",
-        }
-    }
-
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Services => "Servicios",
-            Self::Telemetry => "Telemetría",
-            Self::Ai => "Funciones de IA",
-        }
-    }
-
-    pub fn description(self) -> &'static str {
-        match self {
-            Self::Services => "Programas que Windows ejecuta en segundo plano y puedes desactivar.",
-            Self::Telemetry => "Datos de uso y diagnóstico que Windows recopila o envía.",
-            Self::Ai => "Funciones de inteligencia artificial de Windows y sus aplicaciones.",
         }
     }
 }
@@ -86,11 +71,15 @@ pub enum Mechanism {
 pub struct CatalogItem {
     pub id: &'static str,
     pub category: Category,
-    pub name: &'static str,
-    pub what_it_does: &'static str,
-    pub what_you_lose: &'static str,
     pub risk: Risk,
     pub mechanism: Mechanism,
+}
+
+impl CatalogItem {
+    /// Key of one of its texts: `name`, `what` or `lose`.
+    pub fn text_key(&self, field: &str) -> String {
+        format!("catalog.{}.{field}", self.id)
+    }
 }
 
 /// Catalog item with that identifier.
@@ -105,7 +94,7 @@ impl Catalog {
     pub const WINDOWS: Self = Self(CATALOG);
 
     /// Reads every item. Those that do not exist on this machine are left out.
-    pub fn read(&self, system: &System) -> Result<Vec<Reading>, String> {
+    pub fn read(&self, system: &System) -> Result<Vec<Reading>, Message> {
         reading::read(self.0, system)
     }
 }
@@ -132,7 +121,8 @@ impl ReversibleArea for Catalog {
     ) -> Box<dyn Iterator<Item = Proposal> + 'a> {
         Box::new(ids.iter().filter_map(|id| self.0.iter().find(|e| e.id == id)).map(|e| Proposal {
             id: e.id.into(),
-            name: e.name.into(),
+            // Its name is in the translations.
+            name: String::new(),
             steps: prepare(e, system).map_err(|e| e.reason()),
         }))
     }

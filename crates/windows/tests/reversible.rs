@@ -4,10 +4,12 @@ use cleaner_core::area::{Mode, ReversibleArea};
 use cleaner_core::catalog::{Catalog, CatalogItem, Category, Data, Mechanism, Risk, Rule};
 use cleaner_core::change::{Backup, Root};
 use cleaner_core::engine::{self, Situation};
+use cleaner_core::message::Message;
 use cleaner_core::ports::HistoryStore as _;
+use cleaner_core::preferences::{Language, Preferences, Theme};
 use cleaner_core::registry::{Places, Registry, Target};
 use cleaner_core::startup::{Sources, Startup};
-use cleaner_windows::{History, current_sid, system};
+use cleaner_windows::{History, UserPreferences, current_sid, system};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE, Type};
@@ -24,15 +26,7 @@ fn undo_all(h: &History) {
 }
 
 fn item(id: &'static str, mechanism: Mechanism) -> CatalogItem {
-    CatalogItem {
-        id,
-        category: Category::Telemetry,
-        name: "Test",
-        what_it_does: "Test.",
-        what_you_lose: "Nothing.",
-        risk: Risk::Low,
-        mechanism,
-    }
+    CatalogItem { id, category: Category::Telemetry, risk: Risk::Low, mechanism }
 }
 
 /// Keys owned by each test, also deleted if it fails.
@@ -141,7 +135,8 @@ fn if_one_step_fails_the_whole_item_is_restored() {
     apply(&h, &area, Mode::Disable, "1", &["p".into()]);
     let entry = h.read().unwrap().remove(0);
     assert!(!entry.error.is_empty());
-    assert_eq!(entry.situation, Situation::Failed, "{}", entry.error);
+    assert_eq!(entry.situation, Situation::Failed, "{:?}", entry.error);
+    assert_eq!(entry.error, Message::new("errors.denied"), "it is stored without choosing a language");
     assert!(CURRENT_USER.open(format!(r"{}\K", z.0)).is_err());
 }
 
@@ -167,7 +162,7 @@ fn a_task_is_disabled_and_recovered() {
     let machine = system(&current_sid().unwrap());
     assert_eq!(machine.tasks.enabled(&task.0).unwrap(), Some(true));
     apply(&h, &area, Mode::Disable, "1", &["p".into()]);
-    assert_eq!(h.read().unwrap()[0].error, "");
+    assert!(h.read().unwrap()[0].error.is_empty());
     assert_eq!(machine.tasks.enabled(&task.0).unwrap(), Some(false));
     undo_all(&h);
     assert_eq!(machine.tasks.enabled(&task.0).unwrap(), Some(true));
@@ -333,4 +328,21 @@ fn finds_broken_shortcuts_and_leaves_the_rest() {
     let leftovers = Registry(Some(places)).search("S-1-0", &machine);
     let _ = std::fs::remove_dir_all(&folder);
     assert_eq!(leftovers.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["Broken"]);
+}
+
+#[test]
+fn preferences_are_remembered() {
+    let z = Zone::new("preferences");
+    let store = UserPreferences::for_tests(z.0);
+    assert_eq!(store.load(), Preferences::default());
+    let chosen = Preferences {
+        language: Some(Language::Spanish),
+        theme: Some(Theme::Dark),
+        text_size: 150,
+        always_show_details: true,
+    };
+    store.save(&chosen).unwrap();
+    assert_eq!(store.load(), chosen);
+    store.save(&Preferences::default()).unwrap();
+    assert_eq!(store.load(), Preferences::default());
 }

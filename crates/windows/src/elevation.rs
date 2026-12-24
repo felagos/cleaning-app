@@ -1,4 +1,5 @@
 use cleaner_core::commands::code;
+use cleaner_core::message::Message;
 use cleaner_core::ports::{Elevator, Failure};
 use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, HANDLE, HLOCAL, LocalFree};
 use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
@@ -75,8 +76,8 @@ impl Elevator for Runas {
 }
 
 fn ask(parameters: &str) -> Result<(), Failure> {
-    let error = |e: windows::core::Error| Failure::Other(e.message());
-    let path = std::env::current_exe().map_err(|e| Failure::Other(e.to_string()))?;
+    let error = |e: windows::core::Error| Failure::Other(Message::raw(e.message()));
+    let path = std::env::current_exe().map_err(|e| Failure::Other(Message::raw(e.to_string())))?;
     let (path, parameters) = (HSTRING::from(path.as_os_str()), HSTRING::from(parameters));
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
@@ -105,10 +106,8 @@ fn ask(parameters: &str) -> Result<(), Failure> {
         match exit_code as i32 {
             code::DONE => Ok(()),
             code::NOT_ELEVATED => Err(Failure::Rejected),
-            code::NO_HISTORY => Err(Failure::Other(
-                "No se pudo guardar o leer la copia del historial. El proceso se detuvo ahí.".into(),
-            )),
-            c => Err(Failure::Other(format!("El proceso con permisos terminó con el código {c}."))),
+            code::NO_HISTORY => Err(Failure::Other(Message::new("errors.elevatedHistory"))),
+            c => Err(Failure::Other(Message::new("errors.elevatedCode").with("code", c))),
         }
     }
 }

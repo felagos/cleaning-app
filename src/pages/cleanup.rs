@@ -1,11 +1,15 @@
 //! Cleanup pages: analyze, choose, review and delete.
 
-use super::{CLEANUP, Cc, Page, PageView, Vc, dialog, fact, message, mode_selector, msg, paragraph};
+use super::{CLEANUP, Cc, Page, PageView, Review, dialog, msg};
 use crate::machine::{self, WindowsCleaner};
 use crate::request::{Environment, Notice};
-use cleaner_core::cleanup::{self, Balance, CleanupRequest, Finding, Piece, Section, Target, readable_size};
+use crate::ui::{
+    self, Card, Control, Severity, Vc, button, fact, message, mode_selector, paragraph, small, with_count,
+};
+use cleaner_core::cleanup::{self, Balance, CleanupRequest, Finding, Piece, Section, Target};
 use cleaner_core::engine::new_operation;
 use cleaner_core::ports::{Cleaner as _, Failure};
+use cleaner_i18n::{message as words, size, tr};
 use std::collections::{HashMap, HashSet};
 use windows_reactor::*;
 
@@ -45,20 +49,24 @@ pub struct CleanupPage {
     reviewing: Option<Section>,
 }
 
-fn count_items(n: u64) -> String {
-    if n == 1 { "1 elemento".into() } else { format!("{n} elementos") }
+/// Name of a piece. Those that are not files have it in the translations.
+fn name_of(p: &Piece) -> &str {
+    match p.target {
+        Target::WholeZone => tr!("cleanup.wholeZone"),
+        Target::RegKey(_) => tr!(&p.name),
+        _ => &p.name,
+    }
 }
 
 fn describe_balance(b: Balance) -> String {
     let mut t = if b.bytes > 0 {
-        format!("Se han liberado {} ({}).", readable_size(b.bytes), count_items(b.deleted))
+        tr!("cleanup.freed", count = b.deleted, size = size(b.bytes))
     } else {
-        format!("Se han borrado {}.", count_items(b.deleted))
+        tr!("cleanup.deleted", count = b.deleted)
     };
-    match b.skipped {
-        0 => {}
-        1 => t.push_str(" Se ha dejado 1 elemento que estaba en uso o protegido."),
-        n => t.push_str(&format!(" Se han dejado {n} elementos que estaban en uso o protegidos.")),
+    if b.skipped > 0 {
+        t.push(' ');
+        t.push_str(&tr!("cleanup.skipped", count = b.skipped));
     }
     t
 }
@@ -72,20 +80,18 @@ fn clean(own_pieces: &[Piece], requests: &[CleanupRequest]) -> Notice {
         match machine::request_cleanup(&new_operation(), requests) {
             Ok(b) => total.add_up(b),
             Err(Failure::Rejected) => {
-                problem = Some(
-                    "No se ha tocado lo que está en carpetas de Windows, porque no se aceptó el permiso.".to_string(),
-                );
+                problem = Some(tr!("cleanup.systemUntouched").to_string());
             }
-            Err(Failure::Other(m)) => problem = Some(m),
+            Err(Failure::Other(m)) => problem = Some(words(&m)),
         }
     }
     total.add_up(WindowsCleaner::for_this_machine().delete(own_pieces));
     let (severity, title) = match (&problem, total.skipped) {
-        (Some(_), _) if total.deleted == 0 => (InfoBarSeverity::Informational, "No se ha borrado nada"),
-        (Some(_), _) => (InfoBarSeverity::Warning, "Limpieza incompleta"),
-        (None, 0) => (InfoBarSeverity::Success, "Limpieza terminada"),
-        (None, _) if total.deleted == 0 => (InfoBarSeverity::Warning, "No se ha podido borrar nada"),
-        (None, _) => (InfoBarSeverity::Success, "Limpieza terminada"),
+        (Some(_), _) if total.deleted == 0 => (Severity::Information, tr!("cleanup.nothingDeleted")),
+        (Some(_), _) => (Severity::Warning, tr!("cleanup.incomplete")),
+        (None, 0) => (Severity::Success, tr!("cleanup.finished")),
+        (None, _) if total.deleted == 0 => (Severity::Warning, tr!("cleanup.couldNotDelete")),
+        (None, _) => (Severity::Success, tr!("cleanup.finished")),
     };
     let mut message = describe_balance(total);
     if let Some(p) = problem {
@@ -154,16 +160,16 @@ impl CleanupPage {
                 z.section == section
                     && (advanced || !z.advanced || self.selected_by_zone.get(z.id).is_some_and(|m| !m.is_empty()))
                     && (q.is_empty()
-                        || z.name.to_lowercase().contains(&q)
-                        || z.what_it_is.to_lowercase().contains(&q)
-                        || h.pieces.iter().any(|p| p.name.to_lowercase().contains(&q)))
+                        || tr!(&z.text_key("name")).to_lowercase().contains(&q)
+                        || tr!(&z.text_key("what")).to_lowercase().contains(&q)
+                        || h.pieces.iter().any(|p| name_of(p).to_lowercase().contains(&q)))
             })
             .collect();
         v.sort_by_key(|h| std::cmp::Reverse(h.bytes()));
         v
     }
 
-    fn card(&self, h: &Finding, busy: bool, query: &str, cx: &Vc) -> KeyedView {
+    fn card(&self, h: &Finding, e: &Environment, cx: &Vc) -> KeyedView {
         let (z, id) = (h.zone, h.zone.id);
         let selected_pieces = self.selected_by_zone.get(id).map_or(0, HashSet::len);
         let mark = match selected_pieces {
@@ -173,96 +179,92 @@ impl CleanupPage {
         };
         let unknown = h.pieces.iter().any(|p| p.target == Target::WholeZone);
         let measure = if unknown {
-            "Tamaño desconocido".to_string()
+            tr!("cleanup.unknownSize").to_string()
         } else if z.section == Section::Traces {
-            count_items(h.pieces.iter().map(|p| p.items).sum())
+            tr!("common.items", count = h.pieces.iter().map(|p| p.items).sum::<u64>())
         } else {
-            readable_size(h.bytes())
+            size(h.bytes())
         };
-        let header = Grid::new()
-            .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-            .column_spacing(12.0)
-            .margin(Thickness::xy(0.0, 12.0))
-            .children((
-                CheckBox::new()
-                    .is_checked(mark)
-                    .is_enabled(!busy)
-                    .automation_name(format!("Seleccionar {}, {measure}", z.name))
-                    .min_width(0.0)
-                    // With a part chosen, clicking completes the selection.
-                    .on_click(cx.callback(move |()| msg::<Self>(Action::SelectZone(id, mark != Some(true))))),
-                StackPanel::new().grid_column(1).children((paragraph(z.name), paragraph(z.what_it_is).font_size(12.0))),
-                TextBlock::new().text(&measure).grid_column(2).vertical_alignment(VerticalAlignment::Center),
-            ));
-        let open_view = self.expanded.contains(id);
-        let mut detail = vec![keyed("consequence", fact("Qué pasa al borrarlo", z.consequence))];
+        let name = tr!(&z.text_key("name"));
+        let card = Card {
+            check: CheckBox::new()
+                .is_checked(mark)
+                .is_enabled(!e.busy)
+                .automation_name(format!("{}, {measure}", tr!("common.select", name = name)))
+                // With a part chosen, clicking completes the selection.
+                .on_click(cx.callback(move |()| msg::<Self>(Action::SelectZone(id, mark != Some(true))))),
+            name,
+            explanation: tr!(&z.text_key("what")),
+            status: &measure,
+        };
+        let listed = self.expanded.contains(id);
+        let mut detail = vec![keyed("consequence", fact(tr!("cleanup.whatHappens"), tr!(&z.text_key("consequence"))))];
         if z.system {
-            detail.push(keyed("permission", fact("Permiso", "Windows te pedirá permiso de administrador.")));
+            detail.push(keyed("permission", fact(tr!("cleanup.permissionTitle"), tr!("common.permission"))));
+        }
+        // With the details always open, the list is asked for apart: it may be very long.
+        let always_open = e.preferences().always_show_details;
+        if always_open {
+            let text = if listed { tr!("cleanup.hideList") } else { tr!("cleanup.chooseOne") };
+            let toggle = Button::new()
+                .automation_name(format!("{text}, {name}"))
+                .on_click(cx.callback(move |()| msg::<Self>(Action::Open(id, !listed))))
+                .content(text);
+            detail.push(keyed("toggle", toggle));
         }
         // Rows are only created for what is open: there may be thousands of files.
-        if open_view {
-            detail.extend(self.rows(h, busy, query, cx));
+        if listed {
+            detail.extend(self.rows(h, !always_open, e, cx));
         }
-        keyed(
-            id,
-            Expander::new()
-                .automation_name(format!("{}, {measure}", z.name))
-                .is_expanded(open_view)
+        let expander = card.expander(e.layout().stacked());
+        let expander = if always_open {
+            expander.is_expanded(true)
+        } else {
+            expander
+                .is_expanded(listed)
                 .on_is_expanded_changed(cx.callback(move |on: bool| msg::<Self>(Action::Open(id, on))))
-                .horizontal_alignment(HorizontalAlignment::Stretch)
-                .horizontal_content_alignment(HorizontalAlignment::Stretch)
-                .header(header)
-                .content(StackPanel::new().spacing(12.0).keyed_children(detail)),
-        )
+        };
+        keyed(id, expander.content(StackPanel::new().spacing(12.0).keyed_children(detail)))
     }
 
-    fn rows(&self, h: &Finding, busy: bool, query: &str, cx: &Vc) -> Vec<KeyedView> {
+    fn rows(&self, h: &Finding, titled: bool, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         let id = h.zone.id;
-        let q = query.trim().to_lowercase();
+        let q = e.needle();
         // The search filters the files if any matches; if only the category does, they are all shown.
-        let matching: Vec<_> =
-            h.pieces.iter().enumerate().filter(|(_, p)| q.is_empty() || p.name.to_lowercase().contains(&q)).collect();
+        let matching: Vec<_> = h
+            .pieces
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| q.is_empty() || name_of(p).to_lowercase().contains(&q))
+            .collect();
         let pieces = if matching.is_empty() { h.pieces.iter().enumerate().collect() } else { matching };
-        let mut rows =
-            vec![keyed("title", TextBlock::new().text("Elegir uno a uno").font_weight(FontWeight::SEMI_BOLD))];
+        let mut rows = Vec::new();
+        if titled {
+            rows.push(keyed("title", paragraph(tr!("cleanup.chooseOne")).font_weight(FontWeight::SEMI_BOLD)));
+        }
         rows.extend(pieces.iter().take(ROWS).map(|&(i, p)| {
             let measure = match (&p.target, h.zone.section) {
                 (Target::WholeZone, _) => String::new(),
-                (_, Section::Traces) if p.bytes == 0 => count_items(p.items),
-                _ => readable_size(p.bytes),
+                (_, Section::Traces) if p.bytes == 0 => tr!("common.items", count = p.items),
+                _ => size(p.bytes),
             };
-            let mut texts: Vec<View> = vec![paragraph(&p.name).into()];
-            if !p.location.is_empty() {
-                texts.push(paragraph(&p.location).font_size(12.0).into());
-            }
-            keyed(
-                format!("piece-{i}"),
-                Grid::new()
-                    .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-                    .column_spacing(12.0)
-                    .children((
-                        CheckBox::new()
-                            .is_checked(self.is_selected(id, i))
-                            .is_enabled(!busy)
-                            .automation_name(format!("Seleccionar {}, {measure}", p.name))
-                            .min_width(0.0)
-                            .on_is_checked_changed(
-                                cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, i, v == Some(true)))),
-                            ),
-                        StackPanel::new().grid_column(1).children(texts),
-                        TextBlock::new().text(&measure).grid_column(2).vertical_alignment(VerticalAlignment::Center),
-                    )),
-            )
+            let name = name_of(p);
+            let row = Card {
+                check: CheckBox::new()
+                    .is_checked(self.is_selected(id, i))
+                    .is_enabled(!e.busy)
+                    .automation_name(format!("{}, {measure}", tr!("common.select", name = name)))
+                    .on_is_checked_changed(
+                        cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, i, v == Some(true)))),
+                    ),
+                name,
+                explanation: &p.location,
+                status: &measure,
+            };
+            keyed(format!("piece-{i}"), row.view(e.layout().stacked()))
         }));
         if pieces.len() > ROWS {
-            rows.push(keyed(
-                "rest",
-                paragraph(format!(
-                    "Se muestran los {ROWS} más grandes de {}. Usa la búsqueda para encontrar otro.",
-                    pieces.len()
-                ))
-                .font_size(12.0),
-            ));
+            rows.push(keyed("rest", small(tr!("cleanup.onlyLargest", shown = ROWS, total = pieces.len()))));
         }
         rows
     }
@@ -274,18 +276,10 @@ impl Page for CleanupPage {
     fn page_views(&self) -> Vec<PageView> {
         let page_view = |(section, key)| {
             let (title, glyph, description) = match section {
-                Section::Files => (
-                    "Archivos",
-                    "\u{E8B7}",
-                    "Archivos que ocupan espacio y puedes borrar. Lo que borres no se puede recuperar.",
-                ),
-                Section::Traces => (
-                    "Rastros",
-                    "\u{E890}",
-                    "Listas de lo que has abierto y buscado. Borrarlas protege tu privacidad, pero no libera espacio ni se puede deshacer.",
-                ),
+                Section::Files => ("files.title", "\u{E8B7}", "files.description"),
+                Section::Traces => ("traces.title", "\u{E890}", "traces.description"),
             };
-            PageView { key, title, description, glyph, group: Some(&CLEANUP) }
+            PageView { key, title, description, glyph, group: Some(&CLEANUP), at_the_end: false }
         };
         VIEWS.map(page_view).into()
     }
@@ -306,7 +300,11 @@ impl Page for CleanupPage {
                 }
                 self.phase = Phase::NotAnalyzed;
             }
-            Action::Analyzed(h) => self.receive(h),
+            Action::Analyzed(h) => {
+                let bytes = h.iter().map(Finding::bytes).sum();
+                e.announcement = Some(tr!("cleanup.analyzed", size = size(bytes)));
+                self.receive(h);
+            }
             Action::Open(zone, on) => {
                 if on {
                     self.expanded.insert(zone);
@@ -360,8 +358,7 @@ impl Page for CleanupPage {
                 if own_pieces.is_empty() && requests.is_empty() {
                     return;
                 }
-                e.busy = true;
-                e.notice = None;
+                e.start_working();
                 let _ = cx.spawn_background(move |_| {
                     let notice = clean(&own_pieces, &requests);
                     msg::<Self>(Action::Finished(notice, analyze(&|| false)))
@@ -370,76 +367,53 @@ impl Page for CleanupPage {
             Action::Finished(notice, h) => {
                 self.receive(h);
                 e.busy = false;
-                e.notice = Some(notice);
+                e.show(notice);
             }
         }
     }
-    fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<View> {
+
+    fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
         let section = section_of(page_view);
-        let mode = mode_selector(e, cx);
+        let mode = mode_selector(e.advanced, cx);
+        let action = |text: &str, enabled, style, action: fn(Section) -> Action| {
+            button(text, enabled, style, cx.callback(move |()| msg::<Self>(action(section))))
+        };
         if matches!(self.phase, Phase::Analyzing) {
-            return vec![
-                mode,
-                Button::new().on_click(cx.callback(|()| msg::<Self>(Action::Cancel))).content("Cancelar").into(),
-            ];
+            return vec![mode, action(tr!("common.cancel"), true, ButtonStyle::Default, |_| Action::Cancel)];
         }
-        let ready = matches!(self.phase, Phase::Ready);
-        let analyze = Button::new()
-            .is_enabled(!e.busy)
-            .on_click(cx.callback(|()| msg::<Self>(Action::Analyze)))
-            .content(if ready { "Volver a analizar" } else { "Analizar" });
-        if !ready {
-            return vec![mode, analyze.style(ButtonStyle::Accent).into()];
+        if !matches!(self.phase, Phase::Ready) {
+            return vec![mode, action(tr!("cleanup.analyze"), !e.busy, ButtonStyle::Accent, |_| Action::Analyze)];
         }
         let selected_pieces = self.selected_pieces(section);
-        let mut buttons = vec![mode, analyze.into()];
+        let mut buttons =
+            vec![mode, action(tr!("cleanup.analyzeAgain"), !e.busy, ButtonStyle::Default, |_| Action::Analyze)];
         if !selected_pieces.is_empty() {
-            buttons.push(
-                Button::new()
-                    .is_enabled(!e.busy)
-                    .on_click(cx.callback(move |()| msg::<Self>(Action::Remove(section))))
-                    .content("Quitar selección")
-                    .into(),
-            );
+            buttons.push(action(tr!("cleanup.clearSelection"), !e.busy, ButtonStyle::Default, Action::Remove));
         } else if self.visible_zones(section, e.advanced, "").iter().any(|h| h.zone.regenerates && !h.zone.advanced) {
-            buttons.push(
-                Button::new()
-                    .is_enabled(!e.busy)
-                    .on_click(cx.callback(move |()| msg::<Self>(Action::SelectRegenerable(section))))
-                    .content("Seleccionar lo que se regenera")
-                    .into(),
-            );
+            let text = tr!("cleanup.selectRegenerable");
+            buttons.push(action(text, !e.busy, ButtonStyle::Default, Action::SelectRegenerable));
         }
         let bytes: u64 = selected_pieces.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
-        let text = if selected_pieces.is_empty() {
-            "Revisar".to_string()
-        } else if bytes > 0 {
-            format!("Revisar ({})", readable_size(bytes))
+        let text = if bytes > 0 {
+            format!("{} ({})", tr!("common.review"), size(bytes))
         } else {
-            format!("Revisar ({})", selected_pieces.iter().map(|(_, p)| p.len()).sum::<usize>())
+            with_count(tr!("common.review"), selected_pieces.iter().map(|(_, p)| p.len()).sum())
         };
-        buttons.push(
-            Button::new()
-                .style(ButtonStyle::Accent)
-                .is_enabled(!e.busy && !selected_pieces.is_empty())
-                .on_click(cx.callback(move |()| msg::<Self>(Action::Review(section))))
-                .content(text)
-                .into(),
-        );
+        buttons.push(action(&text, !e.busy && !selected_pieces.is_empty(), ButtonStyle::Accent, Action::Review));
         buttons
     }
 
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         match self.phase {
             Phase::NotAnalyzed => {
-                return message("Pulsa «Analizar» para ver qué se puede borrar. El análisis no cambia nada.");
+                return message(tr!("cleanup.start"));
             }
             Phase::Analyzing => {
                 return vec![keyed(
                     "analyzing",
                     StackPanel::new().spacing(12.0).margin(Thickness::xy(0.0, 24.0)).children((
-                        paragraph("Midiendo carpetas. Puede tardar un poco si hay muchos archivos."),
-                        ProgressBar::new().is_indeterminate(true).automation_name("Analizando"),
+                        paragraph(tr!("cleanup.measuring")),
+                        ProgressBar::new().is_indeterminate(true).automation_name(tr!("cleanup.analyzing")),
                     )),
                 )];
             }
@@ -447,45 +421,37 @@ impl Page for CleanupPage {
         }
         let zones = self.visible_zones(section_of(page_view), e.advanced, &e.query);
         if zones.is_empty() {
-            return message(if e.needle().is_empty() {
-                "No hay nada que limpiar aquí."
-            } else {
-                "Nada coincide con la búsqueda. Prueba con otra palabra."
-            });
+            return message(if e.needle().is_empty() { tr!("cleanup.none") } else { tr!("common.noMatch") });
         }
-        zones.into_iter().map(|h| self.card(h, e.busy, &e.query, cx)).collect()
+        zones.into_iter().map(|h| self.card(h, e, cx)).collect()
     }
 
-    fn review(&self, cx: &Vc) -> Option<ContentDialog> {
+    fn review(&self, cx: &Vc) -> Option<Review> {
         let section = self.reviewing?;
         let selected_pieces = self.selected_pieces(section);
         let bytes: u64 = selected_pieces.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
-        let mut body: Vec<View> = vec![
-            InfoBar::new()
-                .severity(InfoBarSeverity::Warning)
-                .is_closable(false)
-                .is_open(true)
-                .title("Esto no se puede deshacer")
-                .message("Lo que borres no irá a la Papelera ni al Historial.")
-                .into(),
-        ];
+        let mut body: Vec<View> =
+            vec![ui::notice(Severity::Warning, tr!("cleanup.noUndo"), tr!("cleanup.noUndoDetail"), None).into()];
         if selected_pieces.iter().any(|(h, _)| h.zone.system) {
-            body.push(paragraph("Windows te pedirá permiso de administrador para borrar en sus carpetas.").into());
+            body.push(paragraph(tr!("cleanup.systemPermission")).into());
         }
         body.extend(selected_pieces.iter().map(|(h, p)| {
             let weight: u64 = p.iter().map(|p| p.bytes).sum();
-            let mut title = h.zone.name.to_string();
-            if p.len() < h.pieces.len() {
-                title.push_str(&format!(": {} de {}", p.len(), h.pieces.len()));
-            }
+            let name = tr!(&h.zone.text_key("name"));
+            let mut title = if p.len() < h.pieces.len() {
+                tr!("cleanup.partOf", name = name, chosen = p.len(), total = h.pieces.len())
+            } else {
+                name.to_string()
+            };
             if p.iter().any(|p| p.target == Target::WholeZone) {
-                title.push_str(" (tamaño desconocido)");
+                title.push_str(&format!(" ({})", tr!("cleanup.unknownSize").to_lowercase()));
             } else if weight > 0 {
-                title.push_str(&format!(" ({})", readable_size(weight)));
+                title.push_str(&format!(" ({})", size(weight)));
             }
-            fact(&title, h.zone.consequence)
+            fact(&title, tr!(&h.zone.text_key("consequence")))
         }));
-        let button = if bytes > 0 { format!("Borrar {}", readable_size(bytes)) } else { "Borrar".into() };
-        Some(dialog::<Self>("Revisar lo que se va a borrar", button, body, Action::Decide, cx))
+        let button =
+            if bytes > 0 { tr!("cleanup.deleteSize", size = size(bytes)) } else { tr!("cleanup.delete").to_string() };
+        Some(dialog::<Self>(tr!("cleanup.reviewTitle"), &button, body, Action::Decide, cx))
     }
 }

@@ -2,6 +2,7 @@
 //! Usage: cargo run --example list
 
 use cleaner_core::catalog::Catalog;
+use cleaner_i18n::{message, tr};
 use cleaner_windows::{current_sid, system};
 
 fn main() {
@@ -9,11 +10,11 @@ fn main() {
     match Catalog::WINDOWS.read(&system(&sid)) {
         Ok(readings) => {
             for l in readings {
-                println!("{}|{:?}|{}|{}", l.item.id, l.status, l.text, l.technical[0].1);
+                println!("{}|{:?}|{}|{}", l.item.id, l.status, tr!(l.text), message(&l.technical[0].1));
             }
         }
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{}", message(&e));
             std::process::exit(1);
         }
     }

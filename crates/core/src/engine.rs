@@ -3,11 +3,12 @@
 
 use crate::area::{Mode, Proposal, ReversibleArea};
 use crate::change::{Action, Backup, RegValue, Root, Step};
+use crate::message::Message;
 use crate::ports::{Cause, HistoryStore, SysResult, System, SystemError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-type TextResult<T> = Result<T, String>;
-/// Remark that goes with a successful change.
+type TextResult<T> = Result<T, Message>;
+/// Remark that goes with a successful change: a translation key.
 type Note = Option<&'static str>;
 
 /// Start types of a service, with the Windows numbers.
@@ -59,8 +60,8 @@ pub struct Entry {
     /// User who owns what was changed.
     pub sid: String,
     pub backups: Vec<String>,
-    pub note: String,
-    pub error: String,
+    pub note: Message,
+    pub error: Message,
 }
 
 impl Entry {
@@ -77,8 +78,8 @@ impl Entry {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outcome {
     pub situation: Option<Situation>,
-    pub note: Option<String>,
-    pub error: Option<String>,
+    pub note: Option<Message>,
+    pub error: Option<Message>,
 }
 
 fn now() -> u64 {
@@ -122,7 +123,7 @@ fn execute(
     let steps = match proposal.steps {
         Ok(p) if p.is_empty() => return Ok(()),
         Ok(p) if p.iter().all(exact) => Ok(p),
-        Ok(_) => Err("No se puede guardar una copia exacta.".to_string()),
+        Ok(_) => Err(Message::new("errors.noExactCopy")),
         Err(m) => Err(m),
     };
     let backups: Vec<Backup> = steps.iter().flatten().map(|p| p.backup.clone()).collect();
@@ -135,8 +136,8 @@ fn execute(
         date: now(),
         sid: sid.into(),
         backups: backups.iter().map(Backup::to_text).collect(),
-        note: String::new(),
-        error: String::new(),
+        note: Message::default(),
+        error: Message::default(),
     })?;
     let outcome = match steps {
         Ok(p) => apply_steps(&p, &backups, system),
@@ -156,15 +157,13 @@ fn apply_steps(steps: &[Step], backups: &[Backup], system: &System) -> Outcome {
                 let _ = restore(&backups[i..=i], system);
                 let (situation, error) = match restore(&backups[..i], system) {
                     Ok(_) => (Situation::Failed, e.reason()),
-                    Err(m) => {
-                        (Situation::Pending, format!("{} Además, no se pudo dejar todo como estaba. {m}", e.reason()))
-                    }
+                    Err(m) => (Situation::Pending, e.reason().then(Message::new("errors.notFullyRestored")).then(m)),
                 };
                 return Outcome { situation: Some(situation), error: Some(error), note: None };
             }
         }
     }
-    Outcome { situation: Some(Situation::Applied), note: note.map(Into::into), error: None }
+    Outcome { situation: Some(Situation::Applied), note: note.map(Message::new), error: None }
 }
 
 fn perform(step: &Step, s: &System) -> SysResult<Note> {
@@ -172,7 +171,7 @@ fn perform(step: &Step, s: &System) -> SysResult<Note> {
         (Backup::Service { name, .. }, Action::Disable) => {
             s.services.set_start_type(name, START_DISABLED)?;
             // Stopping it is a bonus: with its start disabled, the service will not run again.
-            return Ok((!s.services.stop(name)).then_some("Se detendrá al reiniciar el equipo."));
+            return Ok((!s.services.stop(name)).then_some("notes.stopsOnRestart"));
         }
         (Backup::Task { path }, Action::Disable) => s.tasks.set_enabled(path, false),
         (Backup::RegValue { root, key, value, .. }, Action::Write(data)) => s.registry.write(*root, key, value, data),
@@ -180,7 +179,7 @@ fn perform(step: &Step, s: &System) -> SysResult<Note> {
         (Backup::RegKey { root, key, .. }, Action::Remove) => s.registry.delete(*root, key),
         (Backup::WholeService { name, .. }, Action::Remove) => s.services.delete_service(name),
         (Backup::Shortcut { path, bytes }, Action::Remove) => s.files.remove_shortcut(path, bytes),
-        _ => Err(SystemError::new("Ese cambio no se puede hacer en este elemento.")),
+        _ => Err(SystemError::new("errors.notSupported")),
     }
     .map(|()| None)
 }
@@ -211,13 +210,13 @@ pub fn undo(
         let backups: Option<Vec<Backup>> = entry.backups.iter().map(|l| Backup::from_text(l)).collect();
         let done = backups
             .filter(|c| !c.is_empty())
-            .ok_or_else(|| "La copia guardada está dañada.".to_string())
+            .ok_or_else(|| Message::new("errors.damagedCopy"))
             .and_then(|c| restore(&c, &system));
         let outcome = match done {
             Ok(note) => Outcome {
                 situation: Some(Situation::Undone),
-                note: Some(note.unwrap_or_default().into()),
-                error: Some(String::new()),
+                note: Some(note.map(Message::new).unwrap_or_default()),
+                error: Some(Message::default()),
             },
             Err(m) => Outcome { error: Some(m), ..Default::default() },
         };
@@ -257,7 +256,7 @@ fn restore(backups: &[Backup], s: &System) -> TextResult<Note> {
             Backup::Shortcut { path, bytes } => s.files.restore_shortcut(path, bytes).map(|()| None),
             Backup::Task { path } => match s.tasks.set_enabled(path, true) {
                 // If Windows retired the task, there is nothing left to restore.
-                Err(e) if e.cause == Cause::NotFound => Ok(Some("Alguna tarea ya no existe en Windows.")),
+                Err(e) if e.cause == Cause::NotFound => Ok(Some("notes.taskGone")),
                 other => other.map(|()| None),
             },
             Backup::RegValue { root, key, value, existing_segments, previous } => {
@@ -269,7 +268,7 @@ fn restore(backups: &[Backup], s: &System) -> TextResult<Note> {
             Err(e) => errors.push(e.reason()),
         }
     }
-    if errors.is_empty() { Ok(note) } else { Err(errors.join(" ")) }
+    if errors.is_empty() { Ok(note) } else { Err(errors.into_iter().fold(Message::default(), Message::then)) }
 }
 
 fn restore_service(name: &str, start_type: u32, delayed: bool, running: bool, s: &System) -> SysResult<Note> {
@@ -279,7 +278,7 @@ fn restore_service(name: &str, start_type: u32, delayed: bool, running: bool, s:
         s.services.set_delayed(name, delayed)?;
     }
     let starts = !running || s.services.start(name).is_ok();
-    Ok((!starts).then_some("Windows lo iniciará cuando lo necesite o al reiniciar."))
+    Ok((!starts).then_some("notes.startsWhenNeeded"))
 }
 
 fn restore_value(
@@ -320,15 +319,7 @@ mod tests {
     use crate::ports::{Registry as _, ServiceState};
 
     const fn item(id: &'static str, mechanism: Mechanism) -> CatalogItem {
-        CatalogItem {
-            id,
-            category: Category::Telemetry,
-            name: "Test",
-            what_it_does: "Test.",
-            what_you_lose: "Nothing.",
-            risk: Risk::Low,
-            mechanism,
-        }
+        CatalogItem { id, category: Category::Telemetry, risk: Risk::Low, mechanism }
     }
 
     const fn rule(key: &'static str) -> Rule {
@@ -385,7 +376,7 @@ mod tests {
         let before = m.snapshot();
         apply_to(&AREA, Mode::Disable, &m, "1", &["forbidden"]);
         let e = m.history().remove(0);
-        assert_eq!((e.situation, e.error.as_str()), (Situation::Failed, "Windows no permite cambiarlo."));
+        assert_eq!((e.situation, e.error.clone()), (Situation::Failed, Message::new("errors.denied")));
         assert!(!e.can_undo());
         assert_eq!(m.snapshot(), before);
     }
@@ -400,7 +391,7 @@ mod tests {
         let before = m.snapshot();
         undo_all(&m);
         assert_eq!(m.history()[0].situation, Situation::Applied);
-        assert_eq!(m.history()[0].error, "La copia guardada está dañada.");
+        assert_eq!(m.history()[0].error, Message::new("errors.damagedCopy"));
         assert_eq!(m.snapshot(), before);
     }
 

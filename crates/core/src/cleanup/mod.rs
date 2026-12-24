@@ -41,7 +41,7 @@ pub enum Origin {
     /// Contents of these folders. A `*` segment stands for any subfolder.
     Folders(&'static [(Base, &'static str, Filter)]),
     RecycleBin,
-    /// Keys of the user's registry that only hold history.
+    /// Keys of the user's registry that only hold history, and the translation key of their name.
     Keys(&'static [(&'static str, &'static str)]),
 }
 
@@ -49,9 +49,6 @@ pub enum Origin {
 pub struct Zone {
     pub id: &'static str,
     pub section: Section,
-    pub name: &'static str,
-    pub what_it_is: &'static str,
-    pub consequence: &'static str,
     /// Windows or the programs create it again on their own. If false, it must be chosen by hand.
     pub regenerates: bool,
     pub advanced: bool,
@@ -82,6 +79,7 @@ pub enum Target {
 #[derive(Clone, Debug)]
 pub struct Piece {
     pub target: Target,
+    /// For a registry key, the translation key of its name. Empty in a whole zone.
     pub name: String,
     /// Where it is or, in the Recycle Bin, where it came from.
     pub location: String,
@@ -94,6 +92,13 @@ pub struct Finding {
     pub zone: &'static Zone,
     /// From largest to smallest.
     pub pieces: Vec<Piece>,
+}
+
+impl Zone {
+    /// Key of one of its texts: `name`, `what` or `consequence`.
+    pub fn text_key(&self, field: &str) -> String {
+        format!("zones.{}.{field}", self.id)
+    }
 }
 
 impl Finding {
@@ -187,22 +192,6 @@ pub fn serve(requests: &[CleanupRequest], cleaner: &dyn Cleaner) -> Balance {
     total
 }
 
-/// Size in words, with a decimal comma: "6,8 GB".
-pub fn readable_size(bytes: u64) -> String {
-    const UNITS: [&str; 4] = ["KB", "MB", "GB", "TB"];
-    if bytes < 1024 {
-        return format!("{bytes} bytes");
-    }
-    let mut value = bytes as f64 / 1024.0;
-    let mut i = 0;
-    while value >= 1000.0 && i + 1 < UNITS.len() {
-        value /= 1024.0;
-        i += 1;
-    }
-    let text = if value < 10.0 && i > 0 { format!("{value:.1}") } else { format!("{value:.0}") };
-    format!("{} {}", text.replace('.', ","), UNITS[i])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -214,14 +203,5 @@ mod tests {
         assert_eq!(from_argument("temp"), None, "a user zone is not cleaned when elevated");
         assert_eq!(from_argument("made-up"), None);
         assert_eq!(from_argument("windows-errors:zz"), None);
-    }
-
-    #[test]
-    fn writes_readable_sizes() {
-        assert_eq!(readable_size(0), "0 bytes");
-        assert_eq!(readable_size(2048), "2 KB");
-        assert_eq!(readable_size(6_800 * 1024 * 1024), "6,6 GB");
-        assert_eq!(readable_size(1010 * 1024 * 1024), "1,0 GB");
-        assert_eq!(readable_size(25 * 1024 * 1024 * 1024), "25 GB");
     }
 }

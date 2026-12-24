@@ -4,10 +4,13 @@ mod catalog;
 mod cleanup;
 mod history;
 mod registry;
+mod settings;
 mod startup;
 
 use crate::request::Environment;
+use crate::ui::{Control, Vc, dialog_title, scale};
 use crate::window::{MainWindow, Msg};
+use cleaner_i18n::tr;
 use std::any::{Any, TypeId};
 use windows_reactor::*;
 
@@ -19,10 +22,11 @@ pub fn all_pages() -> Vec<Box<dyn DynPage>> {
         Box::new(cleanup::CleanupPage::default()),
         Box::new(registry::RegistryPage::default()),
         Box::new(history::HistoryPage::default()),
+        Box::new(settings::SettingsPage),
     ]
 }
 
-/// Menu entry that gathers several views.
+/// Menu entry that gathers several views. Titles and descriptions are translation keys.
 #[derive(PartialEq, Eq)]
 pub struct Group {
     pub key: &'static str,
@@ -30,7 +34,7 @@ pub struct Group {
     pub glyph: &'static str,
 }
 
-pub static CLEANUP: Group = Group { key: "cleanup", title: "Limpieza", glyph: "\u{E74D}" };
+pub static CLEANUP: Group = Group { key: "cleanup", title: "menu.cleanup", glyph: "\u{E74D}" };
 
 /// What is chosen in the menu. A page may offer several views of the same data.
 pub struct PageView {
@@ -40,9 +44,10 @@ pub struct PageView {
     /// From Segoe Fluent Icons.
     pub glyph: &'static str,
     pub group: Option<&'static Group>,
+    /// Apart from the rest, at the bottom of the menu.
+    pub at_the_end: bool,
 }
 
-pub type Vc = ViewContext<MainWindow>;
 pub type Cc<'a> = ComponentContext<'a, MainWindow>;
 
 pub trait Page: Default + 'static {
@@ -50,7 +55,7 @@ pub trait Page: Default + 'static {
     type Action: Send + 'static;
 
     fn page_views(&self) -> Vec<PageView>;
-    fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<View>;
+    fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<Control>;
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView>;
     fn update(&mut self, action: Self::Action, e: &mut Environment, cx: &Cc);
 
@@ -60,7 +65,7 @@ pub trait Page: Default + 'static {
     }
 
     /// Dialog open to review before changing something.
-    fn review(&self, _cx: &Vc) -> Option<ContentDialog> {
+    fn review(&self, _cx: &Vc) -> Option<Review> {
         None
     }
 
@@ -84,11 +89,11 @@ pub fn msg<P: Page>(action: P::Action) -> Msg {
 pub trait DynPage {
     fn page_type(&self) -> TypeId;
     fn page_views(&self) -> Vec<PageView>;
-    fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<View>;
+    fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<Control>;
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView>;
     fn update(&mut self, action: Box<dyn Any + Send>, e: &mut Environment, cx: &Cc);
     fn notice(&self, e: &Environment) -> Option<String>;
-    fn review(&self, cx: &Vc) -> Option<ContentDialog>;
+    fn review(&self, cx: &Vc) -> Option<Review>;
     fn loader(&self) -> fn() -> Option<Msg>;
     fn wait_for_data(&mut self);
     fn after_change(&mut self, cx: &Cc);
@@ -101,7 +106,7 @@ impl<P: Page> DynPage for P {
     fn page_views(&self) -> Vec<PageView> {
         Page::page_views(self)
     }
-    fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<View> {
+    fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
         Page::buttons(self, page_view, e, cx)
     }
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
@@ -115,7 +120,7 @@ impl<P: Page> DynPage for P {
     fn notice(&self, e: &Environment) -> Option<String> {
         Page::notice(self, e)
     }
-    fn review(&self, cx: &Vc) -> Option<ContentDialog> {
+    fn review(&self, cx: &Vc) -> Option<Review> {
         Page::review(self, cx)
     }
     fn loader(&self) -> fn() -> Option<Msg> {
@@ -129,62 +134,35 @@ impl<P: Page> DynPage for P {
     }
 }
 
-// ---- Shared pieces -------------------------------------------------------------------------
-
-pub fn paragraph(text: impl AsRef<str>) -> TextBlock {
-    TextBlock::new().text(text).text_wrapping(TextWrapping::Wrap)
+/// Review dialog, open.
+pub struct Review {
+    pub view: ContentDialog,
+    /// Its title, if it is not where a screen reader looks for it.
+    pub unnamed: Option<String>,
 }
 
-pub fn fact(title: &str, text: impl AsRef<str>) -> View {
-    StackPanel::new()
-        .children((
-            paragraph(title).font_weight(FontWeight::SEMI_BOLD),
-            paragraph(text).is_text_selection_enabled(true),
-        ))
-        .into()
-}
-
-/// Empty list, with its explanation.
-fn message(text: &str) -> Vec<KeyedView> {
-    vec![keyed("message", paragraph(text).margin(Thickness::xy(0.0, 24.0)))]
-}
-
-fn failure(title: &str, text: impl AsRef<str>) -> Vec<KeyedView> {
-    vec![keyed(
-        "failure",
-        InfoBar::new()
-            .severity(InfoBarSeverity::Error)
-            .is_closable(false)
-            .is_open(true)
-            .title(title)
-            .message(text)
-            .margin(Thickness::xy(0.0, 16.0)),
-    )]
-}
-
-fn mode_selector(e: &Environment, cx: &Vc) -> View {
-    ComboBox::new()
-        .automation_name("Modo")
-        .items_source(["Modo sencillo", "Modo avanzado"])
-        .selected_index(usize::from(e.advanced))
-        .on_selection_changed(cx.callback(Msg::Mode))
-        .into()
-}
-
-/// Review dialog: it always explains what is about to happen, and cancelling is the default.
+/// It always explains what is about to happen, and cancelling is the default.
 fn dialog<P: Page>(
     title: &str,
-    button: String,
-    body: Vec<View>,
+    button: &str,
+    mut body: Vec<View>,
     close: fn(ContentDialogResult) -> P::Action,
     cx: &Vc,
-) -> ContentDialog {
-    ContentDialog::new()
-        .title(title)
+) -> Review {
+    let mut view = ContentDialog::new();
+    // WinUI cannot enlarge the title of its dialogs, so then it goes with the content.
+    let enlarged = scale() > 1.0;
+    if enlarged {
+        body.insert(0, dialog_title(title).into());
+    } else {
+        view = view.title(title);
+    }
+    let view = view
         .primary_button_text(button)
-        .close_button_text("Cancelar")
+        .close_button_text(tr!("common.cancel"))
         .default_button(ContentDialogButton::Close)
         .is_open(true)
         .on_closed(cx.callback(move |r| msg::<P>(close(r))))
-        .content(ScrollViewer::new().content(StackPanel::new().spacing(12.0).children(body)))
+        .content(ScrollViewer::new().content(StackPanel::new().spacing(12.0).children(body)));
+    Review { view, unnamed: enlarged.then(|| title.to_string()) }
 }

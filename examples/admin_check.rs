@@ -7,6 +7,7 @@ use cleaner_core::area::{Mode, ReversibleArea};
 use cleaner_core::catalog::{Catalog, CatalogItem, Category, Data, Mechanism, Risk, Rule};
 use cleaner_core::change::{Root, SERVICES};
 use cleaner_core::engine::{self, Situation};
+use cleaner_core::message::Message;
 use cleaner_core::ports::HistoryStore as _;
 use cleaner_core::registry::{Places, Registry, Target};
 use cleaner_windows::{History, current_sid, is_admin, system};
@@ -71,15 +72,7 @@ impl Drop for Cleanup {
 }
 
 fn item(id: &'static str, mechanism: Mechanism) -> CatalogItem {
-    CatalogItem {
-        id,
-        category: Category::Services,
-        name: "Test",
-        what_it_does: "Test.",
-        what_you_lose: "Nothing.",
-        risk: Risk::Low,
-        mechanism,
-    }
+    CatalogItem { id, category: Category::Services, risk: Risk::Low, mechanism }
 }
 
 const RULE: &[Rule] = &[Rule {
@@ -89,11 +82,11 @@ const RULE: &[Rule] = &[Rule {
     disabled: Data::Number(0),
 }];
 
-fn run_checks(report_text: &mut String) -> Result<(), String> {
+fn run_checks(report_text: &mut String) -> Result<(), Message> {
     let mut check = |text: &str, succeeded: bool| {
         let _ = writeln!(report_text, "{} {text}", if succeeded { "OK  " } else { "FAIL" });
     };
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe = std::env::current_exe().map_err(|e| Message::raw(e.to_string()))?;
     let _cleanup = Cleanup;
     sc(&["create", SERVICE, "binPath=", &format!("\"{}\" --service", exe.display()), "start=", "delayed-auto"]);
     sc(&["start", SERVICE]);
@@ -103,7 +96,7 @@ fn run_checks(report_text: &mut String) -> Result<(), String> {
     check("test service running, delayed automatic start", is_running() && config().contains("DELAYED"));
 
     let h = History::for_tests(true, r"SOFTWARE\LimpiadorWindowsTests\History");
-    let sid = current_sid().map_err(|e| e.message())?;
+    let sid = current_sid().map_err(|e| Message::raw(e.message()))?;
     let items = [
         item("service", Mechanism::Service(SERVICE)),
         item("setting", Mechanism::Settings { groups: &[RULE], absent_means_disabled: false }),
@@ -202,7 +195,7 @@ fn run_checks(report_text: &mut String) -> Result<(), String> {
     if before != after {
         let missing: Vec<_> = before.iter().filter(|l| !after.contains(l)).collect();
         let extra: Vec<_> = after.iter().filter(|l| !before.contains(l)).collect();
-        return Err(format!("missing {missing:?} extra {extra:?}; history {:?}", h.read()?.first()));
+        return Err(Message::raw(format!("missing {missing:?} extra {extra:?}; history {:?}", h.read()?.first())));
     }
     Ok(())
 }
@@ -223,7 +216,7 @@ fn main() {
     if !is_admin() {
         report_text.push_str("FAIL an administrator console is required\n");
     } else if let Err(e) = run_checks(&mut report_text) {
-        let _ = writeln!(report_text, "FAIL {e}");
+        let _ = writeln!(report_text, "FAIL {e:?}");
     }
     print!("{report_text}");
     if !arg.is_empty() {

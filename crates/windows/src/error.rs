@@ -1,3 +1,4 @@
+use cleaner_core::message::Message;
 use cleaner_core::ports::{Cause, SystemError};
 use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, WIN32_ERROR};
 use windows::core::{Error, HRESULT};
@@ -24,6 +25,6 @@ pub fn translate(e: impl Into<Error>) -> SystemError {
             Cause::Other
         },
         code: if code & 0xffff_0000 == FROM_WIN32 { code & 0xffff } else { code },
-        message: e.message(),
+        message: Message::raw(e.message()),
     }
 }

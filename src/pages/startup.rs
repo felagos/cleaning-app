@@ -1,12 +1,14 @@
 //! Startup programs page: choose, review and disable or remove.
 
-use super::{Cc, Page, PageView, Vc, dialog, fact, message, msg, paragraph};
+use super::{Cc, Page, PageView, Review, dialog, msg};
 use crate::machine::{self, STARTUP};
 use crate::request::Environment;
+use crate::ui::{Card, Control, Vc, button, fact, group_title, message, paragraph, with_count};
 use cleaner_core::area::Mode;
 use cleaner_core::change::Root;
 use cleaner_core::ports::FileState;
-use cleaner_core::startup::{Location, Program};
+use cleaner_core::startup::{Location, Program, WINDOWS_SECURITY};
+use cleaner_i18n::tr;
 use std::collections::HashSet;
 use windows_reactor::*;
 
@@ -27,14 +29,14 @@ pub struct StartupPage {
 /// Windows or hardware entries whose effect cannot be deduced from the name.
 fn notice(p: &Program) -> Option<&'static str> {
     match p.entry.name.as_str() {
-        "SecurityHealth" => Some(
-            "Muestra el icono de Seguridad de Windows. Tu equipo seguirá protegido, pero verás menos avisos. Mejor dejarlo.",
-        ),
-        "RtkAudUService" => {
-            Some("Gestiona funciones de audio de Realtek, como detectar los auriculares al conectarlos. Mejor dejarlo.")
-        }
+        WINDOWS_SECURITY => Some(tr!("startup.windowsSecurityNote")),
+        "RtkAudUService" => Some(tr!("startup.realtekNote")),
         _ => None,
     }
+}
+
+fn name_of(p: &Program) -> &str {
+    if p.entry.name == WINDOWS_SECURITY { tr!("startup.windowsSecurity") } else { &p.name }
 }
 
 impl StartupPage {
@@ -50,71 +52,60 @@ impl StartupPage {
             .collect()
     }
 
-    fn card(&self, p: &Program, busy: bool, cx: &Vc) -> KeyedView {
+    fn card(&self, p: &Program, environment: &Environment, cx: &Vc) -> KeyedView {
         let e = &p.entry;
         let selected = self.selected_ids.contains(&e.id);
         let status = match (selected, &p.file, e.active) {
-            (true, ..) => "Seleccionado",
-            (_, FileState::Missing, _) => "Ya no existe",
-            (_, _, true) => "Activo",
-            _ => "Desactivado",
+            (true, ..) => tr!("common.selected"),
+            (_, FileState::Missing, _) => tr!("startup.gone"),
+            (_, _, true) => tr!("status.active"),
+            _ => tr!("status.disabled"),
         };
         // A disabled Microsoft Store entry supports neither action.
         let available = e.active || e.can_remove();
         let id = e.id.clone();
-        let company = if p.company.is_empty() { "Empresa desconocida" } else { &p.company };
-        let header = Grid::new()
-            .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-            .column_spacing(12.0)
-            .margin(Thickness::xy(0.0, 12.0))
-            .children((
-                CheckBox::new()
-                    .is_checked(selected)
-                    .is_enabled(available && !busy)
-                    .automation_name(format!("Seleccionar {}, {status}", p.name))
-                    .min_width(0.0)
-                    .on_is_checked_changed(
-                        cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id.clone(), v == Some(true)))),
-                    ),
-                StackPanel::new().grid_column(1).children((
-                    paragraph(&p.name),
-                    paragraph(match &e.location {
-                        Location::Package { .. } => "Aplicación de Microsoft Store",
-                        _ => company,
-                    })
-                    .font_size(12.0),
-                )),
-                TextBlock::new().text(status).grid_column(2).vertical_alignment(VerticalAlignment::Center),
-            ));
+        let company = if p.company.is_empty() { tr!("startup.unknownCompany") } else { &p.company };
+        let name = name_of(p);
+        let card = Card {
+            check: CheckBox::new()
+                .is_checked(selected)
+                .is_enabled(available && !environment.busy)
+                .automation_name(format!("{}, {status}", tr!("common.select", name = name)))
+                .on_is_checked_changed(
+                    cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id.clone(), v == Some(true)))),
+                ),
+            name,
+            explanation: match &e.location {
+                Location::Package { .. } => tr!("startup.storeApp"),
+                _ => company,
+            },
+            status,
+        };
         let mut detail = Vec::new();
         if let Some(t) = notice(p) {
-            detail.push(fact("Antes de cambiarlo", t));
+            detail.push(fact(tr!("startup.beforeChanging"), t));
         }
         match p.file {
-            FileState::Missing => {
-                detail.push(fact("Estado", "El programa que abría ya no está en el equipo. Puedes quitar la entrada."))
-            }
-            FileState::Unchecked => {
-                detail.push(fact("Estado", "No se ha podido comprobar si el programa sigue en el equipo."))
-            }
+            FileState::Missing => detail.push(fact(tr!("startup.state"), tr!("startup.fileMissing"))),
+            FileState::Unchecked => detail.push(fact(tr!("startup.state"), tr!("startup.fileUnchecked"))),
             FileState::Exists => {}
         }
         let source = match &e.location {
-            Location::Registry { root: Root::User, .. } => "Registro, solo para tu usuario",
-            Location::Registry { .. } => "Registro, para todos los usuarios",
-            Location::Folder { root: Root::User, .. } => "Tu carpeta Inicio",
-            Location::Folder { .. } => "Carpeta Inicio de todos los usuarios",
-            Location::Package { .. } => "Microsoft Store. Solo se puede desactivar",
+            Location::Registry { root: Root::User, .. } => tr!("startup.registryUser"),
+            Location::Registry { .. } => tr!("startup.registryAll"),
+            Location::Folder { root: Root::User, .. } => tr!("startup.folderUser"),
+            Location::Folder { .. } => tr!("startup.folderAll"),
+            Location::Package { .. } => tr!("startup.store"),
         };
-        detail.extend([fact("Origen", source), fact("Entrada", &e.name), fact("Qué abre", &e.command)]);
+        detail.extend([
+            fact(tr!("startup.source"), source),
+            fact(tr!("startup.entry"), &e.name),
+            fact(tr!("startup.opens"), &e.command),
+        ]);
+        let expander = card.expander(environment.layout().stacked());
         keyed(
             e.id.clone(),
-            Expander::new()
-                .automation_name(format!("{}, {status}", p.name))
-                .horizontal_alignment(HorizontalAlignment::Stretch)
-                .horizontal_content_alignment(HorizontalAlignment::Stretch)
-                .header(header)
-                .content(StackPanel::new().spacing(12.0).children(detail)),
+            environment.open_details(expander).content(StackPanel::new().spacing(12.0).children(detail)),
         )
     }
 }
@@ -125,10 +116,11 @@ impl Page for StartupPage {
     fn page_views(&self) -> Vec<PageView> {
         vec![PageView {
             key: "startup",
-            title: "Inicio",
-            description: "Lo que se abre solo al iniciar sesión. Desactivar o quitar una entrada no desinstala el programa.",
+            title: "startup.title",
+            description: "startup.description",
             glyph: "\u{E7E8}",
             group: None,
+            at_the_end: false,
         }]
     }
 
@@ -160,75 +152,56 @@ impl Page for StartupPage {
         }
     }
 
-    fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<View> {
-        let button = |action, text: &str| {
-            let n = self.chosen(action).len();
-            Button::new()
-                .is_enabled(!e.busy && n > 0)
-                .on_click(cx.callback(move |()| msg::<Self>(Action::Review(action))))
-                .content(if n == 0 { text.to_string() } else { format!("{text} ({n})") })
+    fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
+        let button = |mode, text, style| {
+            let n = self.chosen(mode).len();
+            let review = cx.callback(move |()| msg::<Self>(Action::Review(mode)));
+            button(&with_count(text, n), !e.busy && n > 0, style, review)
         };
         vec![
-            button(Mode::Disable, "Desactivar").style(ButtonStyle::Accent).into(),
-            button(Mode::Remove, "Quitar de la lista").into(),
+            button(Mode::Disable, tr!("startup.disable"), ButtonStyle::Accent),
+            button(Mode::Remove, tr!("startup.remove"), ButtonStyle::Default),
         ]
     }
 
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         let q = e.needle();
         let matches_query = |p: &Program| {
-            q.is_empty() || [&p.name, &p.company, &p.entry.name].iter().any(|t| t.to_lowercase().contains(&q))
+            q.is_empty() || [name_of(p), &p.company, &p.entry.name].iter().any(|t| t.to_lowercase().contains(&q))
         };
         let mut list = Vec::new();
-        for (active, title) in [(true, "Activos"), (false, "Desactivados")] {
-            let group: Vec<_> = self.programs.iter().filter(|p| p.entry.active == active && matches_query(p)).collect();
+        for (active, title) in [(true, "services.groupActive"), (false, "services.groupDisabled")] {
+            let mut group: Vec<_> =
+                self.programs.iter().filter(|p| p.entry.active == active && matches_query(p)).collect();
             if group.is_empty() {
                 continue;
             }
+            group.sort_by_key(|p| name_of(p).to_lowercase());
             list.push(keyed(
                 title,
-                TextBlock::new()
-                    .text(format!("{title} ({})", group.len()))
-                    .font_weight(FontWeight::SEMI_BOLD)
-                    .automation_heading_level(AutomationHeadingLevel::Level2)
-                    .margin(Thickness::new(0.0, 20.0, 0.0, 4.0)),
+                group_title(with_count(tr!(title), group.len())).margin(Thickness::new(0.0, 20.0, 0.0, 4.0)),
             ));
-            list.extend(group.into_iter().map(|p| self.card(p, e.busy, cx)));
+            list.extend(group.into_iter().map(|p| self.card(p, e, cx)));
         }
         if list.is_empty() {
-            let text = if q.is_empty() {
-                "Ningún programa se abre al iniciar sesión."
-            } else {
-                "Nada coincide con la búsqueda. Prueba con otra palabra."
-            };
+            let text = if q.is_empty() { tr!("startup.none") } else { tr!("common.noMatch") };
             return message(text);
         }
         list
     }
 
-    fn review(&self, cx: &Vc) -> Option<ContentDialog> {
+    fn review(&self, cx: &Vc) -> Option<Review> {
         let action = self.reviewing?;
         let chosen = self.chosen(action);
         let (title, button, text) = match action {
-            Mode::Disable => (
-                "Desactivar en el inicio",
-                "Desactivar",
-                "No se abrirán solos al iniciar sesión. Podrás abrirlos tú cuando quieras.",
-            ),
-            Mode::Remove => (
-                "Quitar del inicio",
-                "Quitar",
-                "Su entrada desaparecerá de esta lista y del Administrador de tareas. El programa sigue instalado, y algunos vuelven a añadirse al abrirse o actualizarse.",
-            ),
+            Mode::Disable => (tr!("startup.disableTitle"), tr!("startup.disable"), tr!("startup.disableIntro")),
+            Mode::Remove => (tr!("startup.removeTitle"), tr!("startup.removeButton"), tr!("startup.removeIntro")),
         };
-        let mut body: Vec<View> = vec![
-            paragraph(text).into(),
-            paragraph("Windows te pedirá permiso de administrador. Podrás deshacerlo desde Historial.").into(),
-        ];
+        let mut body: Vec<View> = vec![paragraph(text).into(), paragraph(tr!("startup.reviewPermission")).into()];
         body.extend(chosen.iter().map(|p| match notice(p) {
-            Some(t) => fact(&p.name, t),
-            None => fact(&p.name, if p.company.is_empty() { &p.entry.name } else { &p.company }),
+            Some(t) => fact(name_of(p), t),
+            None => fact(name_of(p), if p.company.is_empty() { &p.entry.name } else { &p.company }),
         }));
-        Some(dialog::<Self>(title, format!("{button} ({})", chosen.len()), body, Action::Decide, cx))
+        Some(dialog::<Self>(title, &with_count(button, chosen.len()), body, Action::Decide, cx))
     }
 }

@@ -59,15 +59,19 @@ Dos modos confirmados:
 - **Sencillo (inicial):** solo elementos de riesgo bajo; explica qué hace cada uno, qué se pierde, el riesgo y cómo volver atrás.
 - **Avanzado:** todos los desactivables; añade nombre técnico, dependencias, tipo de inicio y ruta.
 
+Idiomas confirmados: español e inglés. Al abrirse usa el de Windows, o inglés si Windows está en otro. Los mensajes que escribe el propio Windows quedan en su idioma.
+
+Accesibilidad confirmada, en la página Configuración: tamaño del texto de 100 a 200 % sin que nada se corte, tema claro u oscuro, y detalles siempre abiertos. Todo se maneja con el teclado y los resultados se anuncian a los lectores de pantalla.
+
 Aplicación de cambios: el usuario selecciona, revisa el conjunto y lo aplica con un solo permiso de administrador. Los elementos esenciales de Windows no se muestran.
 
 Distribución: gratis y de código abierto.
 
 Decisiones abiertas:
 
-- Nombre del producto (`cleaning-app` es solo el nombre de la carpeta).
+- Nombre del producto. Provisionales: «Limpiador de Windows» y «Windows Cleaner».
 - Cómo se publican las actualizaciones de la app, dado el compromiso de no usar la red.
-- Licencia, idiomas y versiones de Windows compatibles.
+- Licencia y versiones de Windows compatibles.
 - Detección de hardware y programas instalados para adaptar las recomendaciones: se ofreció como compromiso distintivo y no se eligió. No prometerla.
 
 ## Brand Commitments

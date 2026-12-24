@@ -18,6 +18,9 @@ const PACKAGES: &str = r"SOFTWARE\Classes\Local Settings\Software\Microsoft\Wind
 const PROFILES: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
 const FOLDER: &str = r"Microsoft\Windows\Start Menu\Programs\Startup";
 
+/// Entry that shows the icon of Windows Security. Its internal name says little.
+pub const WINDOWS_SECURITY: &str = "SecurityHealth";
+
 /// Where the entry is declared.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Location {
@@ -149,7 +152,7 @@ impl ReversibleArea for Startup {
     }
 
     fn removed_label(&self) -> &'static str {
-        "Quitado del inicio"
+        "history.removedFromStartup"
     }
 
     fn propose<'a>(
@@ -182,14 +185,14 @@ fn disable(e: &Entry, s: &System) -> SysResult<Vec<Step>> {
     let (root, key, value, data) = match (&e.location, &e.approval) {
         (Location::Package { key }, _) => (Root::User, key, "State", RegValue::number(1)),
         (_, Some((root, key))) => (*root, key, e.name.as_str(), RegValue::binary(disabled_mark())),
-        (_, None) => return Err(SystemError::new("No se puede desactivar.")),
+        (_, None) => return Err(SystemError::new("errors.cannotDisable")),
     };
     Ok(vec![Step { backup: s.back_up_value(root, key, value)?, action: Action::Write(data) }])
 }
 
 fn remove(e: &Entry, s: &System) -> SysResult<Vec<Step>> {
     if !e.can_remove() {
-        return Err(SystemError::new("Esta entrada solo se puede desactivar."));
+        return Err(SystemError::new("errors.onlyDisable"));
     }
     let mut steps = Vec::new();
     match &e.location {
@@ -334,9 +337,10 @@ fn describe(entry: Entry, s: &System) -> Program {
     const GENERIC: [&str; 6] = ["update", "updater", "launcher", "setup", "installer", "squirrel"];
     let name = match entry.location {
         Location::Package { .. } => s.programs.translate(&entry.resource).unwrap_or_else(|| entry.visible.clone()),
-        Location::Registry { .. } if entry.name == "SecurityHealth" => "Icono de Seguridad de Windows".into(),
         Location::Registry { .. }
-            if !description.is_empty() && !GENERIC.contains(&description.to_lowercase().as_str()) =>
+            // The window has its own name for that one.
+            if entry.name != WINDOWS_SECURITY
+                && !description.is_empty() && !GENERIC.contains(&description.to_lowercase().as_str()) =>
         {
             description
         }

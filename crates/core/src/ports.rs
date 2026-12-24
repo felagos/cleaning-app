@@ -3,6 +3,7 @@
 use crate::change::{KeyNode, RegValue, Root};
 use crate::cleanup::{Balance, Finding, Piece, Zone};
 use crate::engine::{Entry, Outcome};
+use crate::message::Message;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,17 +18,18 @@ pub enum Cause {
 pub struct SystemError {
     pub cause: Cause,
     pub code: u32,
-    pub message: String,
+    pub message: Message,
 }
 
 impl SystemError {
-    pub fn new(message: &str) -> Self {
-        Self { cause: Cause::Other, code: 0, message: message.into() }
+    /// With the key of its explanation.
+    pub fn new(key: &str) -> Self {
+        Self { cause: Cause::Other, code: 0, message: Message::new(key) }
     }
 
     /// Explanation for the user.
-    pub fn reason(&self) -> String {
-        if self.cause == Cause::Denied { "Windows no permite cambiarlo.".into() } else { self.message.clone() }
+    pub fn reason(&self) -> Message {
+        if self.cause == Cause::Denied { Message::new("errors.denied") } else { self.message.clone() }
     }
 }
 
@@ -138,20 +140,20 @@ pub struct System {
     pub programs: Box<dyn Programs>,
 }
 
-/// Where the history is stored. Errors come already explained for the user.
+/// Where the history is stored. Errors explain to the user what failed.
 pub trait HistoryStore {
     /// From newest to oldest.
-    fn read(&self) -> Result<Vec<Entry>, String>;
-    fn open(&self, operation: &str, id: &str) -> Result<Entry, String>;
+    fn read(&self) -> Result<Vec<Entry>, Message>;
+    fn open(&self, operation: &str, id: &str) -> Result<Entry, Message>;
     /// Stores the entry with its backup. If it fails, nothing must be changed.
-    fn save(&self, entry: &Entry) -> Result<(), String>;
-    fn close(&self, operation: &str, id: &str, outcome: &Outcome) -> Result<(), String>;
+    fn save(&self, entry: &Entry) -> Result<(), Message>;
+    fn close(&self, operation: &str, id: &str, outcome: &Outcome) -> Result<(), Message>;
 }
 
 pub enum Failure {
     /// The administrator permission was not accepted.
     Rejected,
-    Other(String),
+    Other(Message),
 }
 
 /// Runs a command with administrator rights and waits for it to finish.
@@ -167,6 +169,6 @@ pub trait Cleaner: Sync {
 
 /// How the elevated process hands back the result of a cleanup.
 pub trait Mailbox {
-    fn leave(&self, operation: &str, balance: Balance) -> Result<(), String>;
-    fn collect_balance(&self, operation: &str) -> Result<Balance, String>;
+    fn leave(&self, operation: &str, balance: Balance) -> Result<(), Message>;
+    fn collect_balance(&self, operation: &str) -> Result<Balance, Message>;
 }

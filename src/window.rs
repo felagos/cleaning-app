@@ -1,9 +1,13 @@
 //! The window frame: menu, notices and review dialogs. It does not know what each page does.
 
-use crate::pages::{self, DynPage, Group, PageView, paragraph};
+use crate::pages::{self, DynPage, Group, PageView};
 use crate::request::{Environment, Notice};
+use crate::ui::{self, Severity, flow, page_title, paragraph};
+use cleaner_core::preferences::Theme;
+use cleaner_i18n::tr;
 use std::any::{Any, TypeId};
 use std::rc::Rc;
+use std::time::Duration;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
@@ -13,7 +17,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::PCWSTR;
 use windows_reactor::*;
 
-const APP_NAME: &str = "Limpiador de Windows";
+const SIZE: (f64, f64) = (1120.0, 760.0);
 
 pub enum Msg {
     /// Action of a page, identified by its type.
@@ -25,8 +29,10 @@ pub enum Msg {
     Navigate(Option<String>),
     Search(String),
     Mode(Option<usize>),
-    Narrow(bool),
+    Resize(f64),
     IconSet,
+    /// What had the keyboard was created again and is already on the screen.
+    RestoreFocus,
 }
 
 pub struct MainWindow {
@@ -34,7 +40,9 @@ pub struct MainWindow {
     /// Key of the open view.
     page_view: &'static str,
     environment: Environment,
-    narrow: bool,
+    /// The search box, always present: results are announced from it.
+    search: ElementRef<AutoSuggestBox>,
+    restoring: Option<ComponentTimer>,
 }
 
 /// Gives the window the icon embedded in the executable, at the size each use requires.
@@ -51,6 +59,13 @@ fn set_icon(window: HWND) {
             }
         }
     }
+}
+
+/// For screen readers. WinUI rejects it without an identifier.
+fn announcement(text: String) -> AutomationNotification {
+    AutomationNotification::new(text)
+        .activity_id("result")
+        .processing(AutomationNotificationProcessing::ImportantMostRecent)
 }
 
 fn menu_item(key: &str, title: &str, glyph: &str) -> NavigationViewItem {
@@ -74,17 +89,23 @@ impl MainWindow {
             .expect("the open view always comes from the pages")
     }
 
-    fn menu(&self) -> Vec<View> {
+    /// The menu and what goes at its end.
+    fn menu(&self) -> (Vec<View>, Vec<View>) {
+        let mut last = Vec::new();
         let mut menu: Vec<View> = Vec::new();
         let mut group: Option<(&Group, Vec<View>)> = None;
         let close = |g: Option<(&Group, Vec<View>)>, menu: &mut Vec<View>| {
             if let Some((g, children)) = g {
-                let item = menu_item(g.key, g.title, g.glyph);
+                let item = menu_item(g.key, tr!(g.title), g.glyph);
                 menu.push(item.selects_on_invoked(false).is_expanded(true).menu_items(children).into());
             }
         };
         for v in self.pages.iter().flat_map(|p| p.page_views()) {
-            let item: View = menu_item(v.key, v.title, v.glyph).is_selected(self.page_view == v.key).into();
+            let item: View = menu_item(v.key, tr!(v.title), v.glyph).is_selected(self.page_view == v.key).into();
+            if v.at_the_end {
+                last.push(item);
+                continue;
+            }
             // Consecutive views of the same group go together.
             match (v.group, &mut group) {
                 (Some(g), Some((current, children))) if g == *current => children.push(item),
@@ -96,7 +117,7 @@ impl MainWindow {
             }
         }
         close(group, &mut menu);
-        menu
+        (menu, last)
     }
 }
 
@@ -108,9 +129,10 @@ impl Component for MainWindow {
         let pages = pages::all_pages();
         let mut this = Self {
             page_view: pages[0].page_views()[0].key,
-            environment: Environment { loaders: pages.iter().map(|p| p.loader()).collect(), ..Default::default() },
+            environment: Environment::new(SIZE.0, pages.iter().map(|p| p.loader()).collect()),
             pages,
-            narrow: false,
+            search: ElementRef::new(),
+            restoring: None,
         };
         this.load_all(cx);
         // Without a window only the icon would be lost; the application works the same.
@@ -122,6 +144,7 @@ impl Component for MainWindow {
     }
 
     fn update(&mut self, msg: Msg, cx: &ComponentContext<Self>) {
+        let drawing = self.environment.drawing;
         match msg {
             Msg::Page(page_type, action) => {
                 if let Some(p) = self.pages.iter_mut().find(|p| p.page_type() == page_type) {
@@ -131,7 +154,7 @@ impl Component for MainWindow {
             Msg::Loaded(readings) => readings.into_iter().for_each(|m| self.update(m, cx)),
             Msg::Finished(notice, readings) => {
                 self.environment.busy = false;
-                self.environment.notice = Some(notice);
+                self.environment.show(notice);
                 readings.into_iter().for_each(|m| self.update(m, cx));
                 for p in &mut self.pages {
                     p.after_change(cx);
@@ -149,94 +172,104 @@ impl Component for MainWindow {
                 }
             }
             Msg::Search(text) => self.environment.query = text,
-            Msg::Mode(i) => self.environment.advanced = i == Some(1),
-            Msg::Narrow(narrow) => self.narrow = narrow,
+            Msg::Mode(Some(i)) => self.environment.advanced = i == 1,
+            Msg::Mode(None) => {}
+            Msg::Resize(width) => self.environment.width = width,
             Msg::IconSet => {}
+            Msg::RestoreFocus => {
+                self.restoring = None;
+                let _ = self.environment.focus.request_focus();
+            }
+        }
+        if self.environment.drawing != drawing {
+            // An element only accepts the keyboard once it is laid out.
+            self.restoring = Some(cx.set_timeout(Duration::from_millis(100), Msg::RestoreFocus));
+        }
+        if let Some(text) = self.environment.announcement.take() {
+            let _ = self.search.request_notification(announcement(text));
         }
     }
 
     fn view(&self, _: &(), cx: &mut ViewContext<Self>) -> View {
         cx.window_visuals(
-            WindowVisuals::new().backdrop(SystemBackdrop::Mica).client_size(1120.0, 760.0).constraints(
-                WindowConstraints { min_width: Some(480.0), min_height: Some(400.0), ..Default::default() },
-            ),
+            WindowVisuals::new()
+                .backdrop(SystemBackdrop::Mica)
+                .client_size(SIZE.0, SIZE.1)
+                .theme(match self.environment.preferences().theme {
+                    None => WindowTheme::System,
+                    Some(Theme::Light) => WindowTheme::Light,
+                    Some(Theme::Dark) => WindowTheme::Dark,
+                })
+                .constraints(WindowConstraints {
+                    min_width: Some(480.0),
+                    min_height: Some(400.0),
+                    ..Default::default()
+                }),
         );
 
+        cx.on_window_size(cx.callback(|s: WindowSize| Msg::Resize(s.width)));
+
+        let e = &self.environment;
+        let layout = e.layout();
         let (open_view, page_view) = self.open_view();
         let mut notices = Vec::new();
-        if self.environment.busy {
-            notices.push(keyed(
-                "busy",
-                InfoBar::new()
-                    .severity(InfoBarSeverity::Informational)
-                    .is_closable(false)
-                    .is_open(true)
-                    .title("Trabajando")
-                    .message("Acepta el permiso de administrador si Windows lo pide. Puede tardar unos segundos, o más si hay muchos archivos."),
-            ));
+        if e.busy {
+            let detail = tr!("notice.workingDetail");
+            notices.push(keyed("busy", ui::notice(Severity::Information, tr!("notice.working"), detail, None)));
         }
-        if let Some(a) = &self.environment.notice {
-            notices.push(keyed(
-                "result",
-                InfoBar::new()
-                    .severity(a.severity)
-                    .is_open(true)
-                    .title(a.title)
-                    .message(&a.message)
-                    .on_closed(cx.callback(|()| Msg::CloseNotice)),
-            ));
+        if let Some(a) = &e.notice {
+            let close = cx.callback(|()| Msg::CloseNotice);
+            notices.push(keyed("result", ui::notice(a.severity, a.title, &a.message, Some(close))));
         }
-        if let Some(text) = open_view.notice(&self.environment) {
-            notices.push(keyed(
-                "page",
-                InfoBar::new().severity(InfoBarSeverity::Informational).is_closable(false).is_open(true).message(text),
-            ));
+        if let Some(text) = open_view.notice(e) {
+            notices.push(keyed("page", ui::notice(Severity::Information, "", &text, None)));
         }
-        let actions = StackPanel::new()
-            .orientation(Orientation::Horizontal)
-            .spacing(8.0)
-            .margin(Thickness::new(0.0, 12.0, 0.0, 8.0))
-            .children(open_view.buttons(self.page_view, &self.environment, cx));
+        let actions =
+            flow(open_view.buttons(self.page_view, e, cx), layout.content).margin(Thickness::new(0.0, 12.0, 0.0, 8.0));
         // Same margin WinUI gives the title at each width, so that they line up.
-        let side_margin = if self.narrow { 16.0 } else { 56.0 };
         let page = ScrollViewer::new().content(
-            StackPanel::new().margin(Thickness::new(side_margin, 4.0, side_margin, 32.0)).children((
-                paragraph(page_view.description),
+            StackPanel::new().margin(Thickness::new(layout.margin, 4.0, layout.margin, 32.0)).children((
+                paragraph(tr!(page_view.description)),
                 actions,
                 StackPanel::new().spacing(4.0).keyed_children(notices),
-                StackPanel::new().spacing(4.0).keyed_children(open_view.list(self.page_view, &self.environment, cx)),
+                StackPanel::new().spacing(4.0).keyed_children(open_view.list(self.page_view, e, cx)),
             )),
         );
         let dialog = self.pages.iter().find_map(|p| p.review(cx));
-        let nav =
-            NavigationView::new()
-                .is_settings_visible(false)
-                .is_back_button_visible(NavigationViewBackButtonVisible::Collapsed)
-                .open_pane_length(280.0)
-                .always_show_header(true)
-                .header(
-                    TextBlock::new()
-                        .text(page_view.title)
-                        .font_size(28.0)
-                        .font_weight(FontWeight::SEMI_BOLD)
-                        .automation_heading_level(AutomationHeadingLevel::Level1),
-                )
-                .pane_header(
-                    AutoSuggestBox::new()
-                        .placeholder_text("Buscar")
-                        .automation_name("Buscar en la lista")
-                        .query_icon(Icon::symbol(Symbol::Find))
-                        .text(&self.environment.query)
-                        .margin(Thickness::xy(12.0, 8.0))
-                        .on_text_changed(cx.callback(|t: Rc<str>| Msg::Search(t.to_string()))),
-                )
-                .menu_items(self.menu())
-                .on_selected_tag_changed(cx.callback(|t: Option<Rc<str>>| Msg::Navigate(t.map(|t| t.to_string()))))
-                .on_display_mode_changed(cx.callback(|m: NavigationViewDisplayMode| {
-                    Msg::Narrow(matches!(m, NavigationViewDisplayMode::Minimal))
-                }))
-                .content(page)
-                .content_dialog(dialog.unwrap_or_else(|| ContentDialog::new().is_open(false)));
-        cx.window_frame(APP_NAME, nav)
+        // A dialog without a title of its own has no name for a screen reader.
+        let title = dialog.as_ref().and_then(|d| d.unnamed.clone());
+        let search = self.search.clone();
+        cx.use_effect("dialog", title.clone(), move || {
+            if let Some(title) = title {
+                let _ = search.request_notification(announcement(title));
+            }
+            None
+        });
+        let (menu, last) = self.menu();
+        let nav = NavigationView::new()
+            .is_settings_visible(false)
+            .is_back_button_visible(NavigationViewBackButtonVisible::Collapsed)
+            .pane_display_mode(layout.menu)
+            .open_pane_length(layout.menu_width)
+            .always_show_header(true)
+            .header(page_title(tr!(page_view.title)))
+            .pane_header(
+                AutoSuggestBox::new()
+                    .element_ref(&self.search)
+                    .placeholder_text(tr!("common.search"))
+                    .automation_name(tr!("common.searchList"))
+                    .query_icon(Icon::symbol(Symbol::Find))
+                    .text(&e.query)
+                    .margin(Thickness::xy(12.0, 8.0))
+                    .on_text_changed(cx.callback(|t: Rc<str>| Msg::Search(t.to_string()))),
+            )
+            .menu_items(menu)
+            .footer_menu_items(last)
+            .on_selected_tag_changed(cx.callback(|t: Option<Rc<str>>| Msg::Navigate(t.map(|t| t.to_string()))))
+            .content(page)
+            .content_dialog(dialog.map_or_else(|| ContentDialog::new().is_open(false), |d| d.view));
+        // The controls only take a new text size when they are created.
+        let drawing = e.drawing;
+        cx.window_frame(tr!("app.name"), Grid::new().keyed_children([keyed(format!("drawing-{drawing}"), nav)]))
     }
 }

@@ -1,24 +1,30 @@
 //! Catalog page: services, telemetry and AI features. The three views share the selection, so
 //! everything can be reviewed together.
 
-use super::{Cc, Page, PageView, Vc, dialog, fact, failure, message, mode_selector, msg, paragraph};
+use super::{Cc, Page, PageView, Review, dialog, msg};
 use crate::machine::{self, CATALOG};
 use crate::request::Environment;
+use crate::ui::{
+    Card, Control, Vc, button, fact, failure, group_title, message, mode_selector, paragraph, small, with_count,
+};
 use crate::window::Msg;
 use cleaner_core::area::Mode;
 use cleaner_core::catalog::{Category, Mechanism, Reading, Risk, Status};
+use cleaner_core::message::Message;
+use cleaner_i18n::{message as words, tr};
 use std::collections::HashSet;
 use windows_reactor::*;
 
+/// With the keys of their title and their explanation.
 const GROUPS: [(Status, &str, &str); 4] = [
-    (Status::Active, "Activos", ""),
-    (Status::Stopped, "Detenidos", "No están en marcha, pero Windows puede iniciarlos cuando quiera."),
-    (Status::Disabled, "Desactivados", ""),
-    (Status::NoData, "Sin datos", "Windows no ha permitido leer su estado."),
+    (Status::Active, "services.groupActive", ""),
+    (Status::Stopped, "services.groupStopped", "services.groupStoppedNote"),
+    (Status::Disabled, "services.groupDisabled", ""),
+    (Status::NoData, "services.groupNoData", "services.groupNoDataNote"),
 ];
 
 pub enum Action {
-    Loaded(Result<Vec<Reading>, String>),
+    Loaded(Result<Vec<Reading>, Message>),
     Select(&'static str, bool),
     Review,
     Decide(ContentDialogResult),
@@ -29,7 +35,7 @@ enum Contents {
     #[default]
     Loading,
     Ready(Vec<Reading>),
-    Failure(String),
+    Failure(Message),
 }
 
 #[derive(Default)]
@@ -41,7 +47,7 @@ pub struct CatalogPage {
 
 fn glyph(c: Category) -> &'static str {
     match c {
-        Category::Services => "\u{E713}",
+        Category::Services => "\u{E950}",
         Category::Telemetry => "\u{E9D9}",
         Category::Ai => "\u{E99A}",
     }
@@ -69,51 +75,38 @@ impl CatalogPage {
         l.item.category.key() == page_view
             && shown_in_mode(l, e)
             && (q.is_empty()
-                || contains_query(l.item.name)
-                || contains_query(l.item.what_it_does)
-                || (e.advanced && l.technical.iter().any(|(_, v)| contains_query(v))))
+                || contains_query(tr!(&l.item.text_key("name")))
+                || contains_query(tr!(&l.item.text_key("what")))
+                || (e.advanced && l.technical.iter().any(|(_, v)| contains_query(&words(v)))))
     }
 
     fn card(&self, l: &Reading, environment: &Environment, cx: &Vc) -> KeyedView {
-        let el = l.item;
-        let id = el.id;
+        let id = l.item.id;
+        let name = tr!(&l.item.text_key("name"));
         let selected = self.selected_ids.contains(id);
-        let status = if selected { "Seleccionado" } else { &l.text };
-        let header = Grid::new()
-            .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-            .column_spacing(12.0)
-            .margin(Thickness::xy(0.0, 12.0))
-            .children((
-                CheckBox::new()
-                    .is_checked(selected)
-                    .is_enabled(can_be_disabled(l) && !environment.busy)
-                    .automation_name(format!("Seleccionar {}, {}", el.name, l.text))
-                    .min_width(0.0)
-                    .on_is_checked_changed(
-                        cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, v == Some(true)))),
-                    ),
-                StackPanel::new()
-                    .grid_column(1)
-                    .children((paragraph(el.name), paragraph(el.what_it_does).font_size(12.0))),
-                TextBlock::new().text(status).grid_column(2).vertical_alignment(VerticalAlignment::Center),
-            ));
-        let risk = match el.risk {
-            Risk::Low => "Bajo. Poca gente lo echa en falta.",
-            Risk::Medium => "Medio. Comprueba antes que no usas lo que depende de él.",
+        let card = Card {
+            check: CheckBox::new()
+                .is_checked(selected)
+                .is_enabled(can_be_disabled(l) && !environment.busy)
+                .automation_name(format!("{}, {}", tr!("common.select", name = name), tr!(l.text)))
+                .on_is_checked_changed(
+                    cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, v == Some(true)))),
+                ),
+            name,
+            explanation: tr!(&l.item.text_key("what")),
+            status: if selected { tr!("common.selected") } else { tr!(l.text) },
         };
-        let mut detail = vec![fact("Qué pierdes al desactivarlo", el.what_you_lose), fact("Riesgo", risk)];
+        let risk = match l.item.risk {
+            Risk::Low => tr!("services.riskLow"),
+            Risk::Medium => tr!("services.riskMedium"),
+        };
+        let mut detail =
+            vec![fact(tr!("services.whatYouLose"), tr!(&l.item.text_key("lose"))), fact(tr!("services.risk"), risk)];
         if environment.advanced {
-            detail.extend(l.technical.iter().map(|(t, v)| fact(t, v)));
+            detail.extend(l.technical.iter().map(|(t, v)| fact(tr!(t), words(v))));
         }
-        keyed(
-            id,
-            Expander::new()
-                .automation_name(format!("{}, {}", el.name, l.text))
-                .horizontal_alignment(HorizontalAlignment::Stretch)
-                .horizontal_content_alignment(HorizontalAlignment::Stretch)
-                .header(header)
-                .content(StackPanel::new().spacing(12.0).children(detail)),
-        )
+        let expander = card.expander(environment.layout().stacked());
+        keyed(id, environment.open_details(expander).content(StackPanel::new().spacing(12.0).children(detail)))
     }
 }
 
@@ -123,10 +116,19 @@ impl Page for CatalogPage {
     fn page_views(&self) -> Vec<PageView> {
         let page_view = |c: Category| PageView {
             key: c.key(),
-            title: c.title(),
-            description: c.description(),
+            title: match c {
+                Category::Services => "categories.services.title",
+                Category::Telemetry => "categories.telemetry.title",
+                Category::Ai => "categories.ai.title",
+            },
+            description: match c {
+                Category::Services => "categories.services.description",
+                Category::Telemetry => "categories.telemetry.description",
+                Category::Ai => "categories.ai.description",
+            },
             glyph: glyph(c),
             group: None,
+            at_the_end: false,
         };
         Category::ALL.map(page_view).into()
     }
@@ -164,32 +166,26 @@ impl Page for CatalogPage {
         }
     }
 
-    fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<View> {
+    fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
         let is_ready = matches!(self.contents, Contents::Ready(_));
+        let can_read = !e.busy && !matches!(self.contents, Contents::Loading);
         let total = self.selected_ids.len();
         vec![
-            mode_selector(e, cx),
-            Button::new()
-                .is_enabled(!e.busy && !matches!(self.contents, Contents::Loading))
-                .on_click(cx.callback(|()| Msg::Refresh))
-                .content("Volver a leer")
-                .into(),
-            Button::new()
-                .style(ButtonStyle::Accent)
-                .is_enabled(is_ready && !e.busy && total > 0)
-                .on_click(cx.callback(|()| msg::<Self>(Action::Review)))
-                .content(if total == 0 { "Revisar".to_string() } else { format!("Revisar ({total})") })
-                .into(),
+            mode_selector(e.advanced, cx),
+            button(tr!("services.readAgain"), can_read, ButtonStyle::Default, cx.callback(|()| Msg::Refresh)),
+            button(
+                &with_count(tr!("common.review"), total),
+                is_ready && !e.busy && total > 0,
+                ButtonStyle::Accent,
+                cx.callback(|()| msg::<Self>(Action::Review)),
+            ),
         ]
     }
 
     fn notice(&self, e: &Environment) -> Option<String> {
         let selected_ids = self.readings().iter().filter(|l| self.selected_ids.contains(l.item.id));
-        match selected_ids.filter(|l| !shown_in_mode(l, e)).count() {
-            0 => None,
-            1 => Some("Hay 1 elemento seleccionado que solo se ve en el modo avanzado.".into()),
-            n => Some(format!("Hay {n} elementos seleccionados que solo se ven en el modo avanzado.")),
-        }
+        let hidden = selected_ids.filter(|l| !shown_in_mode(l, e)).count();
+        (hidden > 0).then(|| tr!("services.hidden", count = hidden))
     }
 
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
@@ -201,14 +197,15 @@ impl Page for CatalogPage {
                         .orientation(Orientation::Horizontal)
                         .spacing(12.0)
                         .margin(Thickness::xy(0.0, 24.0))
-                        .children((ProgressRing::new().automation_name("Cargando"), "Leyendo el estado de Windows")),
+                        .children((
+                            ProgressRing::new().automation_name(tr!("services.loading")),
+                            paragraph(tr!("services.loading")),
+                        )),
                 )];
             }
             Contents::Failure(reason) => {
-                return failure(
-                    "No se ha podido leer el estado de Windows",
-                    format!("{reason} Pulsa «Volver a leer» para intentarlo de nuevo."),
-                );
+                let text = words(&reason.clone().then(Message::new("services.tryAgain")));
+                return failure(tr!("services.notRead"), &text);
             }
             Contents::Ready(_) => {}
         }
@@ -219,46 +216,44 @@ impl Page for CatalogPage {
             if group.is_empty() {
                 continue;
             }
-            let mut header: Vec<View> = vec![
-                TextBlock::new()
-                    .text(format!("{title} ({})", group.len()))
-                    .font_weight(FontWeight::SEMI_BOLD)
-                    .automation_heading_level(AutomationHeadingLevel::Level2)
-                    .into(),
-            ];
+            let mut header: Vec<View> = vec![group_title(with_count(tr!(title), group.len())).into()];
             if !note.is_empty() {
-                header.push(paragraph(note).font_size(12.0).into());
+                header.push(small(tr!(note)).into());
             }
             list.push(keyed(title, StackPanel::new().margin(Thickness::new(0.0, 20.0, 0.0, 4.0)).children(header)));
             list.extend(group.into_iter().map(|l| self.card(l, e, cx)));
         }
         if list.is_empty() {
             let text = match (e.needle().is_empty(), e.advanced) {
-                (false, false) => "Nada coincide con la búsqueda. Prueba con otra palabra o con el modo avanzado.",
-                (false, true) => "Nada coincide con la búsqueda. Prueba con otra palabra.",
-                (true, false) => "No hay elementos de riesgo bajo aquí. El modo avanzado muestra el resto.",
-                (true, true) => "Este equipo no tiene elementos de esta categoría.",
+                (false, false) => "services.noMatchSimple",
+                (false, true) => "common.noMatch",
+                (true, false) => "services.noneLow",
+                (true, true) => "services.none",
             };
-            return message(text);
+            return message(tr!(text));
         }
         list
     }
 
-    fn review(&self, cx: &Vc) -> Option<ContentDialog> {
+    fn review(&self, cx: &Vc) -> Option<Review> {
         if !self.reviewing {
             return None;
         }
-        let mut body = vec![
-            paragraph("Windows te pedirá permiso de administrador. Antes de cada cambio se guarda el estado actual y podrás deshacerlo desde Historial.").into(),
-        ];
+        let mut body = vec![paragraph(tr!("services.reviewIntro")).into()];
         body.extend(self.readings().iter().filter(|l| self.selected_ids.contains(l.item.id)).map(|l| {
             let after = match l.item.mechanism {
-                Mechanism::Settings { .. } => "bloqueado",
-                _ => "desactivado",
+                Mechanism::Settings { .. } => tr!("status.blocked"),
+                _ => tr!("status.disabled"),
             };
-            fact(l.item.name, format!("Ahora: {}. Después: {after}. {}", l.text.to_lowercase(), l.item.what_you_lose))
+            let change = tr!(
+                "services.reviewItem",
+                now = tr!(l.text).to_lowercase(),
+                after = after.to_lowercase(),
+                lose = tr!(&l.item.text_key("lose")),
+            );
+            fact(tr!(&l.item.text_key("name")), change)
         }));
-        let button = format!("Desactivar ({})", self.selected_ids.len());
-        Some(dialog::<Self>("Revisar cambios", button, body, Action::Decide, cx))
+        let button = tr!("services.disableButton", count = self.selected_ids.len());
+        Some(dialog::<Self>(tr!("services.reviewTitle"), &button, body, Action::Decide, cx))
     }
 }

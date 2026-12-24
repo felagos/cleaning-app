@@ -2,6 +2,7 @@ use crate::error::not_found;
 use crate::registry::value;
 use cleaner_core::cleanup::Balance;
 use cleaner_core::engine::{Entry, Outcome, Situation};
+use cleaner_core::message::Message;
 use cleaner_core::ports::{HistoryStore, Mailbox};
 use windows::core::Error;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
@@ -38,6 +39,11 @@ impl History {
     }
 }
 
+/// What failed, followed by the explanation of Windows.
+fn failure(key: &str, e: &Error) -> Message {
+    Message::new(key).then(Message::raw(e.message()))
+}
+
 fn entry(k: &Key, operation: &str, id: &str) -> Entry {
     let text = |n: &str| k.get_string(n).unwrap_or_default();
     Entry {
@@ -49,14 +55,14 @@ fn entry(k: &Key, operation: &str, id: &str) -> Entry {
         date: k.get_u64("Fecha").unwrap_or_default(),
         sid: text("Sid"),
         backups: k.get_value("Copia").map(|v| value(&v).as_list()).unwrap_or_default(),
-        note: text("Nota"),
-        error: text("Error"),
+        note: Message::from_text(&text("Nota")),
+        error: Message::from_text(&text("Error")),
     }
 }
 
 impl HistoryStore for History {
-    fn read(&self) -> Result<Vec<Entry>, String> {
-        let error = |e: Error| format!("No se pudo leer el historial. {}", e.message());
+    fn read(&self) -> Result<Vec<Entry>, Message> {
+        let error = |e: Error| failure("errors.historyUnreadable", &e);
         let base = match self.root.open(&self.path) {
             Ok(k) => k,
             Err(e) if not_found(&e) => return Ok(Vec::new()),
@@ -73,12 +79,12 @@ impl HistoryStore for History {
         Ok(entries)
     }
 
-    fn open(&self, operation: &str, id: &str) -> Result<Entry, String> {
+    fn open(&self, operation: &str, id: &str) -> Result<Entry, Message> {
         let k = self.root.open(self.key(operation, id));
-        k.map(|k| entry(&k, operation, id)).map_err(|e| format!("No se pudo usar el historial. {}", e.message()))
+        k.map(|k| entry(&k, operation, id)).map_err(|e| failure("errors.historyUnavailable", &e))
     }
 
-    fn save(&self, e: &Entry) -> Result<(), String> {
+    fn save(&self, e: &Entry) -> Result<(), Message> {
         let write = || {
             let k = self.root.create(self.key(&e.operation, &e.id))?;
             k.set_string("Situacion", e.situation.to_text())?;
@@ -91,22 +97,22 @@ impl HistoryStore for History {
             }
             Ok(())
         };
-        write().map_err(|e: Error| format!("No se pudo guardar la copia. {}", e.message()))
+        write().map_err(|e: Error| failure("errors.copyNotSaved", &e))
     }
 
-    fn close(&self, operation: &str, id: &str, outcome: &Outcome) -> Result<(), String> {
+    fn close(&self, operation: &str, id: &str, outcome: &Outcome) -> Result<(), Message> {
         let write = || {
             let k = self.root.options().read().write().open(self.key(operation, id))?;
             if let Some(n) = &outcome.note {
-                k.set_string("Nota", n)?;
+                k.set_string("Nota", n.to_text())?;
             }
             if let Some(m) = &outcome.error {
-                k.set_string("Error", m)?;
+                k.set_string("Error", m.to_text())?;
             }
             // Last: this is what marks the change as finished.
             outcome.situation.map_or(Ok(()), |s| k.set_string("Situacion", s.to_text()))
         };
-        write().map_err(|e| format!("No se pudo usar el historial. {}", e.message()))
+        write().map_err(|e| failure("errors.historyUnavailable", &e))
     }
 }
 
@@ -114,7 +120,7 @@ impl HistoryStore for History {
 pub struct RegistryMailbox;
 
 impl Mailbox for RegistryMailbox {
-    fn leave(&self, operation: &str, b: Balance) -> Result<(), String> {
+    fn leave(&self, operation: &str, b: Balance) -> Result<(), Message> {
         let write = || {
             let k = LOCAL_MACHINE.create(CLEANUP_PATH)?;
             k.set_u64("Bytes", b.bytes)?;
@@ -122,10 +128,10 @@ impl Mailbox for RegistryMailbox {
             k.set_u64("Omitidos", b.skipped)?;
             k.set_string("Operacion", operation)
         };
-        write().map_err(|e| e.message())
+        write().map_err(|e| Message::raw(e.message()))
     }
 
-    fn collect_balance(&self, operation: &str) -> Result<Balance, String> {
+    fn collect_balance(&self, operation: &str) -> Result<Balance, Message> {
         let read = || {
             let k = LOCAL_MACHINE.open(CLEANUP_PATH)?;
             let balance = Balance {
@@ -137,8 +143,8 @@ impl Mailbox for RegistryMailbox {
         };
         match read() {
             Ok((o, balance)) if o == operation => Ok(balance),
-            Ok(_) => Err("No se pudo leer el resultado.".into()),
-            Err(e) => Err(format!("No se pudo leer el resultado. {}", Error::message(&e))),
+            Ok(_) => Err(Message::new("errors.resultUnreadable")),
+            Err(e) => Err(failure("errors.resultUnreadable", &e)),
         }
     }
 }

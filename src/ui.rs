@@ -1,0 +1,315 @@
+//! Pieces shared by the pages. All the text goes through here, so that it grows as each user chose.
+
+use crate::window::{MainWindow, Msg};
+use cleaner_i18n::tr;
+use std::sync::atomic::{AtomicU32, Ordering};
+use windows_reactor::*;
+
+pub type Vc = ViewContext<MainWindow>;
+
+static TEXT_SIZE: AtomicU32 = AtomicU32::new(100);
+
+/// Text size of what is drawn from now on, in percent.
+pub fn set_text_size(percent: u32) {
+    TEXT_SIZE.store(percent, Ordering::Relaxed);
+}
+
+/// How much bigger the text is than normal.
+pub fn scale() -> f64 {
+    f64::from(TEXT_SIZE.load(Ordering::Relaxed)) / 100.0
+}
+
+// ---- Text ----------------------------------------------------------------------------------
+
+fn sized(text: impl AsRef<str>, size: f64) -> TextBlock {
+    TextBlock::new().text(text).font_size(size * scale()).text_wrapping(TextWrapping::Wrap)
+}
+
+pub fn paragraph(text: impl AsRef<str>) -> TextBlock {
+    sized(text, 14.0)
+}
+
+/// Explanations and secondary data.
+pub fn small(text: impl AsRef<str>) -> TextBlock {
+    sized(text, 12.0)
+}
+
+/// Title of the open page.
+pub fn page_title(text: &str) -> TextBlock {
+    sized(text, 28.0).font_weight(FontWeight::SEMI_BOLD).automation_heading_level(AutomationHeadingLevel::Level1)
+}
+
+/// Title of a review dialog.
+pub fn dialog_title(text: &str) -> TextBlock {
+    sized(text, 20.0).font_weight(FontWeight::SEMI_BOLD).automation_heading_level(AutomationHeadingLevel::Level1)
+}
+
+/// Title of a group of cards.
+pub fn group_title(text: impl AsRef<str>) -> TextBlock {
+    paragraph(text).font_weight(FontWeight::SEMI_BOLD).automation_heading_level(AutomationHeadingLevel::Level2)
+}
+
+pub fn fact(title: &str, text: impl AsRef<str>) -> View {
+    StackPanel::new()
+        .children((
+            paragraph(title).font_weight(FontWeight::SEMI_BOLD),
+            paragraph(text).is_text_selection_enabled(true),
+        ))
+        .into()
+}
+
+fn glyph(code: &str) -> TextBlock {
+    TextBlock::new().text(code).font_family("Segoe Fluent Icons").font_size(16.0 * scale())
+}
+
+// ---- Layout --------------------------------------------------------------------------------
+
+/// How the window is arranged. With larger text, it behaves as if it were narrower.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Layout {
+    pub menu: NavigationViewPaneDisplayMode,
+    pub menu_width: f64,
+    /// Margin at both sides of the page.
+    pub margin: f64,
+    /// Room for the page, without its margins.
+    pub content: f64,
+}
+
+impl Layout {
+    pub fn new(width: f64) -> Self {
+        // Widths where WinUI folds the menu.
+        const OPEN: f64 = 1008.0;
+        const COMPACT: f64 = 641.0;
+        const FOLDED_MENU: f64 = 48.0;
+        let menu_width = (280.0 * scale()).min(width - 40.0);
+        let room = width / scale();
+        let (menu, margin, taken) = if room >= OPEN {
+            (NavigationViewPaneDisplayMode::Auto, 56.0, menu_width)
+        } else if room >= COMPACT {
+            (NavigationViewPaneDisplayMode::LeftCompact, 56.0, FOLDED_MENU)
+        } else {
+            (NavigationViewPaneDisplayMode::LeftMinimal, 16.0, 0.0)
+        };
+        Self { menu, menu_width, margin, content: width - taken - 2.0 * margin }
+    }
+
+    /// There is no room for a status or a control next to its text: it goes below.
+    pub fn stacked(&self) -> bool {
+        self.content < 420.0 * scale()
+    }
+}
+
+/// How many pieces fit in each row.
+fn rows(widths: &[f64], room: f64) -> Vec<usize> {
+    let (mut rows, mut used) = (Vec::new(), 0.0);
+    for w in widths {
+        match rows.last_mut() {
+            Some(n) if used + SPACING + w <= room => {
+                *n += 1;
+                used += SPACING + w;
+            }
+            _ => {
+                rows.push(1);
+                used = *w;
+            }
+        }
+    }
+    rows
+}
+
+const SPACING: f64 = 8.0;
+
+/// A control and, roughly, how much room it takes.
+pub struct Control {
+    view: View,
+    width: f64,
+}
+
+impl Control {
+    /// `extra` is what surrounds the text.
+    pub fn new(view: impl Into<View>, text: &str, extra: f64) -> Self {
+        const LETTER: f64 = 7.6;
+        Self { view: view.into(), width: text.chars().count() as f64 * LETTER * scale() + extra }
+    }
+}
+
+/// Controls one after another, on as many rows as needed.
+pub fn flow(controls: Vec<Control>, room: f64) -> StackPanel {
+    let widths: Vec<f64> = controls.iter().map(|c| c.width).collect();
+    let mut controls = controls.into_iter();
+    let rows: Vec<View> = rows(&widths, room)
+        .into_iter()
+        .map(|n| {
+            let row: Vec<View> = controls.by_ref().take(n).map(|c| c.view).collect();
+            StackPanel::new().orientation(Orientation::Horizontal).spacing(SPACING).children(row).into()
+        })
+        .collect();
+    StackPanel::new().spacing(SPACING).children(rows)
+}
+
+// ---- Controls ------------------------------------------------------------------------------
+
+pub fn button(text: &str, enabled: bool, style: ButtonStyle, on_click: Callback<()>) -> Control {
+    Control::new(Button::new().style(style).is_enabled(enabled).on_click(on_click).content(text), text, 26.0)
+}
+
+/// Adds how many items it applies to: "Review (3)".
+pub fn with_count(text: &str, n: usize) -> String {
+    if n == 0 { text.into() } else { format!("{text} ({n})") }
+}
+
+pub fn mode_selector(advanced: bool, cx: &Vc) -> Control {
+    let modes = [tr!("common.simpleMode"), tr!("common.advancedMode")];
+    let view = ComboBox::new()
+        .automation_name(tr!("common.mode"))
+        .items_source(modes)
+        .selected_index(usize::from(advanced))
+        .on_selection_changed(cx.callback(Msg::Mode));
+    Control::new(view, modes[1], 60.0)
+}
+
+/// What can be chosen and opened: a box, a name with its explanation and a status.
+pub struct Card<'a> {
+    pub check: CheckBox,
+    pub name: &'a str,
+    pub explanation: &'a str,
+    pub status: &'a str,
+}
+
+impl Card<'_> {
+    pub fn view(self, stacked: bool) -> Grid {
+        let mut texts: Vec<View> = vec![paragraph(self.name).into()];
+        if !self.explanation.is_empty() {
+            texts.push(small(self.explanation).into());
+        }
+        let status = (!self.status.is_empty()).then(|| paragraph(self.status));
+        let beside = if stacked {
+            texts.extend(status.map(|s| s.margin(Thickness::new(0.0, 4.0, 0.0, 0.0)).into()));
+            None
+        } else {
+            status.map(|s| s.grid_column(2).vertical_alignment(VerticalAlignment::Center).into())
+        };
+        let mut children: Vec<View> =
+            vec![self.check.min_width(0.0).into(), StackPanel::new().grid_column(1).children(texts).into()];
+        children.extend(beside);
+        Grid::new()
+            .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
+            .column_spacing(12.0)
+            .children(children)
+    }
+
+    /// Header of something that opens to show its details.
+    pub fn expander(self, stacked: bool) -> Expander {
+        Expander::new()
+            .automation_name(format!("{}, {}", self.name, self.status))
+            .horizontal_alignment(HorizontalAlignment::Stretch)
+            .horizontal_content_alignment(HorizontalAlignment::Stretch)
+            .header(self.view(stacked).margin(Thickness::xy(0.0, 12.0)))
+    }
+}
+
+/// Box with the look of a card.
+pub fn frame(content: impl Into<View>) -> Border {
+    Border::new()
+        .background(ThemeBrush::CardBackground)
+        .border_brush(ThemeBrush::CardStroke)
+        .border_thickness(1.0)
+        .corner_radius(4.0)
+        .padding(Thickness::xy(16.0, 12.0))
+        .content(content)
+}
+
+/// Text and, next to it or below, the control that goes with it.
+pub fn beside(text: impl Into<View>, control: Option<View>, stacked: bool) -> View {
+    let Some(control) = control else { return text.into() };
+    if stacked {
+        return StackPanel::new().spacing(12.0).children(vec![text.into(), control]).into();
+    }
+    Grid::new()
+        .columns([GridLength::STAR, GridLength::Auto])
+        .column_spacing(12.0)
+        .children((
+            Border::new().vertical_alignment(VerticalAlignment::Center).content(text),
+            Border::new().grid_column(1).vertical_alignment(VerticalAlignment::Center).content(control),
+        ))
+        .into()
+}
+
+// ---- Notices -------------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Severity {
+    Information,
+    Success,
+    Warning,
+    Error,
+}
+
+/// The WinUI one cannot enlarge its text. The shape and the name of the icon tell the severity
+/// apart, not only its color.
+pub fn notice(severity: Severity, title: &str, message: &str, close: Option<Callback<()>>) -> Border {
+    let (icon, name, color) = match severity {
+        Severity::Information => ("\u{E946}", tr!("notice.information"), ThemeBrush::AccentText),
+        Severity::Success => ("\u{E930}", tr!("notice.success"), ThemeBrush::AccentText),
+        Severity::Warning => ("\u{E7BA}", tr!("notice.warning"), ThemeBrush::PrimaryText),
+        Severity::Error => ("\u{EA39}", tr!("notice.error"), ThemeBrush::SystemCritical),
+    };
+    let mut texts: Vec<View> = Vec::new();
+    if !title.is_empty() {
+        texts.push(paragraph(title).font_weight(FontWeight::SEMI_BOLD).into());
+    }
+    if !message.is_empty() {
+        texts.push(paragraph(message).is_text_selection_enabled(true).into());
+    }
+    let mut children: Vec<View> = vec![
+        glyph(icon).foreground(color).automation_name(name).margin(Thickness::new(0.0, 2.0, 0.0, 0.0)).into(),
+        StackPanel::new().grid_column(1).children(texts).into(),
+    ];
+    children.extend(close.map(|on_click| {
+        Button::new()
+            .grid_column(2)
+            .style(ButtonStyle::Subtle)
+            .automation_name(tr!("common.close"))
+            .vertical_alignment(VerticalAlignment::Top)
+            .on_click(on_click)
+            .content(glyph("\u{E711}").font_size(12.0 * scale()))
+            .into()
+    }));
+    frame(
+        Grid::new()
+            .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
+            .column_spacing(12.0)
+            .children(children),
+    )
+}
+
+/// Empty list, with its explanation.
+pub fn message(text: &str) -> Vec<KeyedView> {
+    vec![keyed("message", paragraph(text).margin(Thickness::xy(0.0, 24.0)))]
+}
+
+pub fn failure(title: &str, text: &str) -> Vec<KeyedView> {
+    vec![keyed("failure", notice(Severity::Error, title, text, None).margin(Thickness::xy(0.0, 16.0)))]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn controls_move_to_another_row_when_they_do_not_fit() {
+        assert_eq!(rows(&[100.0, 100.0, 100.0], 316.0), [3]);
+        assert_eq!(rows(&[100.0, 100.0, 100.0], 315.0), [2, 1]);
+        assert_eq!(rows(&[500.0, 10.0], 100.0), [1, 1], "one too wide still gets its own row");
+        assert!(rows(&[], 100.0).is_empty());
+    }
+
+    #[test]
+    fn a_narrow_window_folds_the_menu() {
+        let menu = |w| Layout::new(w).menu;
+        assert_eq!(menu(1120.0), NavigationViewPaneDisplayMode::Auto);
+        assert_eq!(menu(800.0), NavigationViewPaneDisplayMode::LeftCompact);
+        assert_eq!(menu(480.0), NavigationViewPaneDisplayMode::LeftMinimal);
+        assert!(!Layout::new(480.0).stacked() && Layout::new(400.0).stacked());
+    }
+}

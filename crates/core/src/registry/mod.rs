@@ -7,6 +7,7 @@ mod search;
 
 use crate::area::{Mode, Proposal, ReversibleArea, identifier, is_identifier};
 use crate::change::{Action, Root, SERVICES, Step};
+use crate::message::Message;
 use crate::ports::{SysResult, System};
 use std::path::PathBuf;
 
@@ -35,28 +36,21 @@ impl LeftoverKind {
         Self::Help,
     ];
 
-    pub fn title(self) -> &'static str {
+    /// Its texts are under `leftovers.<key>`: `title` and `what`.
+    pub fn key(self) -> &'static str {
         match self {
-            Self::Uninstallers => "Programas ya desinstalados",
-            Self::AppPaths => "Rutas de programas",
-            Self::Shortcuts => "Accesos directos rotos",
-            Self::SharedFiles => "Archivos compartidos",
-            Self::Sounds => "Sonidos",
-            Self::Help => "Archivos de ayuda",
-            Self::Services => "Servicios sin programa",
+            Self::Uninstallers => "uninstallers",
+            Self::AppPaths => "appPaths",
+            Self::Shortcuts => "shortcuts",
+            Self::SharedFiles => "sharedFiles",
+            Self::Sounds => "sounds",
+            Self::Help => "help",
+            Self::Services => "services",
         }
     }
 
-    pub fn what_it_is(self) -> &'static str {
-        match self {
-            Self::Uninstallers => "Siguen en la lista de aplicaciones instaladas, pero no queda nada de ellos.",
-            Self::AppPaths => "Nombres cortos para abrir programas que ya no están.",
-            Self::Shortcuts => "Iconos del escritorio y del menú Inicio cuyo programa o archivo falta.",
-            Self::SharedFiles => "Cuenta de programas que usan un archivo que ya no existe.",
-            Self::Sounds => "Sonidos de Windows cuyo archivo falta.",
-            Self::Help => "Ubicaciones de ayudas antiguas que ya no existen.",
-            Self::Services => "Restos de programas desinstalados. No pueden arrancar y nada depende de ellos.",
-        }
+    pub fn text_key(self, field: &str) -> String {
+        format!("leftovers.{}.{field}", self.key())
     }
 }
 
@@ -98,13 +92,13 @@ impl Leftover {
         Self { id: identifier(PREFIX, &source), kind, name, missing, target }
     }
 
-    pub fn location(&self) -> String {
+    pub fn location(&self) -> Message {
         match &self.target {
             Target::RegKey { root, key } | Target::RegValue { root, key, .. } => {
-                format!("{}\\{key}", root.short_name())
+                Message::raw(format!("{}\\{key}", root.short_name()))
             }
-            Target::Shortcut(r) => r.display().to_string(),
-            Target::Service(n) => format!("servicio {n}"),
+            Target::Shortcut(r) => Message::raw(r.display().to_string()),
+            Target::Service(n) => Message::new("registry.service").with("name", n),
         }
     }
 }
@@ -194,7 +188,7 @@ impl ReversibleArea for Registry {
     }
 
     fn removed_label(&self) -> &'static str {
-        "Quitado del registro o de los accesos directos"
+        "history.removedFromRegistry"
     }
 
     /// They are searched for again, so anything that reappeared is left alone.

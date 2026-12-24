@@ -14,7 +14,9 @@ pub mod commands;
 pub mod engine;
 #[cfg(any(test, feature = "memory"))]
 pub mod memory;
+pub mod message;
 pub mod ports;
+pub mod preferences;
 mod programs;
 pub mod registry;
 pub mod startup;

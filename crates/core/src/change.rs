@@ -287,7 +287,7 @@ impl System {
             let values = s.registry.values(root, key)?;
             *total += rel.len() + values.iter().map(|(n, v)| n.len() + v.bytes.len()).sum::<usize>();
             if *total > MAX_KEY {
-                return Err(SystemError::new("La clave es demasiado grande para guardar una copia."));
+                return Err(SystemError::new("errors.keyTooLarge"));
             }
             nodes.push(KeyNode { key: rel.into(), values });
             for sub in s.registry.subkeys(root, key)? {
@@ -312,7 +312,7 @@ impl System {
     /// Only if it is stopped: a running one has a program and is not a leftover.
     pub fn back_up_service(&self, name: &str) -> SysResult<Backup> {
         if self.services.status(name)?.running {
-            return Err(SystemError::new("El servicio está en marcha."));
+            return Err(SystemError::new("errors.serviceRunning"));
         }
         let content = self.back_up_nodes(Root::Machine, &format!("{SERVICES}\\{name}"))?;
         Ok(Backup::WholeService { name: name.into(), content })
