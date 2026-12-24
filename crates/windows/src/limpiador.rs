@@ -1,10 +1,9 @@
-//! Archivos y rastros que se pueden borrar. Lo que se borra aquí no se puede recuperar, así que:
-//!
-//! * solo se mira en las carpetas de `ZONAS`, nunca en otras;
-//! * no se siguen enlaces a otras carpetas;
-//! * se omite lo que esté en uso y lo que se haya tocado hace poco, donde eso importa;
-//! * se borra exactamente lo que se enseñó, no lo que haya aparecido después.
+//! Mide y borra. Lo que se borra aquí no se puede recuperar.
 
+use limpiador_nucleo::limpieza::Base::{DatosPrograma, Itinerante, Local, LocalBajo, Perfil, Windows};
+use limpiador_nucleo::limpieza::Filtro::{Nombre, Todo};
+use limpiador_nucleo::limpieza::{Balance, Base, Filtro, Hallazgo, Objetivo, Origen, Pieza, Zona};
+use limpiador_nucleo::puertos::Limpiador;
 use std::ffi::OsString;
 use std::fs::{self, Metadata};
 use std::io;
@@ -22,341 +21,23 @@ use windows::Win32::UI::Shell::{
 use windows::core::{GUID, HSTRING};
 use windows_registry::CURRENT_USER;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Apartado {
-    Archivos,
-    Rastros,
+
+/// Limpia dentro de esas carpetas de partida.
+pub struct LimpiadorWindows(pub Bases);
+
+impl LimpiadorWindows {
+    pub fn de_este_equipo() -> Self {
+        Self(Bases::de_windows())
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Base {
-    Local,
-    LocalBajo,
-    Itinerante,
-    Perfil,
-    DatosPrograma,
-    Windows,
-}
+impl Limpiador for LimpiadorWindows {
+    fn analizar(&self, zona: &'static Zona, cancelado: &dyn Fn() -> bool) -> Hallazgo {
+        analizar_zona(zona, &self.0, cancelado)
+    }
 
-#[derive(Clone, Copy, Debug)]
-pub enum Filtro {
-    Todo,
-    /// Solo los archivos cuyo nombre empieza y termina así, sin distinguir mayúsculas.
-    Nombre(&'static str, &'static str),
-}
-
-#[derive(Clone, Copy, Debug)]
-pub enum Origen {
-    /// Contenido de estas carpetas. Un tramo `*` equivale a cualquier subcarpeta.
-    Carpetas(&'static [(Base, &'static str, Filtro)]),
-    Papelera,
-    /// Claves del registro del usuario que solo guardan historial.
-    Claves(&'static [(&'static str, &'static str)]),
-}
-
-#[derive(Clone, Copy, Debug)]
-pub struct Zona {
-    pub id: &'static str,
-    pub apartado: Apartado,
-    pub nombre: &'static str,
-    pub que_es: &'static str,
-    pub consecuencia: &'static str,
-    /// Windows o los programas lo vuelven a crear solos. Si es falso, hay que elegirlo a mano.
-    pub se_regenera: bool,
-    pub avanzado: bool,
-    /// Está en carpetas de Windows y exige permiso de administrador.
-    pub sistema: bool,
-    /// Se omite lo modificado hace menos de un día.
-    pub reposo: bool,
-    pub origen: Origen,
-}
-
-use Base::{DatosPrograma, Itinerante, Local, LocalBajo, Perfil, Windows};
-use Filtro::{Nombre, Todo};
-
-const ZONA: Zona = Zona {
-    id: "",
-    apartado: Apartado::Archivos,
-    nombre: "",
-    que_es: "",
-    consecuencia: "",
-    se_regenera: true,
-    avanzado: false,
-    sistema: false,
-    reposo: false,
-    origen: Origen::Papelera,
-};
-
-pub static ZONAS: &[Zona] = &[
-    Zona {
-        id: "temporales",
-        nombre: "Archivos temporales",
-        que_es: "Restos que dejan los programas mientras trabajan o se instalan.",
-        consecuencia: "Nada importante. Se conserva lo que se haya usado en las últimas 24 horas.",
-        reposo: true,
-        origen: Origen::Carpetas(&[(Local, r"Temp", Todo)]),
-        ..ZONA
-    },
-    Zona {
-        id: "papelera",
-        nombre: "Papelera",
-        que_es: "Archivos que tú has eliminado.",
-        consecuencia: "Son archivos tuyos y no podrás restaurarlos. Mira la lista antes de borrar.",
-        se_regenera: false,
-        origen: Origen::Papelera,
-        ..ZONA
-    },
-    Zona {
-        id: "brave",
-        nombre: "Caché de Brave",
-        que_es: "Copias de páginas e imágenes para cargarlas antes.",
-        consecuencia: "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador.",
-        origen: Origen::Carpetas(&[
-            (Local, r"BraveSoftware\Brave-Browser\User Data\*\Cache", Todo),
-            (Local, r"BraveSoftware\Brave-Browser\User Data\*\Code Cache", Todo),
-            (Local, r"BraveSoftware\Brave-Browser\User Data\*\GPUCache", Todo),
-        ]),
-        ..ZONA
-    },
-    Zona {
-        id: "chrome",
-        nombre: "Caché de Google Chrome",
-        que_es: "Copias de páginas e imágenes para cargarlas antes.",
-        consecuencia: "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador.",
-        origen: Origen::Carpetas(&[
-            (Local, r"Google\Chrome\User Data\*\Cache", Todo),
-            (Local, r"Google\Chrome\User Data\*\Code Cache", Todo),
-            (Local, r"Google\Chrome\User Data\*\GPUCache", Todo),
-        ]),
-        ..ZONA
-    },
-    Zona {
-        id: "edge",
-        nombre: "Caché de Microsoft Edge",
-        que_es: "Copias de páginas e imágenes para cargarlas antes.",
-        consecuencia: "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador.",
-        origen: Origen::Carpetas(&[
-            (Local, r"Microsoft\Edge\User Data\*\Cache", Todo),
-            (Local, r"Microsoft\Edge\User Data\*\Code Cache", Todo),
-            (Local, r"Microsoft\Edge\User Data\*\GPUCache", Todo),
-        ]),
-        ..ZONA
-    },
-    Zona {
-        id: "firefox",
-        nombre: "Caché de Firefox",
-        que_es: "Copias de páginas e imágenes para cargarlas antes.",
-        consecuencia: "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador.",
-        origen: Origen::Carpetas(&[(Local, r"Mozilla\Firefox\Profiles\*\cache2", Todo)]),
-        ..ZONA
-    },
-    Zona {
-        id: "apps",
-        nombre: "Caché de Discord y VS Code",
-        que_es: "Copias de imágenes y código para abrir antes estas aplicaciones.",
-        consecuencia: "Tardarán algo más en abrirse la primera vez. Ciérralas antes.",
-        origen: Origen::Carpetas(&[
-            (Itinerante, r"discord\Cache", Todo),
-            (Itinerante, r"discord\Code Cache", Todo),
-            (Itinerante, r"discord\GPUCache", Todo),
-            (Itinerante, r"Code\Cache", Todo),
-            (Itinerante, r"Code\Code Cache", Todo),
-            (Itinerante, r"Code\CachedData", Todo),
-            (Itinerante, r"Code\GPUCache", Todo),
-        ]),
-        ..ZONA
-    },
-    Zona {
-        id: "shaders",
-        nombre: "Shaders de juegos",
-        que_es: "Datos gráficos que los juegos y el controlador preparan una vez.",
-        consecuencia: "Los juegos pueden ir a tirones hasta que los vuelvan a preparar.",
-        origen: Origen::Carpetas(&[
-            (Local, r"NVIDIA\DXCache", Todo),
-            (Local, r"NVIDIA\GLCache", Todo),
-            (LocalBajo, r"NVIDIA\PerDriverVersion\DXCache", Todo),
-            (Local, r"AMD\DxCache", Todo),
-            (Local, r"D3DSCache", Todo),
-        ]),
-        ..ZONA
-    },
-    Zona {
-        id: "miniaturas",
-        nombre: "Miniaturas",
-        que_es: "Vistas previas de fotos, vídeos e iconos en las carpetas.",
-        consecuencia: "Las carpetas con fotos tardarán más en mostrarse la primera vez.",
-        origen: Origen::Carpetas(&[
-            (Local, r"Microsoft\Windows\Explorer", Nombre("thumbcache_", ".db")),
-            (Local, r"Microsoft\Windows\Explorer", Nombre("iconcache_", ".db")),
-        ]),
-        ..ZONA
-    },
-    Zona {
-        id: "errores",
-        nombre: "Informes de error de tus programas",
-        que_es: "Datos que se guardan cuando un programa falla.",
-        consecuencia: "No podrás usarlos para investigar fallos anteriores.",
-        origen: Origen::Carpetas(&[
-            (Local, r"CrashDumps", Todo),
-            (Local, r"Microsoft\Windows\WER\ReportArchive", Todo),
-            (Local, r"Microsoft\Windows\WER\ReportQueue", Todo),
-        ]),
-        ..ZONA
-    },
-    Zona {
-        id: "temporales-windows",
-        nombre: "Temporales de Windows",
-        que_es: "Restos de instalaciones y tareas del sistema.",
-        consecuencia: "Nada importante. Se conserva lo que se haya usado en las últimas 24 horas.",
-        sistema: true,
-        reposo: true,
-        origen: Origen::Carpetas(&[(Windows, r"Temp", Todo)]),
-        ..ZONA
-    },
-    Zona {
-        id: "windows-update",
-        nombre: "Descargas de Windows Update",
-        que_es: "Archivos de actualizaciones ya descargadas.",
-        consecuencia: "Si queda una actualización pendiente, se volverá a descargar.",
-        sistema: true,
-        reposo: true,
-        origen: Origen::Carpetas(&[(Windows, r"SoftwareDistribution\Download", Todo)]),
-        ..ZONA
-    },
-    Zona {
-        id: "errores-windows",
-        nombre: "Informes de error de Windows",
-        que_es: "Datos que se guardan cuando falla el sistema, incluidos los pantallazos azules.",
-        consecuencia: "No podrás usarlos para investigar fallos anteriores.",
-        sistema: true,
-        origen: Origen::Carpetas(&[
-            (DatosPrograma, r"Microsoft\Windows\WER\ReportArchive", Todo),
-            (DatosPrograma, r"Microsoft\Windows\WER\ReportQueue", Todo),
-            (Windows, r"Minidump", Todo),
-            (Windows, r"LiveKernelReports", Todo),
-            (Windows, r"", Nombre("memory.dmp", "")),
-        ]),
-        ..ZONA
-    },
-    Zona {
-        id: "registros-windows",
-        nombre: "Registros antiguos de mantenimiento",
-        que_es: "Anotaciones ya archivadas de instalaciones y reparaciones de Windows.",
-        consecuencia: "Será más difícil investigar un problema antiguo de actualización.",
-        avanzado: true,
-        sistema: true,
-        origen: Origen::Carpetas(&[(Windows, r"Logs\CBS", Nombre("cbspersist_", ""))]),
-        ..ZONA
-    },
-    Zona {
-        id: "npm",
-        nombre: "Caché de npm",
-        que_es: "Paquetes de Node.js ya descargados.",
-        consecuencia: "npm los volverá a descargar cuando los necesite. Harán falta conexión y tiempo.",
-        avanzado: true,
-        origen: Origen::Carpetas(&[(Local, r"npm-cache\_cacache", Todo), (Local, r"npm-cache\_logs", Todo)]),
-        ..ZONA
-    },
-    Zona {
-        id: "pip",
-        nombre: "Caché de pip",
-        que_es: "Paquetes de Python ya descargados.",
-        consecuencia: "pip los volverá a descargar cuando los necesite.",
-        avanzado: true,
-        origen: Origen::Carpetas(&[(Local, r"pip\Cache", Todo)]),
-        ..ZONA
-    },
-    Zona {
-        id: "cargo",
-        nombre: "Caché de Cargo",
-        que_es: "Paquetes de Rust ya descargados.",
-        consecuencia: "Cargo los volverá a descargar. Sin conexión no podrás compilar.",
-        avanzado: true,
-        origen: Origen::Carpetas(&[(Perfil, r".cargo\registry\cache", Todo), (Perfil, r".cargo\registry\src", Todo)]),
-        ..ZONA
-    },
-    Zona {
-        id: "gradle",
-        nombre: "Caché de Gradle",
-        que_es: "Paquetes y resultados de compilaciones de Java y Android.",
-        consecuencia: "La próxima compilación será más lenta y necesitará conexión.",
-        avanzado: true,
-        origen: Origen::Carpetas(&[(Perfil, r".gradle\caches", Todo)]),
-        ..ZONA
-    },
-    Zona {
-        id: "maven",
-        nombre: "Repositorio local de Maven",
-        que_es: "Paquetes de Java descargados y los que tú has instalado con «mvn install».",
-        consecuencia: "Los descargados vuelven solos, pero los que instalaste tú no: tendrás que compilarlos otra vez.",
-        se_regenera: false,
-        avanzado: true,
-        origen: Origen::Carpetas(&[(Perfil, r".m2\repository", Todo)]),
-        ..ZONA
-    },
-    Zona {
-        id: "recientes",
-        apartado: Apartado::Rastros,
-        nombre: "Archivos recientes",
-        que_es: "La lista de documentos y carpetas que has abierto.",
-        consecuencia: "La lista de recientes quedará vacía. Tus archivos y los accesos fijados no se tocan.",
-        se_regenera: false,
-        origen: Origen::Carpetas(&[(Itinerante, r"Microsoft\Windows\Recent", Nombre("", ".lnk"))]),
-        ..ZONA
-    },
-    Zona {
-        id: "historial-explorador",
-        apartado: Apartado::Rastros,
-        nombre: "Historial del Explorador y de Ejecutar",
-        que_es: "Lo que has escrito en la barra de direcciones, el buscador y el cuadro Ejecutar.",
-        consecuencia: "Esos cuadros dejarán de sugerirte lo que escribiste antes.",
-        se_regenera: false,
-        origen: Origen::Claves(&[
-            (r"Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU", "Historial de Ejecutar"),
-            (r"Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths", "Direcciones del Explorador"),
-            (r"Software\Microsoft\Windows\CurrentVersion\Explorer\WordWheelQuery", "Búsquedas del Explorador"),
-            (r"Software\Microsoft\Windows\CurrentVersion\Explorer\RecentDocs", "Nombres de documentos recientes"),
-        ]),
-        ..ZONA
-    },
-];
-
-pub fn buscar(id: &str) -> Option<&'static Zona> {
-    ZONAS.iter().find(|z| z.id == id)
-}
-
-// ---- Análisis ------------------------------------------------------------------------------
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Objetivo {
-    Ruta(PathBuf),
-    /// El archivo guardado en la Papelera y su ficha con el nombre original.
-    Papelera { datos: PathBuf, ficha: PathBuf },
-    Clave(&'static str),
-    /// Carpeta que solo se puede leer con permisos: se limpia entera, sin conocer su contenido.
-    ZonaEntera,
-}
-
-#[derive(Clone, Debug)]
-pub struct Pieza {
-    pub objetivo: Objetivo,
-    pub nombre: String,
-    /// Dónde está o, en la Papelera, de dónde venía.
-    pub lugar: String,
-    pub bytes: u64,
-    pub elementos: u64,
-}
-
-#[derive(Clone, Debug)]
-pub struct Hallazgo {
-    pub zona: &'static Zona,
-    /// De mayor a menor tamaño.
-    pub piezas: Vec<Pieza>,
-}
-
-impl Hallazgo {
-    pub fn bytes(&self) -> u64 {
-        self.piezas.iter().map(|p| p.bytes).sum()
+    fn borrar(&self, piezas: &[Pieza]) -> Balance {
+        borrar(piezas)
     }
 }
 
@@ -575,7 +256,7 @@ fn analizar_papelera(carpeta: &Path, cancelado: &dyn Fn() -> bool) -> Vec<Pieza>
 fn papeleras() -> Vec<PathBuf> {
     const EXTRAIBLE: u32 = 2;
     const FIJA: u32 = 3;
-    let Ok(sid) = crate::elevacion::sid_actual() else { return Vec::new() };
+    let Ok(sid) = crate::permisos::sid_actual() else { return Vec::new() };
     // SAFETY: consultas sin punteros de salida.
     let unidades = unsafe { GetLogicalDrives() };
     (0..26u8)
@@ -611,35 +292,6 @@ fn analizar_zona(zona: &'static Zona, bases: &Bases, cancelado: &dyn Fn() -> boo
     };
     piezas.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.nombre.cmp(&b.nombre)));
     Hallazgo { zona, piezas }
-}
-
-/// Mira todas las zonas a la vez. No borra ni cambia nada.
-pub fn analizar(cancelado: &(dyn Fn() -> bool + Sync)) -> Vec<Hallazgo> {
-    let bases = Bases::de_windows();
-    let mut hallazgos: Vec<Hallazgo> = std::thread::scope(|s| {
-        let hilos: Vec<_> = ZONAS.iter().map(|z| s.spawn(|| analizar_zona(z, &bases, &|| cancelado()))).collect();
-        hilos.into_iter().filter_map(|h| h.join().ok()).collect()
-    });
-    hallazgos.retain(|h| !h.piezas.is_empty());
-    hallazgos
-}
-
-// ---- Borrado -------------------------------------------------------------------------------
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Balance {
-    pub bytes: u64,
-    pub borrados: u64,
-    /// En uso o protegidos: se han dejado como estaban, o a medias si algo se bloqueó durante el borrado.
-    pub omitidos: u64,
-}
-
-impl Balance {
-    pub fn sumar(&mut self, otro: Self) {
-        self.bytes += otro.bytes;
-        self.borrados += otro.borrados;
-        self.omitidos += otro.omitidos;
-    }
 }
 
 /// Borra una ruta. Las carpetas se renombran antes: Windows lo impide si algo de dentro está
@@ -713,85 +365,10 @@ pub fn borrar(piezas: &[Pieza]) -> Balance {
     total
 }
 
-// ---- Encargo con permisos ------------------------------------------------------------------
-
-/// Lo que se pide borrar en una zona del sistema: entera o solo algunas rutas.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Encargo {
-    pub zona: String,
-    pub rutas: Option<Vec<PathBuf>>,
-}
-
-/// Texto para pasarlo como argumento: `zona` o `zona:ruta:ruta`, con las rutas en hexadecimal.
-pub fn a_argumento(encargos: &[Encargo]) -> String {
-    let partes: Vec<String> = encargos
-        .iter()
-        .map(|e| {
-            let mut t = e.zona.clone();
-            for r in e.rutas.iter().flatten() {
-                t.push(':');
-                t.extend(r.to_string_lossy().bytes().map(|b| format!("{b:02x}")));
-            }
-            t
-        })
-        .collect();
-    partes.join(",")
-}
-
-pub fn de_argumento(texto: &str) -> Option<Vec<Encargo>> {
-    texto
-        .split(',')
-        .map(|parte| {
-            let mut campos = parte.split(':');
-            let zona = buscar(campos.next()?).filter(|z| z.sistema)?;
-            let rutas: Vec<PathBuf> = campos
-                .map(|h| String::from_utf8(crate::cambios::de_hex(h)?).ok().map(PathBuf::from))
-                .collect::<Option<_>>()?;
-            Some(Encargo { zona: zona.id.into(), rutas: (!rutas.is_empty()).then_some(rutas) })
-        })
-        .collect()
-}
-
-/// Windows no distingue mayúsculas en las rutas: `C:\Windows` y `C:\WINDOWS` son la misma.
-fn misma_ruta(a: &Path, b: &Path) -> bool {
-    a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
-}
-
-/// Parte con permisos. Vuelve a analizar por su cuenta y solo borra lo que encuentra ella misma,
-/// así que una ruta ajena a la zona no sirve de nada.
-pub fn atender(encargos: &[Encargo], bases: &Bases) -> Balance {
-    let mut total = Balance::default();
-    for e in encargos {
-        let Some(zona) = buscar(&e.zona).filter(|z| z.sistema) else { continue };
-        let mut hallazgo = analizar_zona(zona, bases, &|| false);
-        if let Some(rutas) = &e.rutas {
-            hallazgo.piezas.retain(|p| matches!(&p.objetivo, Objetivo::Ruta(r) if rutas.iter().any(|x| misma_ruta(x, r))));
-        }
-        total.sumar(borrar(&hallazgo.piezas));
-    }
-    total
-}
-
-/// Tamaño en palabras, con coma decimal: «6,8 GB».
-pub fn tamano(bytes: u64) -> String {
-    const UNIDADES: [&str; 4] = ["KB", "MB", "GB", "TB"];
-    if bytes < 1024 {
-        return format!("{bytes} bytes");
-    }
-    let mut valor = bytes as f64 / 1024.0;
-    let mut i = 0;
-    while valor >= 1000.0 && i + 1 < UNIDADES.len() {
-        valor /= 1024.0;
-        i += 1;
-    }
-    let texto = if valor < 10.0 && i > 0 { format!("{valor:.1}") } else { format!("{valor:.0}") };
-    format!("{} {}", texto.replace('.', ","), UNIDADES[i])
-}
-
 #[cfg(test)]
 mod pruebas {
     use super::*;
-    use std::collections::HashSet;
+    use limpiador_nucleo::limpieza::{Encargo, atender, buscar};
     use std::fs::File;
     use std::process::Command;
 
@@ -843,25 +420,6 @@ mod pruebas {
 
     fn ver(id: &str, c: &Campo) -> Hallazgo {
         analizar_zona(buscar(id).unwrap(), &c.bases(), &|| false)
-    }
-
-    #[test]
-    fn las_zonas_estan_bien_definidas() {
-        let mut vistos = HashSet::new();
-        for z in ZONAS {
-            assert!(vistos.insert(z.id), "repetida: {}", z.id);
-            assert!(z.que_es.ends_with('.') && z.consecuencia.ends_with('.'), "{}", z.id);
-            if let Origen::Carpetas(c) = z.origen {
-                for (base, patron, filtro) in c {
-                    assert!(!patron.contains("..") && !patron.contains('/') && !patron.contains(':'), "{}", z.id);
-                    // Nunca una carpeta base entera, salvo que un nombre concreto la acote.
-                    assert!(!patron.is_empty() || matches!(filtro, Nombre(i, _) if !i.is_empty()), "{}", z.id);
-                    assert_eq!(z.sistema, matches!(base, Windows | DatosPrograma), "{}", z.id);
-                }
-            } else {
-                assert!(!z.sistema);
-            }
-        }
     }
 
     #[test]
@@ -994,20 +552,7 @@ mod pruebas {
             // Con otras mayúsculas, como puede devolverlas Windows.
             rutas: Some(vec![PathBuf::from(bueno.to_string_lossy().to_uppercase()), ajeno.clone(), c.0.join(r"Minidump\..\System32\vital.dll")]),
         }];
-        let e = de_argumento(&a_argumento(&e)).unwrap();
-        assert_eq!(atender(&e, &c.bases()).borrados, 1);
+        assert_eq!(atender(&e, &LimpiadorWindows(c.bases())).borrados, 1);
         assert!(!bueno.exists() && otro.exists() && ajeno.exists());
-        assert_eq!(de_argumento("temporales"), None, "una zona del usuario no se limpia con permisos");
-        assert_eq!(de_argumento("inventada"), None);
-        assert_eq!(de_argumento("errores-windows:zz"), None);
-    }
-
-    #[test]
-    fn escribe_tamanos_legibles() {
-        assert_eq!(tamano(0), "0 bytes");
-        assert_eq!(tamano(2048), "2 KB");
-        assert_eq!(tamano(6_800 * 1024 * 1024), "6,6 GB");
-        assert_eq!(tamano(1010 * 1024 * 1024), "1,0 GB");
-        assert_eq!(tamano(25 * 1024 * 1024 * 1024), "25 GB");
     }
 }

@@ -1,21 +1,28 @@
 //! Página de programas de inicio: elegir, revisar y desactivar o quitar.
 
-use crate::{Msg, Principal, dato, parrafo};
-use limpiador_windows::cambios::AccionInicio;
-use limpiador_windows::catalogo::Raiz;
-use limpiador_windows::inicio::{Archivo, Lugar, Programa};
+use super::{Cc, Pagina, Vc, Vista, cuadro, dato, mensaje, msg, parrafo};
+use crate::encargo::Entorno;
+use crate::equipo::{self, INICIO};
+use limpiador_nucleo::area::Modo;
+use limpiador_nucleo::cambio::Raiz;
+use limpiador_nucleo::inicio::{Lugar, Programa};
+use limpiador_nucleo::puertos::Archivo;
 use std::collections::HashSet;
 use windows_reactor::*;
 
-#[derive(Default)]
-pub struct Inicio {
-    pub programas: Vec<Programa>,
-    pub marcados: HashSet<String>,
-    pub revisando: Option<AccionInicio>,
+pub enum Accion {
+    Leido(Vec<Programa>),
+    Marcar(String, bool),
+    Revisar(Modo),
+    Decidir(ContentDialogResult),
 }
 
-pub const DESCRIPCION: &str =
-    "Lo que se abre solo al iniciar sesión. Desactivar o quitar una entrada no desinstala el programa.";
+#[derive(Default)]
+pub struct PaginaInicio {
+    programas: Vec<Programa>,
+    marcados: HashSet<String>,
+    revisando: Option<Modo>,
+}
 
 /// Entradas de Windows o del equipo cuyo efecto no se deduce del nombre.
 fn aviso(p: &Programa) -> Option<&'static str> {
@@ -30,71 +37,20 @@ fn aviso(p: &Programa) -> Option<&'static str> {
     }
 }
 
-impl Inicio {
-    pub fn recibir(&mut self, programas: Vec<Programa>) {
-        self.marcados.retain(|id| programas.iter().any(|p| p.entrada.id == *id));
-        self.programas = programas;
-    }
-
+impl PaginaInicio {
     /// Seleccionados a los que se puede aplicar la acción.
-    pub fn elegidos(&self, accion: AccionInicio) -> Vec<&Programa> {
+    fn elegidos(&self, accion: Modo) -> Vec<&Programa> {
         self.programas
             .iter()
             .filter(|p| self.marcados.contains(&p.entrada.id))
             .filter(|p| match accion {
-                AccionInicio::Desactivar => p.entrada.activo,
-                AccionInicio::Quitar => p.entrada.se_puede_quitar(),
+                Modo::Desactivar => p.entrada.activo,
+                Modo::Quitar => p.entrada.se_puede_quitar(),
             })
             .collect()
     }
 
-    pub fn botones(&self, ocupado: bool, cx: &ViewContext<Principal>) -> Vec<View> {
-        let boton = |accion, texto: &str| {
-            let n = self.elegidos(accion).len();
-            Button::new()
-                .is_enabled(!ocupado && n > 0)
-                .on_click(cx.callback(move |()| Msg::RevisarInicio(accion)))
-                .content(if n == 0 { texto.to_string() } else { format!("{texto} ({n})") })
-        };
-        vec![
-            boton(AccionInicio::Desactivar, "Desactivar").style(ButtonStyle::Accent).into(),
-            boton(AccionInicio::Quitar, "Quitar de la lista").into(),
-        ]
-    }
-
-    pub fn lista(&self, ocupado: bool, busqueda: &str, cx: &ViewContext<Principal>) -> Vec<KeyedView> {
-        let q = busqueda.trim().to_lowercase();
-        let coincide = |p: &Programa| {
-            q.is_empty() || [&p.nombre, &p.empresa, &p.entrada.nombre].iter().any(|t| t.to_lowercase().contains(&q))
-        };
-        let mut lista = Vec::new();
-        for (activo, titulo) in [(true, "Activos"), (false, "Desactivados")] {
-            let grupo: Vec<_> = self.programas.iter().filter(|p| p.entrada.activo == activo && coincide(p)).collect();
-            if grupo.is_empty() {
-                continue;
-            }
-            lista.push(keyed(
-                titulo,
-                TextBlock::new()
-                    .text(format!("{titulo} ({})", grupo.len()))
-                    .font_weight(FontWeight::SEMI_BOLD)
-                    .automation_heading_level(AutomationHeadingLevel::Level2)
-                    .margin(Thickness::new(0.0, 20.0, 0.0, 4.0)),
-            ));
-            lista.extend(grupo.into_iter().map(|p| self.tarjeta(p, ocupado, cx)));
-        }
-        if lista.is_empty() {
-            let texto = if q.is_empty() {
-                "Ningún programa se abre al iniciar sesión."
-            } else {
-                "Nada coincide con la búsqueda. Prueba con otra palabra."
-            };
-            lista.push(keyed("vacio", parrafo(texto).margin(Thickness::xy(0.0, 24.0))));
-        }
-        lista
-    }
-
-    fn tarjeta(&self, p: &Programa, ocupado: bool, cx: &ViewContext<Principal>) -> KeyedView {
+    fn tarjeta(&self, p: &Programa, ocupado: bool, cx: &Vc) -> KeyedView {
         let e = &p.entrada;
         let marcado = self.marcados.contains(&e.id);
         let estado = match (marcado, &p.archivo, e.activo) {
@@ -118,7 +74,7 @@ impl Inicio {
                     .automation_name(format!("Seleccionar {}, {estado}", p.nombre))
                     .min_width(0.0)
                     .on_is_checked_changed(
-                        cx.callback(move |v: Option<bool>| Msg::MarcarInicio(id.clone(), v == Some(true))),
+                        cx.callback(move |v: Option<bool>| msg::<Self>(Accion::Marcar(id.clone(), v == Some(true)))),
                     ),
                 StackPanel::new().grid_column(1).children((
                     parrafo(&p.nombre),
@@ -157,16 +113,105 @@ impl Inicio {
                 .content(StackPanel::new().spacing(12.0).children(detalle)),
         )
     }
+}
 
-    pub fn revision(&self, accion: AccionInicio, cx: &ViewContext<Principal>) -> ContentDialog {
+impl Pagina for PaginaInicio {
+    type Accion = Accion;
+
+    fn vistas(&self) -> Vec<Vista> {
+        vec![Vista {
+            clave: "inicio",
+            titulo: "Inicio",
+            descripcion: "Lo que se abre solo al iniciar sesión. Desactivar o quitar una entrada no desinstala el programa.",
+            glifo: "\u{E7E8}",
+            grupo: None,
+        }]
+    }
+
+    fn leer() -> Option<Accion> {
+        Some(Accion::Leido(equipo::con_usuario(|sid, s| INICIO.programas(sid, s)).unwrap_or_default()))
+    }
+
+    fn actualizar(&mut self, accion: Accion, e: &mut Entorno, cx: &Cc) {
+        match accion {
+            Accion::Leido(programas) => {
+                self.marcados.retain(|id| programas.iter().any(|p| p.entrada.id == *id));
+                self.programas = programas;
+            }
+            Accion::Marcar(id, true) => {
+                self.marcados.insert(id);
+            }
+            Accion::Marcar(id, false) => {
+                self.marcados.remove(&id);
+            }
+            Accion::Revisar(modo) => self.revisando = Some(modo),
+            Accion::Decidir(resultado) => {
+                let Some(modo) = self.revisando.take() else { return };
+                let ids: Vec<String> = self.elegidos(modo).iter().map(|p| p.entrada.id.clone()).collect();
+                if resultado == ContentDialogResult::Primary && !e.ocupado && !ids.is_empty() {
+                    self.marcados.clear();
+                    e.cambiar(&INICIO, modo, ids, cx);
+                }
+            }
+        }
+    }
+
+    fn botones(&self, _: &str, e: &Entorno, cx: &Vc) -> Vec<View> {
+        let boton = |accion, texto: &str| {
+            let n = self.elegidos(accion).len();
+            Button::new()
+                .is_enabled(!e.ocupado && n > 0)
+                .on_click(cx.callback(move |()| msg::<Self>(Accion::Revisar(accion))))
+                .content(if n == 0 { texto.to_string() } else { format!("{texto} ({n})") })
+        };
+        vec![
+            boton(Modo::Desactivar, "Desactivar").style(ButtonStyle::Accent).into(),
+            boton(Modo::Quitar, "Quitar de la lista").into(),
+        ]
+    }
+
+    fn lista(&self, _: &str, e: &Entorno, cx: &Vc) -> Vec<KeyedView> {
+        let q = e.consulta();
+        let coincide = |p: &Programa| {
+            q.is_empty() || [&p.nombre, &p.empresa, &p.entrada.nombre].iter().any(|t| t.to_lowercase().contains(&q))
+        };
+        let mut lista = Vec::new();
+        for (activo, titulo) in [(true, "Activos"), (false, "Desactivados")] {
+            let grupo: Vec<_> = self.programas.iter().filter(|p| p.entrada.activo == activo && coincide(p)).collect();
+            if grupo.is_empty() {
+                continue;
+            }
+            lista.push(keyed(
+                titulo,
+                TextBlock::new()
+                    .text(format!("{titulo} ({})", grupo.len()))
+                    .font_weight(FontWeight::SEMI_BOLD)
+                    .automation_heading_level(AutomationHeadingLevel::Level2)
+                    .margin(Thickness::new(0.0, 20.0, 0.0, 4.0)),
+            ));
+            lista.extend(grupo.into_iter().map(|p| self.tarjeta(p, e.ocupado, cx)));
+        }
+        if lista.is_empty() {
+            let texto = if q.is_empty() {
+                "Ningún programa se abre al iniciar sesión."
+            } else {
+                "Nada coincide con la búsqueda. Prueba con otra palabra."
+            };
+            return mensaje(texto);
+        }
+        lista
+    }
+
+    fn revision(&self, cx: &Vc) -> Option<ContentDialog> {
+        let accion = self.revisando?;
         let elegidos = self.elegidos(accion);
         let (titulo, boton, texto) = match accion {
-            AccionInicio::Desactivar => (
+            Modo::Desactivar => (
                 "Desactivar en el inicio",
                 "Desactivar",
                 "No se abrirán solos al iniciar sesión. Podrás abrirlos tú cuando quieras.",
             ),
-            AccionInicio::Quitar => (
+            Modo::Quitar => (
                 "Quitar del inicio",
                 "Quitar",
                 "Su entrada desaparecerá de esta lista y del Administrador de tareas. El programa sigue instalado, y algunos vuelven a añadirse al abrirse o actualizarse.",
@@ -180,13 +225,6 @@ impl Inicio {
             Some(t) => dato(&p.nombre, t),
             None => dato(&p.nombre, if p.empresa.is_empty() { &p.entrada.nombre } else { &p.empresa }),
         }));
-        ContentDialog::new()
-            .title(titulo)
-            .primary_button_text(format!("{boton} ({})", elegidos.len()))
-            .close_button_text("Cancelar")
-            .default_button(ContentDialogButton::Close)
-            .is_open(true)
-            .on_closed(cx.callback(Msg::DecidirInicio))
-            .content(ScrollViewer::new().content(StackPanel::new().spacing(12.0).children(cuerpo)))
+        Some(cuadro::<Self>(titulo, format!("{boton} ({})", elegidos.len()), cuerpo, Accion::Decidir, cx))
     }
 }

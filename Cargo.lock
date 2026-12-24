@@ -25,13 +25,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "limpiador-nucleo"
+version = "0.1.0"
+
+[[package]]
 name = "limpiador-windows"
 version = "0.1.0"
 dependencies = [
+ "limpiador-nucleo",
+ "limpiador-windows-adaptadores",
  "windows",
  "windows-reactor",
  "windows-registry",
  "winresource",
+]
+
+[[package]]
+name = "limpiador-windows-adaptadores"
+version = "0.1.0"
+dependencies = [
+ "limpiador-nucleo",
+ "windows",
+ "windows-registry",
 ]
 
 [[package]]

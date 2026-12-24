@@ -2,103 +2,12 @@
 //!
 //! Solo entra aquí lo que se puede desactivar. Los servicios esenciales y los de terceros quedan fuera.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Categoria {
-    Servicios,
-    Telemetria,
-    Ia,
-}
-
-impl Categoria {
-    pub const TODAS: [Self; 3] = [Self::Servicios, Self::Telemetria, Self::Ia];
-
-    pub fn clave(self) -> &'static str {
-        match self {
-            Self::Servicios => "servicios",
-            Self::Telemetria => "telemetria",
-            Self::Ia => "ia",
-        }
-    }
-
-    pub fn titulo(self) -> &'static str {
-        match self {
-            Self::Servicios => "Servicios",
-            Self::Telemetria => "Telemetría",
-            Self::Ia => "Funciones de IA",
-        }
-    }
-
-    pub fn descripcion(self) -> &'static str {
-        match self {
-            Self::Servicios => "Programas que Windows ejecuta en segundo plano y puedes desactivar.",
-            Self::Telemetria => "Datos de uso y diagnóstico que Windows recopila o envía.",
-            Self::Ia => "Funciones de inteligencia artificial de Windows y sus aplicaciones.",
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Riesgo {
-    /// Poca gente lo echará en falta. Es lo único que muestra el modo sencillo.
-    Bajo,
-    /// Puede afectar a funciones que mucha gente usa. Solo en el modo avanzado.
-    Medio,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Raiz {
-    Equipo,
-    Usuario,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Dato {
-    Numero(u32),
-    Texto(&'static str),
-}
-
-/// Un valor del registro y el dato que significa «desactivado».
-#[derive(Clone, Copy, Debug)]
-pub struct Regla {
-    pub raiz: Raiz,
-    pub clave: &'static str,
-    pub valor: &'static str,
-    pub desactivado: Dato,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub enum Mecanismo {
-    Servicio(&'static str),
-    /// Rutas completas de tareas programadas. Se ignoran las que no existan en este equipo.
-    Tareas(&'static [&'static str]),
-    /// Cada grupo es un ajuste; basta con que se cumpla una de sus reglas para darlo por bloqueado.
-    Ajustes {
-        grupos: &'static [&'static [Regla]],
-        /// Windows lo trae desactivado cuando el valor no existe.
-        ausente_es_desactivado: bool,
-    },
-}
-
-#[derive(Clone, Copy, Debug)]
-pub struct Elemento {
-    pub id: &'static str,
-    pub categoria: Categoria,
-    pub nombre: &'static str,
-    pub que_hace: &'static str,
-    pub pierdes: &'static str,
-    pub riesgo: Riesgo,
-    pub mecanismo: Mecanismo,
-}
-
+use super::{Categoria, Dato, Elemento, Mecanismo, Regla, Riesgo};
+use crate::cambio::Raiz;
 use Categoria::{Ia, Servicios, Telemetria};
 use Dato::{Numero, Texto};
 use Raiz::{Equipo, Usuario};
 use Riesgo::{Bajo, Medio};
-
-/// Elemento del catálogo con ese identificador.
-pub fn buscar(id: &str) -> Option<&'static Elemento> {
-    CATALOGO.iter().find(|e| e.id == id)
-}
 
 const fn servicio(
     id: &'static str,

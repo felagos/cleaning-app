@@ -3,10 +3,13 @@
 //!
 //! Uso, en una consola de administrador: prueba_admin.exe <archivo-de-resultado>
 
-use limpiador_windows::cambios::{Historial, Situacion};
-use limpiador_windows::catalogo::{Categoria, Dato, Elemento, Mecanismo, Raiz, Regla, Riesgo};
-use limpiador_windows::elevacion::{es_administrador, sid_actual};
-use limpiador_windows::registro::{self, Sitios};
+use limpiador_nucleo::area::{AreaReversible, Modo};
+use limpiador_nucleo::cambio::{Raiz, SERVICIOS};
+use limpiador_nucleo::catalogo::{Catalogo, Categoria, Dato, Elemento, Mecanismo, Regla, Riesgo};
+use limpiador_nucleo::motor::{self, Situacion};
+use limpiador_nucleo::puertos::Almacen as _;
+use limpiador_nucleo::registro::{Objetivo, Registro, Sitios};
+use limpiador_windows_adaptadores::{Historial, es_administrador, sid_actual, sistema};
 use std::fmt::Write as _;
 use std::process::Command;
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -93,9 +96,16 @@ fn probar(informe: &mut String) -> Result<(), String> {
 
     let h = Historial::de_prueba(true, r"SOFTWARE\LimpiadorWindowsPruebas\Historial");
     let sid = sid_actual().map_err(|e| e.message())?;
-    let s = elemento("servicio", Mecanismo::Servicio(SERVICIO));
-    let a = elemento("ajuste", Mecanismo::Ajustes { grupos: &[REGLA], ausente_es_desactivado: false });
-    h.aplicar("1", &sid, &[&s, &a])?;
+    let elementos = [
+        elemento("servicio", Mecanismo::Servicio(SERVICIO)),
+        elemento("ajuste", Mecanismo::Ajustes { grupos: &[REGLA], ausente_es_desactivado: false }),
+    ];
+    let catalogo = Catalogo(Box::leak(Box::new(elementos)));
+    let aplicar = |area: &dyn AreaReversible, modo, operacion: &str, ids: &[String]| {
+        motor::aplicar(area, modo, operacion, &sid, ids, &sistema(&sid), &h)
+    };
+    let deshacer = |refs: &[(String, String)]| motor::deshacer(refs, &|sid| sistema(sid), &h);
+    aplicar(&catalogo, Modo::Desactivar, "1", &["servicio".into(), "ajuste".into()])?;
     let entradas = h.leer()?;
     comprobar("los dos cambios constan como aplicados", entradas.len() == 2 && entradas.iter().all(|e| e.situacion == Situacion::Aplicado));
     comprobar("servicio deshabilitado", config().contains("DISABLED"));
@@ -104,7 +114,7 @@ fn probar(informe: &mut String) -> Result<(), String> {
     comprobar("valor escrito en HKLM", LOCAL_MACHINE.open(clave).and_then(|k| k.get_u32("V")).is_ok_and(|v| v == 0));
 
     let refs: Vec<_> = entradas.into_iter().map(|e| (e.operacion, e.id)).collect();
-    h.deshacer(&refs)?;
+    deshacer(&refs)?;
     std::thread::sleep(Duration::from_secs(1));
     comprobar("constan como deshechos", h.leer()?.iter().all(|e| e.situacion == Situacion::Deshecho));
     comprobar("servicio otra vez automático diferido", config().contains("DELAYED"));
@@ -122,9 +132,9 @@ fn probar(informe: &mut String) -> Result<(), String> {
             .is_ok_and(|k| k.get_value("DelayedAutostart").is_ok())
     };
     comprobar("servicio automático normal, sin valor diferido", config().contains("AUTO_START") && !diferido());
-    h.aplicar("2", &sid, &[&s])?;
+    aplicar(&catalogo, Modo::Desactivar, "2", &["servicio".into()])?;
     comprobar("vuelve a quedar deshabilitado", config().contains("DISABLED"));
-    h.deshacer(&[("2".into(), "servicio".into())])?;
+    deshacer(&[("2".into(), "servicio".into())])?;
     comprobar("restaurado sin añadir el valor diferido", config().contains("AUTO_START") && !diferido());
 
     // Servicio sin programa: se elimina entero y vuelve con todos sus valores.
@@ -144,19 +154,20 @@ fn probar(informe: &mut String) -> Result<(), String> {
             })
             .unwrap_or_default()
     };
-    let sitios = Sitios { servicios: Some((Raiz::Equipo, registro::SERVICIOS.into())), ..Default::default() };
+    let sitios = Sitios { servicios: Some((Raiz::Equipo, SERVICIOS.into())), ..Default::default() };
+    let area = Registro(Some(sitios));
     // Solo el de prueba, aunque el equipo tenga otros servicios sin programa.
-    let ids: Vec<_> = registro::buscar(&sitios, &sid)
+    let ids: Vec<_> = area.buscar(&sid, &sistema(&sid))
         .into_iter()
-        .filter(|r| r.objetivo == registro::Objetivo::Servicio(SERVICIO.into()))
+        .filter(|r| r.objetivo == Objetivo::Servicio(SERVICIO.into()))
         .map(|r| r.id)
         .collect();
     comprobar("encuentra el servicio sin programa", ids.len() == 1);
     let antes = foto();
-    h.quitar_restos("3", &sid, &ids, &sitios)?;
+    aplicar(&area, Modo::Quitar, "3", &ids)?;
     let existe = || sc(&["qc", SERVICIO]).contains("SERVICE_NAME");
     comprobar("servicio eliminado", !existe() && h.leer()?.iter().any(|e| e.operacion == "3" && e.situacion == Situacion::Aplicado));
-    h.deshacer(&[("3".into(), ids[0].clone())])?;
+    deshacer(&[("3".into(), ids[0].clone())])?;
     comprobar("servicio recuperado", existe());
     comprobar("Windows ya conoce su inicio diferido", config().contains("DELAYED"));
     comprobar("Windows ya conoce su dependencia", config().contains("RpcSs"));

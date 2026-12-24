@@ -1,9 +1,11 @@
 //! Páginas de limpieza: analizar, elegir, revisar y borrar.
 
-use crate::{Aviso, Msg, Principal, dato, parrafo};
-use limpiador_windows::cambios::nueva_operacion;
-use limpiador_windows::elevacion::{self, Fallo};
-use limpiador_windows::limpieza::{self, Apartado, Balance, Encargo, Hallazgo, Objetivo, Pieza, tamano};
+use super::{Cc, LIMPIEZA, Pagina, Vc, Vista, cuadro, dato, mensaje, msg, parrafo, selector_de_modo};
+use crate::encargo::{Aviso, Entorno};
+use crate::equipo::{self, LimpiadorWindows};
+use limpiador_nucleo::limpieza::{self, Apartado, Balance, Encargo, Hallazgo, Objetivo, Pieza, tamano};
+use limpiador_nucleo::motor::nueva_operacion;
+use limpiador_nucleo::puertos::{Fallo, Limpiador as _};
 use std::collections::{HashMap, HashSet};
 use windows_reactor::*;
 
@@ -33,7 +35,7 @@ enum Fase {
 }
 
 #[derive(Default)]
-pub struct Limpieza {
+pub struct PaginaLimpieza {
     fase: Fase,
     tarea: Option<ComponentTask>,
     hallazgos: Vec<Hallazgo>,
@@ -67,7 +69,7 @@ fn limpiar(propias: &[Pieza], encargos: &[Encargo]) -> Aviso {
     let mut problema = None;
     // Primero el permiso, para no pedirlo por sorpresa después de un borrado largo.
     if !encargos.is_empty() {
-        match elevacion::pedir_limpieza(&nueva_operacion(), encargos) {
+        match equipo::pedir_limpieza(&nueva_operacion(), encargos) {
             Ok(b) => total.sumar(b),
             Err(Fallo::Rechazado) => {
                 problema = Some("No se ha tocado lo que está en carpetas de Windows, porque no se aceptó el permiso.".to_string());
@@ -75,7 +77,7 @@ fn limpiar(propias: &[Pieza], encargos: &[Encargo]) -> Aviso {
             Err(Fallo::Otro(m)) => problema = Some(m),
         }
     }
-    total.sumar(limpieza::borrar(propias));
+    total.sumar(LimpiadorWindows::de_este_equipo().borrar(propias));
     let (gravedad, titulo) = match (&problema, total.omitidos) {
         (Some(_), _) if total.borrados == 0 => (InfoBarSeverity::Informational, "No se ha borrado nada"),
         (Some(_), _) => (InfoBarSeverity::Warning, "Limpieza incompleta"),
@@ -90,108 +92,17 @@ fn limpiar(propias: &[Pieza], encargos: &[Encargo]) -> Aviso {
     Aviso { gravedad, titulo, mensaje }
 }
 
-impl Principal {
-    pub fn actualizar_limpieza(&mut self, accion: Accion, cx: &ComponentContext<Self>) {
-        let l = &mut self.limpieza;
-        match accion {
-            Accion::Analizar => {
-                l.vaciar();
-                l.fase = Fase::Analizando;
-                self.aviso = None;
-                l.tarea = Some(cx.spawn_background(|ficha| {
-                    Msg::Limpieza(Accion::Analizado(limpieza::analizar(&|| ficha.is_cancelled())))
-                }));
-            }
-            Accion::Cancelar => {
-                if let Some(t) = l.tarea.take() {
-                    t.cancel();
-                }
-                l.fase = Fase::SinAnalizar;
-            }
-            Accion::Analizado(h) => l.recibir(h),
-            Accion::Abrir(zona, si) => {
-                if si {
-                    l.abiertas.insert(zona);
-                } else {
-                    l.abiertas.remove(zona);
-                }
-            }
-            Accion::MarcarZona(zona, si) => l.marcar_zona(zona, si),
-            Accion::Marcar(zona, i, si) => {
-                let m = l.marcadas.entry(zona).or_default();
-                if si {
-                    m.insert(i);
-                } else {
-                    m.remove(&i);
-                }
-            }
-            Accion::MarcarRegenerables(apartado) => {
-                let zonas: Vec<_> = l
-                    .hallazgos
-                    .iter()
-                    .filter(|h| h.zona.apartado == apartado && h.zona.se_regenera && !h.zona.avanzado)
-                    .map(|h| h.zona.id)
-                    .collect();
-                for z in zonas {
-                    l.marcar_zona(z, true);
-                }
-            }
-            Accion::Quitar(apartado) => {
-                l.marcadas.retain(|z, _| limpieza::buscar(z).is_some_and(|z| z.apartado != apartado));
-            }
-            Accion::Revisar(apartado) => l.revisando = Some(apartado),
-            Accion::Decidir(resultado) => {
-                let Some(apartado) = l.revisando.take() else { return };
-                if resultado != ContentDialogResult::Primary || self.ocupado {
-                    return;
-                }
-                let (mut propias, mut encargos) = (Vec::new(), Vec::new());
-                for (h, elegidas) in l.elegidas(apartado) {
-                    if !h.zona.sistema {
-                        propias.extend(elegidas.into_iter().cloned());
-                        continue;
-                    }
-                    let entera = elegidas.len() == h.piezas.len()
-                        || elegidas.iter().any(|p| p.objetivo == Objetivo::ZonaEntera);
-                    let rutas = elegidas.iter().filter_map(|p| match &p.objetivo {
-                        Objetivo::Ruta(r) => Some(r.clone()),
-                        _ => None,
-                    });
-                    encargos.push(Encargo { zona: h.zona.id.into(), rutas: (!entera).then(|| rutas.collect()) });
-                }
-                if propias.is_empty() && encargos.is_empty() {
-                    return;
-                }
-                self.ocupado = true;
-                self.aviso = None;
-                let _ = cx.spawn_background(move |_| {
-                    let aviso = limpiar(&propias, &encargos);
-                    Msg::Limpieza(Accion::Terminado(aviso, limpieza::analizar(&|| false)))
-                });
-            }
-            Accion::Terminado(aviso, h) => {
-                l.recibir(h);
-                self.ocupado = false;
-                self.aviso = Some(aviso);
-            }
-        }
-    }
+const VISTAS: [(Apartado, &str); 2] = [(Apartado::Archivos, "archivos"), (Apartado::Rastros, "rastros")];
+
+fn apartado_de(vista: &str) -> Apartado {
+    VISTAS.iter().find(|(_, clave)| *clave == vista).map_or(Apartado::Archivos, |(a, _)| *a)
 }
 
-impl Limpieza {
-    pub fn descripcion(apartado: Apartado) -> &'static str {
-        match apartado {
-            Apartado::Archivos => "Archivos que ocupan espacio y puedes borrar. Lo que borres no se puede recuperar.",
-            Apartado::Rastros => {
-                "Listas de lo que has abierto y buscado. Borrarlas protege tu privacidad, pero no libera espacio ni se puede deshacer."
-            }
-        }
-    }
+fn analizar(cancelado: &(dyn Fn() -> bool + Sync)) -> Vec<Hallazgo> {
+    limpieza::analizar(&LimpiadorWindows::de_este_equipo(), cancelado)
+}
 
-    pub fn revisando(&self) -> bool {
-        self.revisando.is_some()
-    }
-
+impl PaginaLimpieza {
     fn vaciar(&mut self) {
         self.hallazgos.clear();
         self.marcadas.clear();
@@ -230,58 +141,6 @@ impl Limpieza {
             .collect()
     }
 
-    pub fn botones(&self, apartado: Apartado, avanzado: bool, ocupado: bool, cx: &ViewContext<Principal>) -> Vec<View> {
-        if matches!(self.fase, Fase::Analizando) {
-            return vec![
-                Button::new().on_click(cx.callback(|()| Msg::Limpieza(Accion::Cancelar))).content("Cancelar").into(),
-            ];
-        }
-        let listo = matches!(self.fase, Fase::Lista);
-        let analizar = Button::new()
-            .is_enabled(!ocupado)
-            .on_click(cx.callback(|()| Msg::Limpieza(Accion::Analizar)))
-            .content(if listo { "Volver a analizar" } else { "Analizar" });
-        if !listo {
-            return vec![analizar.style(ButtonStyle::Accent).into()];
-        }
-        let elegidas = self.elegidas(apartado);
-        let mut botones = vec![analizar.into()];
-        if !elegidas.is_empty() {
-            botones.push(
-                Button::new()
-                    .is_enabled(!ocupado)
-                    .on_click(cx.callback(move |()| Msg::Limpieza(Accion::Quitar(apartado))))
-                    .content("Quitar selección")
-                    .into(),
-            );
-        } else if self.visibles(apartado, avanzado, "").iter().any(|h| h.zona.se_regenera && !h.zona.avanzado) {
-            botones.push(
-                Button::new()
-                    .is_enabled(!ocupado)
-                    .on_click(cx.callback(move |()| Msg::Limpieza(Accion::MarcarRegenerables(apartado))))
-                    .content("Seleccionar lo que se regenera")
-                    .into(),
-            );
-        }
-        let bytes: u64 = elegidas.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
-        let texto = if elegidas.is_empty() {
-            "Revisar".to_string()
-        } else if bytes > 0 {
-            format!("Revisar ({})", tamano(bytes))
-        } else {
-            format!("Revisar ({})", elegidas.iter().map(|(_, p)| p.len()).sum::<usize>())
-        };
-        botones.push(
-            Button::new()
-                .style(ButtonStyle::Accent)
-                .is_enabled(!ocupado && !elegidas.is_empty())
-                .on_click(cx.callback(move |()| Msg::Limpieza(Accion::Revisar(apartado))))
-                .content(texto)
-                .into(),
-        );
-        botones
-    }
-
     /// Zonas que se muestran. Lo elegido se ve siempre, aunque el modo sencillo lo ocultaría.
     fn visibles(&self, apartado: Apartado, avanzado: bool, busqueda: &str) -> Vec<&Hallazgo> {
         let q = busqueda.trim().to_lowercase();
@@ -302,42 +161,7 @@ impl Limpieza {
         v
     }
 
-    pub fn lista(
-        &self,
-        apartado: Apartado,
-        avanzado: bool,
-        ocupado: bool,
-        busqueda: &str,
-        cx: &ViewContext<Principal>,
-    ) -> Vec<KeyedView> {
-        let mensaje = |t: &str| vec![keyed("mensaje", parrafo(t).margin(Thickness::xy(0.0, 24.0)))];
-        match self.fase {
-            Fase::SinAnalizar => {
-                return mensaje("Pulsa «Analizar» para ver qué se puede borrar. El análisis no cambia nada.");
-            }
-            Fase::Analizando => {
-                return vec![keyed(
-                    "analizando",
-                    StackPanel::new().spacing(12.0).margin(Thickness::xy(0.0, 24.0)).children((
-                        parrafo("Midiendo carpetas. Puede tardar un poco si hay muchos archivos."),
-                        ProgressBar::new().is_indeterminate(true).automation_name("Analizando"),
-                    )),
-                )];
-            }
-            Fase::Lista => {}
-        }
-        let zonas = self.visibles(apartado, avanzado, busqueda);
-        if zonas.is_empty() {
-            return mensaje(if busqueda.trim().is_empty() {
-                "No hay nada que limpiar aquí."
-            } else {
-                "Nada coincide con la búsqueda. Prueba con otra palabra."
-            });
-        }
-        zonas.into_iter().map(|h| self.tarjeta(h, ocupado, busqueda, cx)).collect()
-    }
-
-    fn tarjeta(&self, h: &Hallazgo, ocupado: bool, busqueda: &str, cx: &ViewContext<Principal>) -> KeyedView {
+    fn tarjeta(&self, h: &Hallazgo, ocupado: bool, busqueda: &str, cx: &Vc) -> KeyedView {
         let (z, id) = (h.zona, h.zona.id);
         let elegidas = self.marcadas.get(id).map_or(0, HashSet::len);
         let marca = match elegidas {
@@ -364,7 +188,7 @@ impl Limpieza {
                     .automation_name(format!("Seleccionar {}, {medida}", z.nombre))
                     .min_width(0.0)
                     // Con una parte elegida, el clic completa la selección.
-                    .on_click(cx.callback(move |()| Msg::Limpieza(Accion::MarcarZona(id, marca != Some(true))))),
+                    .on_click(cx.callback(move |()| msg::<Self>(Accion::MarcarZona(id, marca != Some(true))))),
                 StackPanel::new().grid_column(1).children((parrafo(z.nombre), parrafo(z.que_es).font_size(12.0))),
                 TextBlock::new().text(&medida).grid_column(2).vertical_alignment(VerticalAlignment::Center),
             ));
@@ -382,7 +206,7 @@ impl Limpieza {
             Expander::new()
                 .automation_name(format!("{}, {medida}", z.nombre))
                 .is_expanded(abierta)
-                .on_is_expanded_changed(cx.callback(move |si: bool| Msg::Limpieza(Accion::Abrir(id, si))))
+                .on_is_expanded_changed(cx.callback(move |si: bool| msg::<Self>(Accion::Abrir(id, si))))
                 .horizontal_alignment(HorizontalAlignment::Stretch)
                 .horizontal_content_alignment(HorizontalAlignment::Stretch)
                 .header(cabecera)
@@ -390,7 +214,7 @@ impl Limpieza {
         )
     }
 
-    fn filas(&self, h: &Hallazgo, ocupado: bool, busqueda: &str, cx: &ViewContext<Principal>) -> Vec<KeyedView> {
+    fn filas(&self, h: &Hallazgo, ocupado: bool, busqueda: &str, cx: &Vc) -> Vec<KeyedView> {
         let id = h.zona.id;
         let q = busqueda.trim().to_lowercase();
         // La búsqueda filtra los archivos si alguno coincide; si solo coincide la categoría, salen todos.
@@ -427,7 +251,7 @@ impl Limpieza {
                             .automation_name(format!("Seleccionar {}, {medida}", p.nombre))
                             .min_width(0.0)
                             .on_is_checked_changed(cx.callback(move |v: Option<bool>| {
-                                Msg::Limpieza(Accion::Marcar(id, i, v == Some(true)))
+                                msg::<Self>(Accion::Marcar(id, i, v == Some(true)))
                             })),
                         StackPanel::new().grid_column(1).children(textos),
                         TextBlock::new().text(&medida).grid_column(2).vertical_alignment(VerticalAlignment::Center),
@@ -446,9 +270,198 @@ impl Limpieza {
         }
         filas
     }
+}
 
-    pub fn revision(&self, cx: &ViewContext<Principal>) -> ContentDialog {
-        let apartado = self.revisando.unwrap_or(Apartado::Archivos);
+impl Pagina for PaginaLimpieza {
+    type Accion = Accion;
+
+    fn vistas(&self) -> Vec<Vista> {
+        let vista = |(apartado, clave)| {
+            let (titulo, glifo, descripcion) = match apartado {
+                Apartado::Archivos => (
+                    "Archivos",
+                    "\u{E8B7}",
+                    "Archivos que ocupan espacio y puedes borrar. Lo que borres no se puede recuperar.",
+                ),
+                Apartado::Rastros => (
+                    "Rastros",
+                    "\u{E890}",
+                    "Listas de lo que has abierto y buscado. Borrarlas protege tu privacidad, pero no libera espacio ni se puede deshacer.",
+                ),
+            };
+            Vista { clave, titulo, descripcion, glifo, grupo: Some(&LIMPIEZA) }
+        };
+        VISTAS.map(vista).into()
+    }
+
+    fn actualizar(&mut self, accion: Accion, e: &mut Entorno, cx: &Cc) {
+        match accion {
+            Accion::Analizar => {
+                self.vaciar();
+                self.fase = Fase::Analizando;
+                e.aviso = None;
+                self.tarea = Some(cx.spawn_background(|ficha| {
+                    msg::<Self>(Accion::Analizado(analizar(&|| ficha.is_cancelled())))
+                }));
+            }
+            Accion::Cancelar => {
+                if let Some(t) = self.tarea.take() {
+                    t.cancel();
+                }
+                self.fase = Fase::SinAnalizar;
+            }
+            Accion::Analizado(h) => self.recibir(h),
+            Accion::Abrir(zona, si) => {
+                if si {
+                    self.abiertas.insert(zona);
+                } else {
+                    self.abiertas.remove(zona);
+                }
+            }
+            Accion::MarcarZona(zona, si) => self.marcar_zona(zona, si),
+            Accion::Marcar(zona, i, si) => {
+                let m = self.marcadas.entry(zona).or_default();
+                if si {
+                    m.insert(i);
+                } else {
+                    m.remove(&i);
+                }
+            }
+            Accion::MarcarRegenerables(apartado) => {
+                let zonas: Vec<_> = self
+                    .hallazgos
+                    .iter()
+                    .filter(|h| h.zona.apartado == apartado && h.zona.se_regenera && !h.zona.avanzado)
+                    .map(|h| h.zona.id)
+                    .collect();
+                for z in zonas {
+                    self.marcar_zona(z, true);
+                }
+            }
+            Accion::Quitar(apartado) => {
+                self.marcadas.retain(|z, _| limpieza::buscar(z).is_some_and(|z| z.apartado != apartado));
+            }
+            Accion::Revisar(apartado) => self.revisando = Some(apartado),
+            Accion::Decidir(resultado) => {
+                let Some(apartado) = self.revisando.take() else { return };
+                if resultado != ContentDialogResult::Primary || e.ocupado {
+                    return;
+                }
+                let (mut propias, mut encargos) = (Vec::new(), Vec::new());
+                for (h, elegidas) in self.elegidas(apartado) {
+                    if !h.zona.sistema {
+                        propias.extend(elegidas.into_iter().cloned());
+                        continue;
+                    }
+                    let entera = elegidas.len() == h.piezas.len()
+                        || elegidas.iter().any(|p| p.objetivo == Objetivo::ZonaEntera);
+                    let rutas = elegidas.iter().filter_map(|p| match &p.objetivo {
+                        Objetivo::Ruta(r) => Some(r.clone()),
+                        _ => None,
+                    });
+                    encargos.push(Encargo { zona: h.zona.id.into(), rutas: (!entera).then(|| rutas.collect()) });
+                }
+                if propias.is_empty() && encargos.is_empty() {
+                    return;
+                }
+                e.ocupado = true;
+                e.aviso = None;
+                let _ = cx.spawn_background(move |_| {
+                    let aviso = limpiar(&propias, &encargos);
+                    msg::<Self>(Accion::Terminado(aviso, analizar(&|| false)))
+                });
+            }
+            Accion::Terminado(aviso, h) => {
+                self.recibir(h);
+                e.ocupado = false;
+                e.aviso = Some(aviso);
+            }
+        }
+    }
+    fn botones(&self, vista: &str, e: &Entorno, cx: &Vc) -> Vec<View> {
+        let apartado = apartado_de(vista);
+        let modo = selector_de_modo(e, cx);
+        if matches!(self.fase, Fase::Analizando) {
+            return vec![
+                modo,
+                Button::new().on_click(cx.callback(|()| msg::<Self>(Accion::Cancelar))).content("Cancelar").into(),
+            ];
+        }
+        let listo = matches!(self.fase, Fase::Lista);
+        let analizar = Button::new()
+            .is_enabled(!e.ocupado)
+            .on_click(cx.callback(|()| msg::<Self>(Accion::Analizar)))
+            .content(if listo { "Volver a analizar" } else { "Analizar" });
+        if !listo {
+            return vec![modo, analizar.style(ButtonStyle::Accent).into()];
+        }
+        let elegidas = self.elegidas(apartado);
+        let mut botones = vec![modo, analizar.into()];
+        if !elegidas.is_empty() {
+            botones.push(
+                Button::new()
+                    .is_enabled(!e.ocupado)
+                    .on_click(cx.callback(move |()| msg::<Self>(Accion::Quitar(apartado))))
+                    .content("Quitar selección")
+                    .into(),
+            );
+        } else if self.visibles(apartado, e.avanzado, "").iter().any(|h| h.zona.se_regenera && !h.zona.avanzado) {
+            botones.push(
+                Button::new()
+                    .is_enabled(!e.ocupado)
+                    .on_click(cx.callback(move |()| msg::<Self>(Accion::MarcarRegenerables(apartado))))
+                    .content("Seleccionar lo que se regenera")
+                    .into(),
+            );
+        }
+        let bytes: u64 = elegidas.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
+        let texto = if elegidas.is_empty() {
+            "Revisar".to_string()
+        } else if bytes > 0 {
+            format!("Revisar ({})", tamano(bytes))
+        } else {
+            format!("Revisar ({})", elegidas.iter().map(|(_, p)| p.len()).sum::<usize>())
+        };
+        botones.push(
+            Button::new()
+                .style(ButtonStyle::Accent)
+                .is_enabled(!e.ocupado && !elegidas.is_empty())
+                .on_click(cx.callback(move |()| msg::<Self>(Accion::Revisar(apartado))))
+                .content(texto)
+                .into(),
+        );
+        botones
+    }
+
+    fn lista(&self, vista: &str, e: &Entorno, cx: &Vc) -> Vec<KeyedView> {
+        match self.fase {
+            Fase::SinAnalizar => {
+                return mensaje("Pulsa «Analizar» para ver qué se puede borrar. El análisis no cambia nada.");
+            }
+            Fase::Analizando => {
+                return vec![keyed(
+                    "analizando",
+                    StackPanel::new().spacing(12.0).margin(Thickness::xy(0.0, 24.0)).children((
+                        parrafo("Midiendo carpetas. Puede tardar un poco si hay muchos archivos."),
+                        ProgressBar::new().is_indeterminate(true).automation_name("Analizando"),
+                    )),
+                )];
+            }
+            Fase::Lista => {}
+        }
+        let zonas = self.visibles(apartado_de(vista), e.avanzado, &e.busqueda);
+        if zonas.is_empty() {
+            return mensaje(if e.consulta().is_empty() {
+                "No hay nada que limpiar aquí."
+            } else {
+                "Nada coincide con la búsqueda. Prueba con otra palabra."
+            });
+        }
+        zonas.into_iter().map(|h| self.tarjeta(h, e.ocupado, &e.busqueda, cx)).collect()
+    }
+
+    fn revision(&self, cx: &Vc) -> Option<ContentDialog> {
+        let apartado = self.revisando?;
         let elegidas = self.elegidas(apartado);
         let bytes: u64 = elegidas.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
         let mut cuerpo: Vec<View> = vec![
@@ -476,13 +489,7 @@ impl Limpieza {
             }
             dato(&titulo, h.zona.consecuencia)
         }));
-        ContentDialog::new()
-            .title("Revisar lo que se va a borrar")
-            .primary_button_text(if bytes > 0 { format!("Borrar {}", tamano(bytes)) } else { "Borrar".into() })
-            .close_button_text("Cancelar")
-            .default_button(ContentDialogButton::Close)
-            .is_open(self.revisando.is_some())
-            .on_closed(cx.callback(|r: ContentDialogResult| Msg::Limpieza(Accion::Decidir(r))))
-            .content(ScrollViewer::new().content(StackPanel::new().spacing(12.0).children(cuerpo)))
+        let boton = if bytes > 0 { format!("Borrar {}", tamano(bytes)) } else { "Borrar".into() };
+        Some(cuadro::<Self>("Revisar lo que se va a borrar", boton, cuerpo, Accion::Decidir, cx))
     }
 }

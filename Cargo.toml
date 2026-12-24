@@ -1,3 +1,9 @@
+[workspace]
+members = ["crates/*"]
+# La prueba técnica inicial va por su cuenta.
+exclude = ["prototipo-winui"]
+default-members = [".", "crates/nucleo", "crates/windows"]
+
 [package]
 name = "limpiador-windows"
 version = "0.1.0"
@@ -5,31 +11,25 @@ edition = "2024"
 description = "Muestra qué servicios, telemetría y funciones de IA de Windows se pueden desactivar"
 
 [dependencies]
+limpiador-nucleo = { path = "crates/nucleo" }
+limpiador-windows-adaptadores = { path = "crates/windows" }
 # Biblioteca preliminar: versión exacta para que una actualización no cambie la interfaz.
 windows-reactor = "=0.101.0"
-windows-registry = "0.101.0"
 
+# Solo para el icono de la ventana.
 [dependencies.windows]
 version = "0.101"
 features = [
     "Win32_Foundation",
-    "Win32_Security",
-    "Win32_Security_Authorization",
-    "Win32_Storage_FileSystem",
-    "Win32_System_Com",
-    "Win32_System_Environment",
     "Win32_System_LibraryLoader",
-    "Win32_System_Ole",
-    "Win32_System_Registry",
-    "Win32_System_Services",
-    "Win32_System_TaskScheduler",
-    "Win32_System_Threading",
-    "Win32_System_Time",
-    "Win32_System_Variant",
     "Win32_UI_HiDpi",
-    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ]
+
+# Solo para `prueba_admin`.
+[dev-dependencies]
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Services"] }
+windows-registry = "0.101.0"
 
 [build-dependencies]
 winresource = "0.1"
