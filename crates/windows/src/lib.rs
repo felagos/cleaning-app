@@ -1,35 +1,35 @@
-//! Los puertos del núcleo, implementados con las API de Windows. Todo el código `unsafe` de la
-//! aplicación que no es de la ventana está aquí.
+//! The core ports, implemented with the Windows APIs. All the `unsafe` code of the application that
+//! does not belong to the window is here.
 
-mod archivos;
+mod cleaner;
+mod clock;
 mod com;
+mod elevation;
 mod error;
-mod historial;
-mod limpiador;
-mod permisos;
-mod programas;
-mod registro;
-mod reloj;
-mod servicios;
-mod tareas;
+mod files;
+mod history;
+mod programs;
+mod registry;
+mod services;
+mod tasks;
 
-pub use historial::{BuzonRegistro, Historial};
-pub use limpiador::{Bases, LimpiadorWindows};
-pub use permisos::{Runas, es_administrador, sid_actual};
-pub use reloj::fecha_local;
+pub use cleaner::{Bases, WindowsCleaner};
+pub use clock::local_date;
+pub use elevation::{Runas, current_sid, is_admin};
+pub use history::{History, RegistryMailbox};
 
-use limpiador_nucleo::puertos::Sistema;
+use cleaner_core::ports::System;
 use std::rc::Rc;
 
-/// Este equipo, visto por el usuario de ese SID. Se indica siempre porque el proceso con permisos
-/// puede pertenecer a otra cuenta de administrador.
-pub fn sistema(sid: &str) -> Sistema {
-    let com = Rc::new(com::Com::iniciar());
-    Sistema {
-        registro: Box::new(registro::RegistroWindows::nuevo(sid)),
-        servicios: Box::new(servicios::ServiciosWindows),
-        tareas: Box::new(tareas::TareasWindows::nuevo(com.clone())),
-        archivos: Box::new(archivos::ArchivosWindows),
-        programas: Box::new(programas::ProgramasWindows::nuevo(com)),
+/// This machine, as seen by the user with that SID. It is always given because the elevated process
+/// may belong to another administrator account.
+pub fn system(sid: &str) -> System {
+    let com = Rc::new(com::Com::init());
+    System {
+        registry: Box::new(registry::WindowsRegistry::new(sid)),
+        services: Box::new(services::WindowsServices),
+        tasks: Box::new(tasks::WindowsTasks::new(com.clone())),
+        files: Box::new(files::WindowsFiles),
+        programs: Box::new(programs::WindowsPrograms::new(com)),
     }
 }

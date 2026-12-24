@@ -1,23 +1,23 @@
-//! Limpiador de Windows. La ventana se ejecuta sin permisos: los cambios los hace otra copia de la
-//! aplicación abierta como administrador, que atiende un único encargo y termina.
+//! Windows cleaner. The window is not elevated: changes are made by another copy of the application
+//! opened as administrator, which serves a single request and ends.
 
 #![windows_subsystem = "windows"]
 
-mod encargo;
-mod equipo;
-mod paginas;
-mod ventana;
+mod machine;
+mod pages;
+mod request;
+mod window;
 
 use windows_reactor::App;
 
 fn main() {
-    if let Some(codigo) = equipo::atender() {
-        std::process::exit(codigo);
+    if let Some(code) = machine::serve() {
+        std::process::exit(code);
     }
-    if let Err(error) = App::run_component::<ventana::Principal>(()) {
-        // No hay consola: el motivo queda en la carpeta temporal.
-        let ruta = std::env::temp_dir().join("limpiador-windows-error.txt");
-        let _ = std::fs::write(ruta, format!("{error:?}"));
+    if let Err(error) = App::run_component::<window::MainWindow>(()) {
+        // There is no console: the reason is left in the temporary folder.
+        let path = std::env::temp_dir().join("limpiador-windows-error.txt");
+        let _ = std::fs::write(path, format!("{error:?}"));
         std::process::exit(1);
     }
 }

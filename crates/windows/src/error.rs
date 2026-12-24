@@ -1,29 +1,29 @@
-use limpiador_nucleo::puertos::{Causa, ErrorSistema};
+use cleaner_core::ports::{Cause, SystemError};
 use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, WIN32_ERROR};
 use windows::core::{Error, HRESULT};
 
-pub fn es(e: &Error, codigos: &[WIN32_ERROR]) -> bool {
-    codigos.iter().any(|c| e.code() == HRESULT::from(*c))
+pub fn is(e: &Error, codes: &[WIN32_ERROR]) -> bool {
+    codes.iter().any(|c| e.code() == HRESULT::from(*c))
 }
 
-pub fn no_existe(e: &Error) -> bool {
-    es(e, &[ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND])
+pub fn not_found(e: &Error) -> bool {
+    is(e, &[ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND])
 }
 
-/// Para usar con `map_err`.
-pub fn traducir(e: impl Into<Error>) -> ErrorSistema {
-    const DE_WIN32: u32 = 0x8007_0000;
+/// For use with `map_err`.
+pub fn translate(e: impl Into<Error>) -> SystemError {
+    const FROM_WIN32: u32 = 0x8007_0000;
     let e = e.into();
-    let codigo = e.code().0 as u32;
-    ErrorSistema {
-        causa: if no_existe(&e) {
-            Causa::NoExiste
-        } else if es(&e, &[ERROR_ACCESS_DENIED]) {
-            Causa::Denegado
+    let code = e.code().0 as u32;
+    SystemError {
+        cause: if not_found(&e) {
+            Cause::NotFound
+        } else if is(&e, &[ERROR_ACCESS_DENIED]) {
+            Cause::Denied
         } else {
-            Causa::Otra
+            Cause::Other
         },
-        codigo: if codigo & 0xffff_0000 == DE_WIN32 { codigo & 0xffff } else { codigo },
-        mensaje: e.message(),
+        code: if code & 0xffff_0000 == FROM_WIN32 { code & 0xffff } else { code },
+        message: e.message(),
     }
 }

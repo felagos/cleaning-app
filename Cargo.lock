@@ -3,6 +3,19 @@
 version = 4
 
 [[package]]
+name = "cleaner-core"
+version = "0.1.0"
+
+[[package]]
+name = "cleaner-windows"
+version = "0.1.0"
+dependencies = [
+ "cleaner-core",
+ "windows",
+ "windows-registry",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -25,28 +38,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "limpiador-nucleo"
-version = "0.1.0"
-
-[[package]]
 name = "limpiador-windows"
 version = "0.1.0"
 dependencies = [
- "limpiador-nucleo",
- "limpiador-windows-adaptadores",
+ "cleaner-core",
+ "cleaner-windows",
  "windows",
  "windows-reactor",
  "windows-registry",
  "winresource",
-]
-
-[[package]]
-name = "limpiador-windows-adaptadores"
-version = "0.1.0"
-dependencies = [
- "limpiador-nucleo",
- "windows",
- "windows-registry",
 ]
 
 [[package]]

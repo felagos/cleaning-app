@@ -1,12 +1,12 @@
 [package]
-name = "limpiador-windows-adaptadores"
+name = "cleaner-windows"
 version = "0.1.0"
 edition = "2024"
-description = "Los puertos del núcleo, implementados con las API de Windows"
+description = "The core ports, implemented with the Windows APIs"
 publish = false
 
 [dependencies]
-limpiador-nucleo = { path = "../nucleo" }
+cleaner-core = { path = "../core" }
 windows-registry = "0.101.0"
 
 [dependencies.windows]

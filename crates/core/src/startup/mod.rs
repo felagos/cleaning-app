@@ -1,0 +1,369 @@
+//! Programs that start when signing in.
+//!
+//! Disabling uses the same registry data as Task Manager (`StartupApproved`), so both always show the
+//! same thing. Removing deletes the entry, never the program.
+
+use crate::area::{Mode, Proposal, ReversibleArea, identifier, is_identifier};
+use crate::change::{Action, Backup, RegValue, Root, Step};
+use crate::ports::{FileState, SysResult, System, SystemError};
+use crate::programs::program_of;
+use std::path::PathBuf;
+
+/// Part of the stored identifiers: it cannot be translated.
+const PREFIX: &str = "inicio";
+const RUN: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
+const RUN_32: &str = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
+const APPROVED: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
+const PACKAGES: &str = r"SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel";
+const PROFILES: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
+const FOLDER: &str = r"Microsoft\Windows\Start Menu\Programs\Startup";
+
+/// Where the entry is declared.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Location {
+    Registry {
+        root: Root,
+        key: String,
+    },
+    Folder {
+        root: Root,
+        path: PathBuf,
+    },
+    /// Microsoft Store app: it can be disabled, but it has no entry to remove.
+    Package {
+        key: String,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub struct Entry {
+    pub id: String,
+    /// Name of the value, the file or the task.
+    pub name: String,
+    pub location: Location,
+    pub active: bool,
+    /// Name to show when that of the entry is hard to understand.
+    pub visible: String,
+    pub command: String,
+    /// Key where Windows stores whether it is allowed. The value is named after the entry.
+    approval: Option<(Root, String)>,
+    /// Reference to the translated name of a Microsoft Store app.
+    resource: String,
+}
+
+impl Entry {
+    fn new_one(location: Location, name: String, visible: String, command: String, approved: &str) -> Self {
+        let (source, approval) = match &location {
+            Location::Registry { root, key } => {
+                let sub = if key.contains("WOW6432Node") { "Run32" } else { "Run" };
+                (format!("r{}|{key}", root.fingerprint()), Some((*root, format!("{approved}\\{sub}"))))
+            }
+            Location::Folder { root, .. } => {
+                (format!("c{}", root.fingerprint()), Some((*root, format!("{approved}\\StartupFolder"))))
+            }
+            Location::Package { key } => (format!("p|{key}"), None),
+        };
+        let id = identifier(PREFIX, &format!("{source}|{name}"));
+        Self { id, name, location, active: true, visible, command, approval, resource: String::new() }
+    }
+
+    pub fn can_remove(&self) -> bool {
+        match self.location {
+            Location::Registry { .. } => true,
+            // Shortcuts only: a program copied into the folder would be the original.
+            Location::Folder { .. } => is_shortcut(&self.name),
+            Location::Package { .. } => false,
+        }
+    }
+}
+
+fn is_shortcut(name: &str) -> bool {
+    let n = name.to_lowercase();
+    n.ends_with(".lnk") || n.ends_with(".url")
+}
+
+/// Where to look. Tests point to their own keys and folders.
+#[derive(Clone, Debug, Default)]
+pub struct Sources {
+    pub registry: Vec<(Root, String)>,
+    pub folders: Vec<(Root, PathBuf)>,
+    pub packages: bool,
+    /// Key that holds the startup permissions.
+    pub approved: String,
+}
+
+impl Sources {
+    /// Paths come from keys only an administrator can change, because the elevated process uses them
+    /// too.
+    fn from_windows(sid: &str, s: &System) -> Self {
+        let folder = |key: &str, value: &str| {
+            let text = s.registry.read(Root::Machine, key, value).ok()??.as_text()?;
+            Some(PathBuf::from(s.programs.expand(&text)))
+        };
+        let profile = folder(&format!("{PROFILES}\\{sid}"), "ProfileImagePath")
+            .map(|r| (Root::User, r.join(r"AppData\Roaming").join(FOLDER)));
+        let common = folder(PROFILES, "ProgramData").map(|r| (Root::Machine, r.join(FOLDER)));
+        Self {
+            registry: vec![(Root::User, RUN.into()), (Root::Machine, RUN.into()), (Root::Machine, RUN_32.into())],
+            folders: profile.into_iter().chain(common).collect(),
+            packages: true,
+            approved: APPROVED.into(),
+        }
+    }
+}
+
+/// The startup programs area. With no sources of its own, it looks where Windows does.
+#[derive(Default)]
+pub struct Startup(pub Option<Sources>);
+
+impl Startup {
+    pub const WINDOWS: Self = Self(None);
+
+    /// Everything that starts for that user. Read only.
+    pub fn list(&self, sid: &str, s: &System) -> Vec<Entry> {
+        match &self.0 {
+            Some(f) => list(f, s),
+            None => list(&Sources::from_windows(sid, s), s),
+        }
+    }
+
+    /// Complete list for the window, by name.
+    pub fn programs(&self, sid: &str, s: &System) -> Vec<Program> {
+        let mut list: Vec<_> = self.list(sid, s).into_iter().map(|e| describe(e, s)).collect();
+        list.sort_by_key(|p| p.name.to_lowercase());
+        list
+    }
+}
+
+impl ReversibleArea for Startup {
+    fn command(&self) -> &'static str {
+        "--startup"
+    }
+
+    fn modes(&self) -> &'static [Mode] {
+        &[Mode::Disable, Mode::Remove]
+    }
+
+    fn recognizes(&self, id: &str) -> bool {
+        is_identifier(PREFIX, id)
+    }
+
+    fn removed_label(&self) -> &'static str {
+        "Quitado del inicio"
+    }
+
+    fn propose<'a>(
+        &'a self,
+        mode: Mode,
+        ids: &'a [String],
+        sid: &str,
+        system: &'a System,
+    ) -> Box<dyn Iterator<Item = Proposal> + 'a> {
+        let entries = self.list(sid, system).into_iter().filter(|e| ids.contains(&e.id));
+        Box::new(entries.map(move |e| {
+            Proposal {
+                steps: match mode {
+                    Mode::Disable => disable(&e, system),
+                    Mode::Remove => remove(&e, system),
+                }
+                .map_err(|e| e.reason()),
+                id: e.id,
+                name: e.visible,
+            }
+        }))
+    }
+}
+
+fn disable(e: &Entry, s: &System) -> SysResult<Vec<Step>> {
+    if !e.active {
+        return Ok(Vec::new());
+    }
+    // Microsoft Store apps store a state; 1 is "disabled by the user".
+    let (root, key, value, data) = match (&e.location, &e.approval) {
+        (Location::Package { key }, _) => (Root::User, key, "State", RegValue::number(1)),
+        (_, Some((root, key))) => (*root, key, e.name.as_str(), RegValue::binary(disabled_mark())),
+        (_, None) => return Err(SystemError::new("No se puede desactivar.")),
+    };
+    Ok(vec![Step { backup: s.back_up_value(root, key, value)?, action: Action::Write(data) }])
+}
+
+fn remove(e: &Entry, s: &System) -> SysResult<Vec<Step>> {
+    if !e.can_remove() {
+        return Err(SystemError::new("Esta entrada solo se puede desactivar."));
+    }
+    let mut steps = Vec::new();
+    match &e.location {
+        Location::Registry { root, key } => steps.push(s.back_up_value(*root, key, &e.name)?),
+        Location::Folder { path, .. } => steps.push(s.back_up_shortcut(path)?),
+        Location::Package { .. } => {}
+    }
+    // The permission mark makes no sense without the entry.
+    if let Some((root, key)) = &e.approval {
+        let backup = s.back_up_value(*root, key, &e.name)?;
+        if matches!(&backup, Backup::RegValue { previous: Some(_), .. }) {
+            steps.push(backup);
+        }
+    }
+    Ok(steps.into_iter().map(|backup| Step { backup, action: Action::Remove }).collect())
+}
+
+/// Value Windows writes when disabling: a mark and the date.
+fn disabled_mark() -> Vec<u8> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    // FILETIME counts in units of 100 ns since 1601.
+    let ft = (now.as_secs() + 11_644_473_600) * 10_000_000 + u64::from(now.subsec_nanos() / 100);
+    let mut v = vec![3, 0, 0, 0];
+    v.extend(ft.to_le_bytes());
+    v
+}
+
+/// The first byte is odd when disabled. With no value, it is allowed.
+fn allowed(e: &Entry, s: &System) -> bool {
+    e.approval
+        .as_ref()
+        .and_then(|(root, key)| s.registry.read(*root, key, &e.name).ok()?)
+        .is_none_or(|v| v.bytes.first().is_none_or(|b| b & 1 == 0))
+}
+
+fn list(sources: &Sources, s: &System) -> Vec<Entry> {
+    let mut entries = Vec::new();
+    for (root, key) in &sources.registry {
+        for (name, value) in s.registry.values(*root, key).into_iter().flatten() {
+            let Some(command) = value.as_text() else { continue };
+            if name.is_empty() || command.trim().is_empty() {
+                continue;
+            }
+            let location = Location::Registry { root: *root, key: key.clone() };
+            entries.push(Entry::new_one(location, name.clone(), name, command, &sources.approved));
+        }
+    }
+    for (root, folder) in &sources.folders {
+        for f in s.files.children_of(folder) {
+            if f.name.eq_ignore_ascii_case("desktop.ini") || !f.is_regular_file {
+                continue;
+            }
+            let visible = f.name.rsplit_once('.').map_or(f.name.as_str(), |(n, _)| n).to_string();
+            let command = f.path.display().to_string();
+            let location = Location::Folder { root: *root, path: f.path };
+            entries.push(Entry::new_one(location, f.name, visible, command, &sources.approved));
+        }
+    }
+    for e in &mut entries {
+        e.active = allowed(e, s);
+    }
+    if sources.packages {
+        entries.extend(packages(s));
+    }
+    entries
+}
+
+/// `Name_version_architecture_resource_publisher` belongs to the family `Name_publisher`.
+fn family_of(package: &str) -> Option<String> {
+    let (name, rest) = package.split_once('_')?;
+    let (_, publisher) = rest.rsplit_once('_')?;
+    Some(format!("{name}_{publisher}"))
+}
+
+fn packages(s: &System) -> Vec<Entry> {
+    let mut entries = Vec::new();
+    let data_key = format!("{PACKAGES}\\SystemAppData");
+    let repository = format!(r"{PACKAGES}\Repository\Packages");
+    let keys = |key: &str| s.registry.subkeys(Root::User, key).unwrap_or_default();
+    let read = |key: &str, value: &str| s.registry.read(Root::User, key, value).ok().flatten();
+    let names = keys(&repository);
+    for family in keys(&data_key) {
+        // Data of apps that were uninstalled lingers.
+        let Some(package) = names.iter().find(|n| family_of(n).is_some_and(|f| f.eq_ignore_ascii_case(&family))) else {
+            continue;
+        };
+        let full_name = family.split('_').next().unwrap_or(&family);
+        let resource = read(&format!("{repository}\\{package}"), "DisplayName")
+            .and_then(|v| v.as_text())
+            .map(|t| match t.strip_prefix("ms-resource:") {
+                // Some only store the key, without saying which package it belongs to.
+                Some(key) if !key.starts_with('/') => {
+                    format!("@{{{package}?ms-resource://{full_name}/resources/{key}}}")
+                }
+                _ => t,
+            })
+            .unwrap_or_default();
+        for task in keys(&format!("{data_key}\\{family}")) {
+            let key = format!(r"{data_key}\{family}\{task}");
+            let active = match read(&key, "State").and_then(|v| v.as_number()) {
+                Some(0 | 1) => false,
+                Some(2) => true,
+                // 3 and 4: a policy decides, and it cannot be changed here.
+                _ => continue,
+            };
+            let visible = full_name.split_once('.').map_or(full_name, |(_, n)| n).to_string();
+            let mut e = Entry::new_one(Location::Package { key }, task, visible, full_name.into(), "");
+            e.active = active;
+            e.resource.clone_from(&resource);
+            entries.push(e);
+        }
+    }
+    entries
+}
+
+// ---- Display data --------------------------------------------------------------------------
+
+/// An entry with everything needed to decide.
+#[derive(Clone, Debug)]
+pub struct Program {
+    pub entry: Entry,
+    pub name: String,
+    pub company: String,
+    pub file: FileState,
+}
+
+fn describe(entry: Entry, s: &System) -> Program {
+    let path = match &entry.location {
+        Location::Registry { .. } => program_of(&entry.command, &*s.programs),
+        Location::Folder { path, .. } if is_shortcut(&entry.name) => s.programs.shortcut_target(path),
+        Location::Folder { path, .. } => Some(path.clone()),
+        Location::Package { .. } => None,
+    };
+    let file = match (&entry.location, &path) {
+        (Location::Package { .. }, _) => FileState::Exists,
+        (_, Some(r)) => s.files.status(r),
+        (_, None) => FileState::Unchecked,
+    };
+    let (description, company) = path.as_deref().and_then(|r| s.programs.version(r)).unwrap_or_default();
+    // The program description is clearer than the internal name, unless it is generic: the Discord
+    // launcher, for instance, describes itself as "Update".
+    const GENERIC: [&str; 6] = ["update", "updater", "launcher", "setup", "installer", "squirrel"];
+    let name = match entry.location {
+        Location::Package { .. } => s.programs.translate(&entry.resource).unwrap_or_else(|| entry.visible.clone()),
+        Location::Registry { .. } if entry.name == "SecurityHealth" => "Icono de Seguridad de Windows".into(),
+        Location::Registry { .. }
+            if !description.is_empty() && !GENERIC.contains(&description.to_lowercase().as_str()) =>
+        {
+            description
+        }
+        _ => entry.visible.clone(),
+    };
+    Program { name, company, file, entry }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Identifier already present in the history of version 0.1.0.
+    #[test]
+    fn stored_identifiers_do_not_change() {
+        let location = Location::Registry { root: Root::User, key: RUN.into() };
+        let e = Entry::new_one(location, "LimpiadorPruebaInicio".into(), String::new(), String::new(), APPROVED);
+        assert_eq!(e.id, "inicio-95c3e88190bba29e");
+        let id = |location| Entry::new_one(location, "x.lnk".into(), String::new(), String::new(), APPROVED).id;
+        assert_eq!(id(Location::Folder { root: Root::Machine, path: PathBuf::new() }), "inicio-71bdc751b367957a");
+        assert_eq!(id(Location::Registry { root: Root::Machine, key: RUN_32.into() }), "inicio-c9aa85ef2d5da1ef");
+        assert_eq!(id(Location::Package { key: r"A\B".into() }), "inicio-d8959f7431ab776f");
+    }
+
+    #[test]
+    fn derives_the_family_of_a_package() {
+        assert_eq!(family_of("A.B_1.2.3.0_x64__cv1g").as_deref(), Some("A.B_cv1g"));
+        assert_eq!(family_of("odd"), None);
+    }
+}

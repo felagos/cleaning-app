@@ -1,0 +1,10 @@
+[package]
+name = "cleaner-core"
+version = "0.1.0"
+edition = "2024"
+description = "Rules and use cases. No dependencies: nothing from Windows can get in here"
+publish = false
+
+[features]
+# In-memory adapters, to test without touching the machine.
+memory = []

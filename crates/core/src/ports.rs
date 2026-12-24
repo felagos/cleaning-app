@@ -1,0 +1,172 @@
+//! What the core needs from outside.
+
+use crate::change::{KeyNode, RegValue, Root};
+use crate::cleanup::{Balance, Finding, Piece, Zone};
+use crate::engine::{Entry, Outcome};
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cause {
+    NotFound,
+    Denied,
+    Other,
+}
+
+/// Failure of a system operation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SystemError {
+    pub cause: Cause,
+    pub code: u32,
+    pub message: String,
+}
+
+impl SystemError {
+    pub fn new(message: &str) -> Self {
+        Self { cause: Cause::Other, code: 0, message: message.into() }
+    }
+
+    /// Explanation for the user.
+    pub fn reason(&self) -> String {
+        if self.cause == Cause::Denied { "Windows no permite cambiarlo.".into() } else { self.message.clone() }
+    }
+}
+
+pub type SysResult<T> = Result<T, SystemError>;
+
+/// The Windows registry. `Root::User` is the branch of the user the adapter was created for.
+pub trait Registry {
+    fn exists(&self, root: Root, key: &str) -> bool;
+    /// `None` if the key or the value does not exist.
+    fn read(&self, root: Root, key: &str, value: &str) -> SysResult<Option<RegValue>>;
+    fn values(&self, root: Root, key: &str) -> SysResult<Vec<(String, RegValue)>>;
+    fn subkeys(&self, root: Root, key: &str) -> SysResult<Vec<String>>;
+    fn create(&self, root: Root, key: &str) -> SysResult<()>;
+    /// Creates the key if needed.
+    fn write(&self, root: Root, key: &str, value: &str, data: &RegValue) -> SysResult<()>;
+    fn remove_value(&self, root: Root, key: &str, value: &str) -> SysResult<()>;
+    /// Deletes the key and everything in it.
+    fn delete(&self, root: Root, key: &str) -> SysResult<()>;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ServiceState {
+    /// Start type, with the Windows numbers.
+    pub start_type: u32,
+    pub delayed: bool,
+    pub running: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct ServiceDetail {
+    pub start_type: u32,
+    pub running: bool,
+    pub visible: String,
+    pub path: String,
+    /// `None` if Windows does not allow querying them.
+    pub active_dependents: Option<Vec<String>>,
+}
+
+pub trait Services {
+    /// Checks that the Service Control Manager can be queried.
+    fn check(&self) -> SysResult<()>;
+    fn exists(&self, name: &str) -> bool;
+    fn status(&self, name: &str) -> SysResult<ServiceState>;
+    /// For display. `None` if it is not fully installed.
+    fn detail(&self, name: &str) -> SysResult<Option<ServiceDetail>>;
+    fn set_start_type(&self, name: &str, start_type: u32) -> SysResult<()>;
+    fn set_delayed(&self, name: &str, delayed: bool) -> SysResult<()>;
+    /// Asks it to stop and waits a little. Returns whether it ended up stopped.
+    fn stop(&self, name: &str) -> bool;
+    /// It is not an error if it was already running.
+    fn start(&self, name: &str) -> SysResult<()>;
+    fn delete_service(&self, name: &str) -> SysResult<()>;
+    /// Creates it again, with no need to restart Windows, with every value of its key.
+    fn recreate(&self, name: &str, content: &[KeyNode]) -> SysResult<()>;
+}
+
+pub trait Tasks {
+    /// `None` if the task does not exist; otherwise, whether it is enabled.
+    fn enabled(&self, path: &str) -> SysResult<Option<bool>>;
+    fn set_enabled(&self, path: &str, enabled: bool) -> SysResult<()>;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileState {
+    Exists,
+    Missing,
+    /// It is on a drive that is not connected right now, or it could not be checked.
+    Unchecked,
+}
+
+#[derive(Clone, Debug)]
+pub struct Child {
+    pub path: PathBuf,
+    pub name: String,
+    pub is_regular_file: bool,
+    pub is_folder: bool,
+    pub is_link: bool,
+}
+
+pub trait Files {
+    fn status(&self, path: &Path) -> FileState;
+    fn children_of(&self, folder: &Path) -> Vec<Child>;
+    /// Content of a shortcut. Fails if the path actually leads somewhere else.
+    fn read_shortcut(&self, path: &Path) -> SysResult<Vec<u8>>;
+    /// Only deletes it if it still has the expected content.
+    fn remove_shortcut(&self, path: &Path, expected: &[u8]) -> SysResult<()>;
+    /// If there is another one in its place, it is respected.
+    fn restore_shortcut(&self, path: &Path, bytes: &[u8]) -> SysResult<()>;
+}
+
+/// What Windows knows about the installed programs.
+pub trait Programs {
+    /// Replaces environment variables, such as `%windir%`.
+    fn expand(&self, text: &str) -> String;
+    fn shortcut_target(&self, shortcut: &Path) -> Option<PathBuf>;
+    /// Description and company declared by an executable.
+    fn version(&self, path: &Path) -> Option<(String, String)>;
+    /// Name in the user's language from a reference such as `@{package?ms-resource:…}`.
+    fn translate(&self, resource: &str) -> Option<String>;
+}
+
+/// The machine as seen by a user. It is created on the thread that uses it.
+pub struct System {
+    pub registry: Box<dyn Registry>,
+    pub services: Box<dyn Services>,
+    pub tasks: Box<dyn Tasks>,
+    pub files: Box<dyn Files>,
+    pub programs: Box<dyn Programs>,
+}
+
+/// Where the history is stored. Errors come already explained for the user.
+pub trait HistoryStore {
+    /// From newest to oldest.
+    fn read(&self) -> Result<Vec<Entry>, String>;
+    fn open(&self, operation: &str, id: &str) -> Result<Entry, String>;
+    /// Stores the entry with its backup. If it fails, nothing must be changed.
+    fn save(&self, entry: &Entry) -> Result<(), String>;
+    fn close(&self, operation: &str, id: &str, outcome: &Outcome) -> Result<(), String>;
+}
+
+pub enum Failure {
+    /// The administrator permission was not accepted.
+    Rejected,
+    Other(String),
+}
+
+/// Runs a command with administrator rights and waits for it to finish.
+pub trait Elevator {
+    fn ask(&self, arguments: &str) -> Result<(), Failure>;
+}
+
+/// Measures and deletes files and traces. There is no way back.
+pub trait Cleaner: Sync {
+    fn analyze(&self, zone: &'static Zone, cancelled: &dyn Fn() -> bool) -> Finding;
+    fn delete(&self, pieces: &[Piece]) -> Balance;
+}
+
+/// How the elevated process hands back the result of a cleanup.
+pub trait Mailbox {
+    fn leave(&self, operation: &str, balance: Balance) -> Result<(), String>;
+    fn collect_balance(&self, operation: &str) -> Result<Balance, String>;
+}
