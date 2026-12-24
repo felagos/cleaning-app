@@ -41,6 +41,6 @@ if (-not (Test-Runtime $runtime)) {
     Move-Item "$runtime.tmp" $runtime -Force
 }
 
-& $compiler /Qp "/DVersion=$version" "/DProgram=$program" "/DRuntime=$runtime" "$PSScriptRoot\setup.iss"
+& $compiler /Q "/DVersion=$version" "/DProgram=$program" "/DRuntime=$runtime" "$PSScriptRoot\setup.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "Installer: target/installer/windows-cleaner-$version-x64-setup.exe"

@@ -50,6 +50,13 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Source: "{#Program}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Runtime}"; DestName: "runtime.exe"; Flags: dontcopy nocompression
 
+[InstallDelete]
+; The name depends on the language: installing in another one must not leave two.
+Type: files; Name: "{autoprograms}\Windows Cleaner.lnk"
+Type: files; Name: "{autoprograms}\Limpiador de Windows.lnk"
+Type: files; Name: "{autodesktop}\Windows Cleaner.lnk"
+Type: files; Name: "{autodesktop}\Limpiador de Windows.lnk"
+
 [Icons]
 Name: "{autoprograms}\{cm:AppName}"; Filename: "{app}\limpiador-windows.exe"
 Name: "{autodesktop}\{cm:AppName}"; Filename: "{app}\limpiador-windows.exe"; Tasks: desktopicon
