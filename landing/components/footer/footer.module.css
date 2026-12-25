@@ -1,0 +1,5 @@
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; margin: clamp(3rem, 5vw, 4.5rem) var(--edge) 0; padding-bottom: 3rem; font-size: 1rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0.25rem 2rem; font-weight: 700; }
+.links a { display: inline-block; padding: 0.5rem 0; text-decoration: none; }
+.links a:hover { text-decoration: underline; }
+.footer p { flex-basis: 100%; color: var(--soft); }

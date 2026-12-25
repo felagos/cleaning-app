@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import styles from "./icon.module.css";
 
 /** Illustrations of the page: 100 x 100, geometric shapes and the inks of the application icon. */
 const icons = {
@@ -67,9 +67,9 @@ const icons = {
 
 export type IconName = keyof typeof icons;
 
-export function Icon({ name, ...props }: { name: IconName } & SVGProps<SVGSVGElement>) {
+export function Icon({ name }: { name: IconName }) {
   return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" {...props}>
+    <svg className={styles.icon} viewBox="0 0 100 100" aria-hidden="true">
       {icons[name]}
     </svg>
   );

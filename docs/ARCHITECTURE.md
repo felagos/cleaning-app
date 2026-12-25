@@ -12,7 +12,7 @@ app/                the application; `cargo` runs from here
   crates/core/      rules, engine and ports; it does not depend on Windows
 landing/            landing page: Next.js with Bun, rendered on the server
   app/              routes: / chooses the language, and /es and /en are the page
-  components/       pieces of the page; only those marked "use client" run in the browser
+  components/       a folder for each one, with its .tsx and its .module.css
   lib/              languages, links and texts
   locales/          texts of the page only
 docs/               documents
@@ -75,6 +75,8 @@ Only the small arrow next to “Cleanup” in the menu keeps its size. `ui::Layo
 It takes the names and explanations of the items from `app/crates/i18n/locales`, and the version from `app/Cargo.toml`. Both are read when it is built, so building it needs the whole repository.
 
 Each visit is rendered on the server, which looks at two headers: the language, only at `/`, and the browser, to offer copying the link on phones instead of downloading. It uses no cookies.
+
+Each component has its own CSS module. It may place the components it contains, but not change how they look. If a component must change with its place, it reads a custom property that its container sets, such as `--icon-size` or `--capture-radius`. `app/globals.css` only has the colors, sizes and basic tags that the whole page shares. Only the components marked `"use client"` run in the browser.
 
 `bun test` fails if a text is missing in one language or is no longer used.
 

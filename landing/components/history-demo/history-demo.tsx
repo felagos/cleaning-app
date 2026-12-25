@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, useRef, useState } from "react";
+import styles from "./history-demo.module.css";
 
 type Props = {
   title: string;
@@ -32,18 +33,18 @@ export function HistoryDemo({ title, items, words }: Props) {
   }
 
   return (
-    <div className="history">
+    <div className={styles.history}>
       <h3>{title}</h3>
       <ul>
         {items.map((item) => (
           <li
             key={item}
-            className={undone.has(item) ? "undone" : undefined}
+            className={undone.has(item) ? `${styles.row} ${styles.undone}` : styles.row}
             style={{ "--delay": `${undone.get(item) ?? 0}ms` } as CSSProperties}
           >
             <span>
               <strong>{item}</strong>
-              <span className="state">{undone.has(item) ? words.undone : words.disabled}</span>
+              <span className={styles.state}>{undone.has(item) ? words.undone : words.disabled}</span>
             </span>
             <button
               type="button"
@@ -60,8 +61,8 @@ export function HistoryDemo({ title, items, words }: Props) {
           </li>
         ))}
       </ul>
-      <div className="all">
-        <button type="button" className="undo-all" ref={all} onClick={done ? () => setUndone(new Map()) : undoAll}>
+      <div className={styles.all}>
+        <button type="button" className={styles.undoAll} ref={all} onClick={done ? () => setUndone(new Map()) : undoAll}>
           {done ? words.redo : words.undoAll}
         </button>
         <p role="status">{done ? words.allUndone : ""}</p>

@@ -1,0 +1,53 @@
+/* Only what the whole page shares. The styles of each component are next to it. */
+
+:root {
+  --ink: #1d2a44;
+  --soft: #475674;
+  --ground: #fbfcff;
+  --pale: #dcebff;
+  --line: #ccd9ee;
+  --action: #0b62d6;
+  --action-dark: #084ca8;
+  --amber: #ffd27a;
+  --edge: clamp(1rem, 5.5vw, 5rem);
+  --inside: clamp(1.5rem, 4.6vw, 4rem);
+  --gap: clamp(5rem, 9vw, 8.5rem);
+  --panel-radius: clamp(1.75rem, 3vw, 2.75rem);
+  --window-shadow: 0 1.6rem 4rem rgb(29 42 68 / 0.24);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* All the buttons answer to being pressed in the same way. */
+  --press: transform 0.16s ease-out;
+  --pressed: scale(0.98);
+  color-scheme: light;
+  accent-color: var(--action);
+  scrollbar-color: #8ea6cb var(--ground);
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 2rem; -webkit-text-size-adjust: 100%; }
+body {
+  max-width: 100rem;
+  margin: 0 auto;
+  background: var(--ground);
+  color: var(--ink);
+  font: 500 1.125rem/1.55 var(--font), sans-serif;
+  overflow-x: clip;
+}
+::selection { background: var(--amber); color: var(--ink); }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+ul, ol { list-style: none; padding: 0; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 0.09em; }
+:focus-visible { outline: 3px solid var(--focus, var(--ink)); outline-offset: 3px; border-radius: 6px; }
+h1, h2, h3 { font-weight: 800; text-wrap: balance; }
+h1 { font-size: clamp(2.75rem, 5.1vw, 5.25rem); line-height: 1.02; letter-spacing: -0.03em; }
+h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.1; letter-spacing: -0.025em; }
+h3 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.01em; }
+p { text-wrap: pretty; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* Nothing moves, but the fades and colors that confirm each action stay. Each component does its part. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  :root { --press: transform 0s; --pressed: none; }
+}

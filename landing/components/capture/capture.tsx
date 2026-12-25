@@ -1,4 +1,5 @@
 import type { Language } from "@/lib/languages";
+import styles from "./capture.module.css";
 
 /** Real captures of the application, with their size. Each one has a narrow version for phones. */
 const SIZES = {
@@ -19,6 +20,7 @@ export function Capture({ name, language, alt, first = false }: Props) {
     <picture>
       <source media="(max-width: 43.75em)" srcSet={`/img/${name}-${language}-n.webp`} width={644} height={930} />
       <img
+        className={styles.capture}
         src={`/img/${name}-${language}.webp`}
         width={width}
         height={height}

@@ -1,0 +1,10 @@
+.close { border-radius: var(--panel-radius); overflow: hidden; background: var(--pale); display: grid; grid-template-columns: 1fr minmax(0, 34rem) 1fr; align-items: center; gap: 1rem; padding: clamp(3.5rem, 6.5vw, 6rem) var(--inside); text-align: center; }
+.download { margin-top: 2rem; }
+.left, .right { display: flex; align-items: end; justify-content: center; gap: 0.75rem; --icon-size: 7.5rem; }
+.left svg:last-child, .right svg:last-child { --icon-size: 5.5rem; }
+
+@media (max-width: 68em) {
+  .close { grid-template-columns: minmax(0, 1fr); }
+  .left { order: 2; }
+  .right { display: none; }
+}

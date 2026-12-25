@@ -1,0 +1,23 @@
+.button {
+  display: inline-block;
+  border: 0;
+  border-radius: 12px;
+  padding: 1.05rem 1.9rem;
+  background: var(--action);
+  color: #fff;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s, var(--press);
+}
+.button:hover { background: var(--action-dark); }
+.button:active { transform: var(--pressed); }
+
+.small { background: var(--ink); font-size: 1rem; padding: 0.7rem 1.25rem; border-radius: 10px; }
+.small:hover { background: #32456c; }
+
+@media (max-width: 43.75em) {
+  .wide { width: 100%; }
+}

@@ -6,6 +6,10 @@ export function isLanguage(text: string): text is Language {
   return (LANGUAGES as readonly string[]).includes(text);
 }
 
+export function otherThan(language: Language): Language {
+  return language === "es" ? "en" : "es";
+}
+
 /** The one the browser prefers among those of the page. As in the application, English for the rest. */
 export function preferredLanguage(acceptLanguage: string | null): Language {
   const accepted = (acceptLanguage ?? "")

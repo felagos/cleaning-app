@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import { isLanguage } from "@/lib/languages";
 import { textsOf } from "@/lib/texts";
-import "../style.css";
+import "../globals.css";
 
 const figtree = localFont({ src: "../fonts/figtree-latin.woff2", weight: "300 900", variable: "--font" });
 

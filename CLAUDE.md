@@ -30,6 +30,7 @@ Do not run `make install`, `app/examples/admin_check` or the ignored tests in `a
 ## Rules
 
 - Code, comments, tests and commits in English. Visible text only in `app/crates/i18n/locales/{es,en}.json`; tests fail on missing or unused keys. That of the landing page, in `landing/locales/`.
+- Each component of `landing/` has its own folder, with its `.tsx` and its `.module.css`.
 - Dependencies of `landing/` have exact versions, without `^` or `~`.
 - New `.md` files go in `docs/`.
 - Commit locally; push only when asked.

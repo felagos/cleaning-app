@@ -1,0 +1,2 @@
+/* What surrounds it chooses the size. */
+.icon { width: var(--icon-size, 4rem); }

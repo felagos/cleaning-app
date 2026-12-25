@@ -1,0 +1,11 @@
+.undo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); align-items: center; }
+.demo { background: var(--amber); border-radius: var(--panel-radius); padding: clamp(1.25rem, 4vw, 3.5rem); }
+.note { margin-top: 1.25rem; font-size: 1rem; }
+.words p { margin-top: 1.25rem; max-width: 32em; font-size: 1.1875rem; }
+.words .warning { display: flex; align-items: center; gap: 1.1rem; font-size: 1.0625rem; margin-top: 1.75rem; }
+.warning svg { flex: none; }
+
+@media (max-width: 68em) {
+  .undo { grid-template-columns: minmax(0, 1fr); }
+  .words { order: -1; }
+}

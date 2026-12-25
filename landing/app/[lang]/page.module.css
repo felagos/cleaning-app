@@ -1,0 +1,2 @@
+/* The weight of a single tag, so that each section can change its margin. */
+:where(.page) > section { margin: var(--gap) var(--edge) 0; }

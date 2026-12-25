@@ -70,6 +70,8 @@ Figtree en todo, servida por la propia landing. 800 en títulos, 700 en botones 
 
 ## Layout
 
+Los colores, tamaños y curvas compartidos están en `landing/app/globals.css`; cada componente tiene su propio CSS al lado.
+
 Ancho máximo de 100rem. Los paneles de color se alternan con secciones sin fondo. Cambia a una columna en 68em, la tabla se apila en 56em y las capturas pasan a las estrechas en 43.75em. Los cortes van en `em` para que respondan al tamaño del texto.
 
 ## Elevation & Depth
@@ -85,7 +87,7 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 - **Botón principal:** azul con texto blanco. En el móvil copia el enlace en vez de descargar.
 - **Pasos:** tres botones numerados que cambian la captura. El activo es blanco.
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
-- **Ilustraciones:** `landing/components/icons.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
+- **Ilustraciones:** `landing/components/icon/icon.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
 
 ## Motion
 
