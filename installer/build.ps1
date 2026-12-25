@@ -1,6 +1,16 @@
-# Builds the installer from the executable. It needs Inno Setup 6 or 7. Use it with "make installer".
+# Builds the installer from the executable. It needs Inno Setup 6 or 7. Use it with "make installer", or with
+# "make install" to install the application too.
+
+param([switch]$Install)
 
 $ErrorActionPreference = 'Stop'
+
+# Its file cannot be replaced while it is in use. Copies opened from other folders do not matter.
+$installed = Join-Path $env:ProgramFiles 'WindowsCleaner\limpiador-windows.exe'
+if ($Install -and (Get-Process limpiador-windows -ErrorAction SilentlyContinue | Where-Object Path -eq $installed)) {
+    Write-Host 'The installed application is open. Close it and try again.'
+    exit 1
+}
 $ProgressPreference = 'SilentlyContinue'
 $root = Split-Path $PSScriptRoot
 $out = Join-Path $root 'target\installer'
@@ -44,3 +54,19 @@ if (-not (Test-Runtime $runtime)) {
 & $compiler /Q "/DVersion=$version" "/DProgram=$program" "/DRuntime=$runtime" "$PSScriptRoot\setup.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "Installer: target/installer/windows-cleaner-$version-x64-setup.exe"
+
+if ($Install) {
+    Write-Host 'Installing. Accept the administrator permission when Windows asks.'
+    try {
+        # No questions, but the progress is shown. Installing over a previous version updates it.
+        $setup = Start-Process "$out\windows-cleaner-$version-x64-setup.exe" '/SILENT /NORESTART' -PassThru -Wait
+    } catch {
+        Write-Host "Not installed: $($_.Exception.Message)"
+        exit 1
+    }
+    if ($setup.ExitCode -ne 0) {
+        Write-Host "Not installed. The installer ended with code $($setup.ExitCode)."
+        exit $setup.ExitCode
+    }
+    Write-Host "Installed: $installed"
+}
