@@ -1,0 +1,75 @@
+# Memoria de decisiones
+
+Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la borres: anota la nueva y marca la anterior como sustituida. El estado actual está en [CONTEXT.md](CONTEXT.md).
+
+## Producto
+
+| Fecha | Decisión | Motivo o alternativa descartada |
+|---|---|---|
+| 24/12/2026 | Solo se listan servicios propios de Windows | Los de otros programas los usa quien los instaló |
+| 24/12/2026 | Dos públicos: usuarios avanzados y personas sin conocimientos técnicos | De ahí los dos modos |
+| 24/12/2026 | Modo sencillo y modo avanzado. Cambian los elementos y el detalle | El sencillo solo muestra riesgo bajo |
+| 24/12/2026 | Seleccionar, revisar y aplicar todo con un solo permiso | Evita un aviso de Windows por cada cambio |
+| 24/12/2026 | Solo se muestra lo desactivable | Lo esencial de Windows no aparece, para no tentar |
+| 24/12/2026 | Compromisos: reversible, cada cambio explicado, sin red ni telemetría | Se ofreció adaptar las recomendaciones al equipo y no se eligió: no prometerlo |
+| 24/12/2026 | Gratis y de código abierto | |
+
+## Limpieza
+
+| Fecha | Decisión | Motivo o alternativa descartada |
+|---|---|---|
+| 24/12/2026 | Los archivos se borran directamente, con aviso claro | Guardar una copia no libera espacio. Sustituye a «todo es reversible»: ahora lo es lo que se cambia en Windows |
+| 24/12/2026 | Incluye Papelera, cachés de desarrollo, rastros de uso y programas de inicio. También archivos uno a uno | |
+| 24/12/2026 | Registro: solo entradas cuyo destino no existe, con copia para deshacer | Se pidió un limpiador completo. Se dejaron fuera controladores, firewall, COM, fuentes y otros: mucho riesgo y casi ningún beneficio |
+| 24/12/2026 | La app dice que limpiar el registro no acelera el equipo | Sinceridad sobre el efecto |
+| 24/12/2026 | Historial de Chrome, Edge, Brave y Firefox, por perfil | No se tocan contraseñas, cookies, sesiones ni favoritos |
+| 24/12/2026 | Firefox se edita por dentro con el SQLite de Windows | Guarda historial y marcadores en el mismo archivo. Así no se añade otra dependencia |
+| 24/12/2026 | Con el navegador abierto: cerrar y continuar, omitir o cancelar | Su cierre es normal; forzarlo exige marcar una casilla |
+| 24/12/2026 | Los navegadores se quedan cerrados al terminar | Se descartó reabrirlos |
+| 25/12/2026 | La misma pregunta para Discord y VS Code | Antes solo decía «Ciérralas antes» |
+
+## Interfaz
+
+| Fecha | Decisión | Motivo o alternativa descartada |
+|---|---|---|
+| 24/12/2026 | Aspecto de la Configuración de Windows 11, con controles estándar | Convención de la categoría, elegida a propósito |
+| 24/12/2026 | Español e inglés. Al abrirse usa el idioma de Windows, no el de la región | |
+| 24/12/2026 | Texto de 100 a 200 %, con los iconos incluidos; tema, y detalles siempre abiertos | |
+| 24/12/2026 | El botón del menú lo abre fijo junto a la página, no flotando | En ventanas estrechas sí flota: no cabe |
+| 25/12/2026 | Página «Resumen» al abrir | Se descartó destacar lo recomendable dentro de Servicios |
+| 25/12/2026 | El menú arranca abierto siempre que quepa | |
+| 25/12/2026 | La página de deshacer se sigue llamando «Historial» | Se propusieron «Cambios» y «Deshacer», porque coincide con el historial del navegador |
+| 25/12/2026 | La acción principal destaca si hay vuelta atrás; al borrar destaca «Cancelar» | |
+| 25/12/2026 | Se puede volver a activar cualquier programa de inicio, y lo demás solo si lo desactivó la app | En lo ajeno no se sabe cómo estaba antes |
+| 25/12/2026 | Registro solo aparece en el modo avanzado, y la app recuerda el modo | |
+
+## Icono
+
+| Fecha | Decisión | Motivo o alternativa descartada |
+|---|---|---|
+| 24/12/2026 | Dos interruptores, en azul de Windows | Sustituida |
+| 24/12/2026 | Limpiacristales en diagonal (opción D) | Sustituida: a 32 píxeles parecía una letra |
+| 25/12/2026 | **Ventana con la persiana a medio bajar (opción L)** | Quien está dentro decide qué entra. La escoba ya la usan CCleaner y BleachBit. Tiene dibujos propios para tamaños pequeños |
+
+## Técnica
+
+| Fecha | Decisión | Motivo o alternativa descartada |
+|---|---|---|
+| 24/12/2026 | Rust nativo con WinUI 3 | Una web no puede cambiar servicios de Windows |
+| 24/12/2026 | Arquitectura hexagonal en varios crates | Que se puedan añadir funciones sin tocar las existentes |
+| 24/12/2026 | Código fuente en inglés | |
+| 24/12/2026 | Se mantienen en español la ruta y los campos del historial, y los identificadores guardados | Traducirlos impediría deshacer cambios ya hechos |
+| 24/12/2026 | Traducciones con el formato de archivos de i18next | La biblioteca es de JavaScript y no sirve en Rust |
+| 24/12/2026 | Los elementos están en el código, no en un CSV | El CSV del análisis inicial se eliminó |
+| 24/12/2026 | El permiso se pide al aplicar, con un proceso aparte | La ventana nunca se ejecuta como administrador |
+
+## Distribución
+
+| Fecha | Decisión | Motivo o alternativa descartada |
+|---|---|---|
+| 24/12/2026 | Instalador con Inno Setup, que incluye Windows App Runtime | Un equipo sin él no podría abrir la app |
+| 24/12/2026 | Al desinstalar se conserva el historial | Los cambios siguen en Windows y se podrían deshacer al reinstalar |
+| 25/12/2026 | `make install` instala sin preguntas | |
+| 25/12/2026 | Versión 0.2.0 | Hay funciones nuevas y sigue siendo compatible. Para la 1.0 faltan decisiones |
+| 25/12/2026 | GPL-3.0, solo esa versión, a nombre de Felipe Lagos | Con MIT se podría distribuir una copia cerrada sin enseñar los cambios |
+| 25/12/2026 | «Acerca de» no enlaza al código | El repositorio es privado y el enlace no funcionaría |
