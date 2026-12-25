@@ -25,6 +25,7 @@ ArchitecturesInstallIn64BitMode=x64os
 OutputDir=..\target\installer
 OutputBaseFilename=windows-cleaner-{#Version}-x64-setup
 SetupIconFile=..\assets\icon.ico
+WizardSmallImageFile=..\assets\installer-58.png,..\assets\installer-87.png,..\assets\installer-116.png,..\assets\installer-145.png
 WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes

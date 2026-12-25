@@ -1,4 +1,4 @@
-"""Generates icon.svg and icon.ico. Only needs to run when the drawing changes.
+"""Generates icon.svg, icon.ico and the images of the installer. Only needs to run when the drawing changes.
 
 Requires Pillow: python assets/generate_icon.py
 Small sizes have fewer and thicker slats, and no cord, so that they can be recognized.
@@ -37,6 +37,8 @@ SMALL = {
     "circles": [((24, 42, 10), SUN)],
 }
 SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+# Top corner of the installer, with the screen at 100, 150, 200 and 250 %.
+INSTALLER_SIZES = [58, 87, 116, 145]
 OVERSAMPLING = 8
 
 
@@ -130,4 +132,6 @@ if __name__ == "__main__":
     folder = Path(__file__).parent
     (folder / "icon.svg").write_text(svg(), encoding="utf-8", newline="\n")
     (folder / "icon.ico").write_bytes(ico([draw(t) for t in SIZES]))
+    for size in INSTALLER_SIZES:
+        draw(size).save(folder / f"installer-{size}.png", optimize=True)
     print("icon.svg and icon.ico generated:", ", ".join(map(str, SIZES)))
