@@ -107,6 +107,7 @@ fn ask(parameters: &str) -> Result<(), Failure> {
             code::DONE => Ok(()),
             code::NOT_ELEVATED => Err(Failure::Rejected),
             code::NO_HISTORY => Err(Failure::Other(Message::new("errors.elevatedHistory"))),
+            code::UNPROTECTED => Err(Failure::Other(Message::new("errors.elevatedUnprotected"))),
             c => Err(Failure::Other(Message::new("errors.elevatedCode").with("code", c))),
         }
     }

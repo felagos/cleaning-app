@@ -17,6 +17,7 @@ pub mod code {
     pub const INVALID_COMMAND: i32 = 2;
     pub const NOT_ELEVATED: i32 = 3;
     pub const NO_HISTORY: i32 = 4;
+    pub const UNPROTECTED: i32 = 5;
 }
 
 /// All the areas of the application.

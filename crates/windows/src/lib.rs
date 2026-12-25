@@ -13,6 +13,7 @@ mod history;
 mod preferences;
 mod programs;
 mod registry;
+mod removal;
 mod services;
 mod sqlite;
 mod tasks;
@@ -23,6 +24,7 @@ pub use clock::{LocalTime, local_time};
 pub use elevation::{Runas, current_sid, is_admin};
 pub use history::{History, RegistryMailbox};
 pub use preferences::{UserPreferences, windows_language};
+pub use removal::refuse_untrusted_links;
 
 use cleaner_core::ports::System;
 use std::rc::Rc;

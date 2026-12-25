@@ -356,6 +356,7 @@
     "copyNotSaved": "No se pudo guardar la copia.",
     "resultUnreadable": "No se pudo leer el resultado.",
     "elevatedHistory": "No se pudo guardar o leer la copia del historial. El proceso se detuvo ahí.",
+    "elevatedUnprotected": "No se borró nada: esta versión de Windows no ofrece la protección contra carpetas desviadas que necesita la limpieza con permisos de administrador. Actualiza Windows e inténtalo de nuevo.",
     "elevatedCode": "El proceso con permisos terminó con el código {{code}}."
   },
   "catalog": {

@@ -356,6 +356,7 @@
     "copyNotSaved": "The copy could not be saved.",
     "resultUnreadable": "The result could not be read.",
     "elevatedHistory": "The copy in the history could not be saved or read. The process stopped there.",
+    "elevatedUnprotected": "Nothing was deleted: this version of Windows does not offer the protection against redirected folders that cleaning as administrator needs. Update Windows and try again.",
     "elevatedCode": "The elevated process ended with code {{code}}."
   },
   "catalog": {

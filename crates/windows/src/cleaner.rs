@@ -1,6 +1,7 @@
 //! Measures and deletes. What is deleted here cannot be recovered.
 
 use crate::browser_history;
+use crate::removal::{delete_path, without_links};
 use cleaner_core::cleanup::Base::{Local, LocalLow, Profile, ProgramData, Roaming, Windows};
 use cleaner_core::cleanup::Filter::{Everything, Named};
 use cleaner_core::cleanup::{App, Balance, Base, Filter, Finding, Origin, Piece, Target, Zone};
@@ -11,7 +12,6 @@ use std::io;
 use std::os::windows::ffi::OsStringExt;
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, SystemTime};
 use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
 use windows::Win32::System::Com::CoTaskMemFree;
@@ -41,7 +41,7 @@ impl Cleaner for WindowsCleaner {
     }
 }
 
-/// Base folders. In tests they all point to a folder of their own.
+/// Base folders, without links in their path. In tests they all point to a folder of their own.
 #[derive(Clone, Debug)]
 pub struct Bases(Vec<(Base, PathBuf)>);
 
@@ -55,7 +55,7 @@ impl Bases {
             (ProgramData, &FOLDERID_ProgramData),
             (Windows, &FOLDERID_Windows),
         ];
-        Self(all.into_iter().filter_map(|(b, id)| Some((b, known_folder(id)?))).collect())
+        Self(all.into_iter().filter_map(|(b, id)| Some((b, without_links(known_folder(id)?)))).collect())
     }
 
     fn path(&self, base: Base) -> Option<&Path> {
@@ -308,43 +308,12 @@ fn analyze_zone(zone: &'static Zone, bases: &Bases, cancelled: &dyn Fn() -> bool
     Finding { zone, pieces }
 }
 
-/// Deletes a path. Folders are renamed first: Windows prevents it if anything inside is open, so a
-/// folder in use is left whole instead of halfway.
-fn delete_path(path: &Path) -> io::Result<()> {
-    static COUNTER: AtomicU32 = AtomicU32::new(0);
-    let m = fs::symlink_metadata(path)?;
-    if is_link(&m) {
-        // Removes the link, never what is on the other side.
-        return fs::remove_dir(path).or_else(|_| fs::remove_file(path));
-    }
-    if !m.is_dir() {
-        return fs::remove_file(path).or_else(|e| {
-            // A read-only file cannot be deleted until that mark is removed.
-            let mut permissions = m.permissions();
-            if !permissions.readonly() {
-                return Err(e);
-            }
-            #[expect(clippy::permissions_set_readonly_false, reason = "on Windows it only clears the attribute")]
-            permissions.set_readonly(false);
-            fs::set_permissions(path, permissions)?;
-            fs::remove_file(path)
-        });
-    }
-    let set_aside =
-        path.with_file_name(format!("~limpiador-{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed)));
-    fs::rename(path, &set_aside)?;
-    // The standard library does not follow links when deleting a tree.
-    fs::remove_dir_all(&set_aside).inspect_err(|_| {
-        let _ = fs::rename(&set_aside, path);
-    })
-}
-
 fn delete_piece(piece: &Piece) -> Balance {
     let done = match &piece.target {
         Target::FilePath(r) => delete_path(r),
         // Without its info file it would vanish from the Recycle Bin: that goes after the data.
         Target::RecycleBin { data_file, info_file } => delete_path(data_file).map(|()| {
-            let _ = fs::remove_file(info_file);
+            let _ = delete_path(info_file);
         }),
         Target::RegKey(key) => CURRENT_USER.remove_tree(key).map_err(io::Error::from),
         Target::BrowserHistory { browser, profile } => return browser_history::delete(*browser, profile),
@@ -470,6 +439,37 @@ mod tests {
         c.link("D3DSCache", &c.0.join("Outside"));
         assert!(analyze_in("shaders", &c).pieces.is_empty());
         assert!(treasure.exists());
+    }
+
+    /// Another program swaps the zone for a link once it has been analyzed.
+    #[test]
+    fn a_folder_swapped_for_a_link_after_the_analysis_does_not_lead_outside() {
+        let c = Sandbox::new("swapped");
+        c.file(r"Minidump\file.dmp", 10);
+        c.file(r"Minidump\folder\a.dmp", 10);
+        let file = c.file(r"Outside\file.dmp", 10);
+        let inside = c.file(r"Outside\folder\a.dmp", 10);
+        let h = analyze_in("windows-errors", &c);
+        assert_eq!(h.pieces.len(), 2);
+        fs::remove_dir_all(c.0.join("Minidump")).unwrap();
+        c.link("Minidump", &c.0.join("Outside"));
+        let b = delete(&h.pieces);
+        assert!(file.exists() && inside.exists(), "nothing outside the zone is touched");
+        assert_eq!((b.bytes, b.deleted), (0, 0));
+        assert_eq!(fs::read_dir(c.0.join("Outside")).unwrap().count(), 2, "nothing is renamed either");
+    }
+
+    #[test]
+    fn a_link_higher_up_does_not_lead_outside_either() {
+        let c = Sandbox::new("swapped-parent");
+        c.file(r"Microsoft\Windows\WER\ReportQueue\report\a.wer", 10);
+        let outside = c.file(r"Outside\ReportQueue\report\a.wer", 10);
+        let h = analyze_in("windows-errors", &c);
+        assert_eq!(h.pieces.len(), 1);
+        fs::remove_dir_all(c.0.join(r"Microsoft\Windows\WER")).unwrap();
+        c.link(r"Microsoft\Windows\WER", &c.0.join("Outside"));
+        assert_eq!(delete(&h.pieces).deleted, 0);
+        assert!(outside.exists());
     }
 
     #[test]

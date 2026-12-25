@@ -3,13 +3,13 @@
 use cleaner_core::area::{Mode, ReversibleArea};
 use cleaner_core::catalog::Catalog;
 use cleaner_core::cleanup::{Balance, CleanupRequest};
-use cleaner_core::commands::{self, Areas, code};
+use cleaner_core::commands::{self, Areas, Command, code};
 use cleaner_core::engine::Entry;
 use cleaner_core::message::Message;
 use cleaner_core::ports::{Failure, HistoryStore as _, System};
 use cleaner_core::registry::Registry;
 use cleaner_core::startup::Startup;
-use cleaner_windows::{History, RegistryMailbox, Runas, current_sid, is_admin, system};
+use cleaner_windows::{History, RegistryMailbox, Runas, current_sid, is_admin, refuse_untrusted_links, system};
 
 pub use cleaner_windows::{UserPreferences, WindowsApps, WindowsCleaner, windows_language};
 
@@ -62,6 +62,10 @@ pub fn serve() -> Option<i32> {
     let Some(command) = commands::parse_command(&args, AREAS) else { return Some(code::INVALID_COMMAND) };
     if !is_admin() {
         return Some(code::NOT_ELEVATED);
+    }
+    // Regular users can write to some of these folders and could lead the deletion somewhere else.
+    if matches!(command, Command::Clean { .. }) && !refuse_untrusted_links() {
+        return Some(code::UNPROTECTED);
     }
     let cleaner = WindowsCleaner::for_this_machine();
     let done = commands::serve(command, &|sid| system(sid), &History::of_this_machine(), &cleaner, &RegistryMailbox);

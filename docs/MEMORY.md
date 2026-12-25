@@ -62,6 +62,8 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 24/12/2026 | Traducciones con el formato de archivos de i18next | La biblioteca es de JavaScript y no sirve en Rust |
 | 24/12/2026 | Los elementos están en el código, no en un CSV | El CSV del análisis inicial se eliminó |
 | 24/12/2026 | El permiso se pide al aplicar, con un proceso aparte | La ventana nunca se ejecuta como administrador |
+| 25/12/2026 | Al borrar, cada elemento se abre, se comprueba dónde está de verdad y se borra lo que se abrió (`removal.rs`) | Cualquier usuario puede escribir en las carpetas de informes de errores y cambiarlas por un enlace a mitad de la limpieza. Bloquear solo la carpeta no lo impide |
+| 25/12/2026 | La limpieza como administrador activa RedirectionGuard y, si Windows no lo ofrece, no borra nada | Es la protección que recomienda Microsoft. No se activa en los demás cambios: algunos programas se instalan con enlaces legítimos y parecería que faltan |
 
 ## Distribución
 
