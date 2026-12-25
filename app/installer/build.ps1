@@ -53,7 +53,7 @@ if (-not (Test-Runtime $runtime)) {
 
 & $compiler /Q "/DVersion=$version" "/DProgram=$program" "/DRuntime=$runtime" "$PSScriptRoot\setup.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Write-Host "Installer: target/installer/windows-cleaner-$version-x64-setup.exe"
+Write-Host "Installer: app/target/installer/windows-cleaner-$version-x64-setup.exe"
 
 if ($Install) {
     Write-Host 'Installing. Accept the administrator permission when Windows asks.'

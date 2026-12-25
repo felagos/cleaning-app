@@ -66,6 +66,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | La limpieza como administrador activa RedirectionGuard y, si Windows no lo ofrece, no borra nada | Es la protección que recomienda Microsoft. También se activa al borrar si alguien abre la ventana como administrador. No se activa en los demás cambios: la app no podría comprobar los programas instalados con enlaces legítimos |
 | 25/12/2026 | Una copia con un carácter nulo se rechaza y no se cambia nada | Windows separa con ellos las copias guardadas, y una se partiría en dos |
 | 25/12/2026 | Si una clave del registro se borra solo en parte, se añade lo que falta sin sobrescribir nada. Si no se puede, el cambio queda pendiente | Antes se daba por completa porque existía, y lo borrado se perdía. Al deshacer un cambio terminado se sigue respetando la clave que otro programa haya creado de nuevo |
+| 25/12/2026 | La aplicación va en `app/` y la landing en `site/`; en la raíz, solo lo común | Antes la app ocupaba la raíz y se mezclaba con la landing. `LICENSE` sigue en la raíz porque cubre todo y GitHub la busca ahí |
 
 ## Distribución
 

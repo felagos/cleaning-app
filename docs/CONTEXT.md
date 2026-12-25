@@ -8,25 +8,29 @@ Punto de partida para quien retome el proyecto, sea una persona o un asistente. 
 
 ## Dónde está cada cosa
 
+La aplicación está en `app/` y su landing, en `site/`. En la raíz queda lo común: `docs/`, `Makefile` y `LICENSE`.
+
 | Documento | Contenido |
 |---|---|
 | [PRODUCT.md](PRODUCT.md) | Usuarios, alcance, compromisos y principios |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Estructura del código, cómo añadir funciones y qué no se puede cambiar |
 | [MEMORY.md](MEMORY.md) | Decisiones tomadas, motivos y alternativas descartadas |
 | [DESIGN.md](DESIGN.md) | Sistema visual de la landing, no de la aplicación |
-| [LICENSE](../LICENSE), [THIRD-PARTY.txt](../THIRD-PARTY.txt) | Licencia y avisos de las bibliotecas |
+| [LICENSE](../LICENSE), [THIRD-PARTY.txt](../app/THIRD-PARTY.txt) | Licencia y avisos de las bibliotecas |
 
 ## Comandos
 
+`make` se ejecuta desde la raíz, y `cargo`, desde `app/`.
+
 | Comando | Resultado |
 |---|---|
-| `make` o `make exe` | `target/release/limpiador-windows.exe` |
-| `make installer` | Instalador en `target/installer/`. Necesita Inno Setup |
+| `make` o `make exe` | `app/target/release/limpiador-windows.exe` |
+| `make installer` | Instalador en `app/target/installer/`. Necesita Inno Setup |
 | `make install` | Crea el instalador e instala la aplicación. Pide permiso de administrador |
 | `make site` | Landing en español e inglés, en `target/site/index.html`. Necesita Python 3.11 |
 | `cargo test --workspace` | Pruebas. No necesitan permisos ni tocan nada ajeno |
-| `python assets/generate_icon.py` | Icono e imágenes del instalador, si cambia el dibujo. Necesita Pillow |
-| `python installer/third_party.py` | `THIRD-PARTY.txt`, si cambian las dependencias |
+| `python app/assets/generate_icon.py` | Icono e imágenes del instalador, si cambia el dibujo. Necesita Pillow |
+| `python app/installer/third_party.py` | `app/THIRD-PARTY.txt`, si cambian las dependencias |
 
 Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras está abierto.
 
@@ -34,11 +38,11 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 
 - Código, comentarios, pruebas y mensajes de commit, en inglés. `PRODUCT.md`, este archivo y `MEMORY.md`, en español.
 - Los documentos `.md` van en `docs/`. Solo `CLAUDE.md` queda en la raíz, donde Claude Code lo busca.
-- Ningún texto visible va escrito en el código: va en `crates/i18n/locales/es.json` y `en.json`. Los de la landing, en `site/locales/`; `make site` falla si falta o sobra alguno.
+- Ningún texto visible va escrito en el código: va en `app/crates/i18n/locales/es.json` y `en.json`. Los de la landing, en `site/locales/`; `make site` falla si falta o sobra alguno.
 - Commits en local. Se sube a GitHub solo cuando se pide.
 - Las pruebas usan datos propios. No se cierran las aplicaciones reales del usuario, no se borra su historial ni se deshacen los cambios que aplicó.
 - Lo que pide permiso de administrador o cambia el sistema se consulta antes.
-- La versión se cambia en los cuatro `Cargo.toml`. El `.exe`, el instalador y «Acerca de» la toman de ahí.
+- La versión se cambia en los cuatro `Cargo.toml` de `app/`. El `.exe`, el instalador y «Acerca de» la toman de ahí, y también la landing.
 
 ## Trampas conocidas
 

@@ -1,29 +1,33 @@
 # Architecture
 
 ```
-installer/        Inno Setup script; `make installer` builds it and `make install` also installs it
-                  third_party.py writes THIRD-PARTY.txt: run it when the dependencies change
-src/              the window and the only wiring point (machine.rs)
-  pages/          one page per file
-crates/windows/   adapters: they fulfil the ports with the Windows APIs
-crates/i18n/      the words of the window, in Spanish and English
-crates/core/      rules, engine and ports; it does not depend on Windows
+app/                the application; `cargo` runs from here
+  installer/        Inno Setup script; `make installer` builds it and `make install` also installs it
+                    third_party.py writes THIRD-PARTY.txt: run it when the dependencies change
+  assets/           icon and images of the installer
+  src/              the window and the only wiring point (machine.rs)
+    pages/          one page per file
+  crates/windows/   adapters: they fulfil the ports with the Windows APIs
+  crates/i18n/      the words of the window, in Spanish and English
+  crates/core/      rules, engine and ports; it does not depend on Windows
+site/               landing page; it takes texts and the version from app/
+docs/               documents
 ```
 
 Dependencies always point towards `core`. Since that crate has no dependencies, the compiler rejects any call to Windows from inside it.
 
 ## Adding a feature
 
-1. **Core:** a folder in `crates/core/src/` with a type that implements `ReversibleArea`: which identifiers are its own and which steps it proposes. The engine takes care of backing up, restoring and the history.
-2. **Wiring:** a line in `AREAS`, in `src/machine.rs`.
-3. **Page:** a file in `src/pages/` that implements `Page` and a line in `all_pages()`. The menu is built from there.
-4. **Only if it uses a new part of Windows:** a port in `ports.rs` and its adapter in `crates/windows/`.
+1. **Core:** a folder in `app/crates/core/src/` with a type that implements `ReversibleArea`: which identifiers are its own and which steps it proposes. The engine takes care of backing up, restoring and the history.
+2. **Wiring:** a line in `AREAS`, in `app/src/machine.rs`.
+3. **Page:** a file in `app/src/pages/` that implements `Page` and a line in `all_pages()`. The menu is built from there.
+4. **Only if it uses a new part of Windows:** a port in `ports.rs` and its adapter in `app/crates/windows/`.
 
 Whatever deletes with no way back is not a reversible area: it goes through `cleanup`.
 
 ## What pages share
 
-Pages do not know each other. Each one publishes what it reads in `Overview` (`src/request.rs`): the summary page draws it, and the others use it to offer enabling again what this application disabled.
+Pages do not know each other. Each one publishes what it reads in `Overview` (`app/src/request.rs`): the summary page draws it, and the others use it to offer enabling again what this application disabled.
 
 ## Open applications
 
@@ -34,7 +38,7 @@ A cleanup zone with an `app` (a browser, Discord or Visual Studio Code) cannot b
 
 ## Language
 
-Code, comments and tests are in English. Nothing the user reads is written in the code: it goes in `crates/i18n/locales/es.json` and `en.json`, in the i18next file format (nested keys, `{{data}}`, and `_one`/`_other` chosen by `count`). They are embedded in the executable.
+Code, comments and tests are in English. Nothing the user reads is written in the code: it goes in `app/crates/i18n/locales/es.json` and `en.json`, in the i18next file format (nested keys, `{{data}}`, and `_one`/`_other` chosen by `count`). They are embedded in the executable.
 
 - The window uses `tr!("section.key")` or `tr!("section.key", count = n)`.
 - The core does not choose words. It returns a `Message`: a key with its data, or a text already final, such as an error written by Windows. That is also what the history stores.
@@ -49,8 +53,8 @@ Some words in Spanish are stored on users' machines: the text of `Backup`, the h
 
 Everything grows together, icons included. Each piece does it in the way WinUI allows:
 
-- The text of the pages is created in `src/ui.rs`, which applies the size each user chose.
-- The controls and the icons of the menu take their size from resources that `src/text_size.rs` changes.
+- The text of the pages is created in `app/src/ui.rs`, which applies the size each user chose.
+- The controls and the icons of the menu take their size from resources that `app/src/text_size.rs` changes.
 - Cards and switches have boxes and arrows of a fixed size, so `ui::enlarged` creates them at normal size and enlarges them whole. The text of a control inside must be a `TextBlock` from `ui`.
 - Notices, the title of a dialog, the arrow of a list and the button that opens the menu cannot grow, so the application draws its own.
 
@@ -60,8 +64,8 @@ Only the small arrow next to “Cleanup” in the menu keeps its size. `ui::Layo
 
 - The stored text above, and the format of `Message::to_text`. It is needed to undo past changes. There are tests that pin it down.
 - The elevated process only accepts identifiers recognized by an area, and it looks the items up again on its own.
-- The elevated process never deletes files by path with `std::fs`. Cleanup goes through `crates/windows/src/removal.rs`, and startup shortcuts through `files.rs`, which checks what it opened in the same way: a regular user may swap a folder for a link after it was checked.
+- The elevated process never deletes files by path with `std::fs`. Cleanup goes through `app/crates/windows/src/removal.rs`, and startup shortcuts through `files.rs`, which checks what it opened in the same way: a regular user may swap a folder for a link after it was checked.
 
 ## Tests
 
-`cargo test --workspace` needs no elevation and only touches keys, tasks and folders of its own. `cargo run --example admin_check` checks real services and needs an administrator console. The tests that close applications are ignored by default and use a fake one: see `crates/windows/tests/apps.rs`.
+From `app/`, `cargo test --workspace` needs no elevation and only touches keys, tasks and folders of its own. `cargo run --example admin_check` checks real services and needs an administrator console. The tests that close applications are ignored by default and use a fake one: see `app/crates/windows/tests/apps.rs`.

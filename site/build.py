@@ -15,6 +15,7 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
+APP = ROOT / "app"
 OUT = ROOT / "target" / "site"
 
 REPOSITORY = "https://github.com/felagos/cleaning-app"
@@ -41,7 +42,7 @@ def render(template, language, version):
     other = next(l for l in PAGES if l != language)
     base = "../" * page.count("/")
     texts = read_texts(SITE / "locales" / f"{language}.json")
-    app = read_texts(ROOT / "crates" / "i18n" / "locales" / f"{language}.json")
+    app = read_texts(APP / "crates" / "i18n" / "locales" / f"{language}.json")
     values = {
         "lang": language,
         "otherLang": other,
@@ -72,7 +73,7 @@ def render(template, language, version):
 
 
 def main():
-    version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
+    version = tomllib.loads((APP / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
     template = (SITE / "template.html").read_text(encoding="utf-8")
     pages = {page: render(template, language, version) for language, page in PAGES.items()}
     shutil.copytree(SITE / "assets", OUT / "assets", ignore=shutil.ignore_patterns("icons"), dirs_exist_ok=True)

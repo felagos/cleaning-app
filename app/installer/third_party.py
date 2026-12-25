@@ -1,6 +1,6 @@
 """Writes THIRD-PARTY.txt: the notices of the libraries inside the executable.
 
-Run it when the dependencies change: python installer/third_party.py
+Run it when the dependencies change: python app/installer/third_party.py
 """
 
 import json

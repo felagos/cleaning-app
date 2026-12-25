@@ -1,6 +1,6 @@
 """Generates icon.svg, icon.ico and the images of the installer. Only needs to run when the drawing changes.
 
-Requires Pillow: python assets/generate_icon.py
+Requires Pillow: python app/assets/generate_icon.py
 Small sizes have fewer and thicker slats, and no cord, so that they can be recognized.
 """
 
