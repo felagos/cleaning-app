@@ -9,6 +9,8 @@
 AppId={{6E0C3C0B-6A0C-4B53-9C1E-5B0C1B7A9D42}
 AppName={cm:AppName}
 AppVersion={#Version}
+AppPublisher=Felipe Lagos
+AppCopyright=Copyright (C) 2026 Felipe Lagos
 AppVerName={cm:AppName} {#Version}
 UninstallDisplayName={cm:AppName}
 UninstallDisplayIcon={app}\limpiador-windows.exe
@@ -49,6 +51,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
 Source: "{#Program}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\THIRD-PARTY.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Runtime}"; DestName: "runtime.exe"; Flags: dontcopy nocompression
 
 [InstallDelete]

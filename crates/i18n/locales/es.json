@@ -325,7 +325,9 @@
     "privacy": "Privacidad",
     "privacyDetail": "Funciona en este equipo, sin conexión. No recopila ni envía ningún dato.",
     "shortcuts": "Atajos de teclado",
-    "shortcutsDetail": "Ctrl+F: buscar en la lista. F5: actualizar la página."
+    "shortcutsDetail": "Ctrl+F: buscar en la lista. F5: actualizar la página.",
+    "license": "Licencia",
+    "licenseDetail": "Copyright © 2026 Felipe Lagos. Software libre con licencia GPL-3.0: puedes usarlo, modificarlo y compartirlo con la misma licencia. Se ofrece sin ninguna garantía."
   },
   "notes": {
     "stopsOnRestart": "Se detendrá al reiniciar el equipo.",

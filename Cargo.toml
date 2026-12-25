@@ -5,6 +5,7 @@ default-members = [".", "crates/core", "crates/i18n", "crates/windows"]
 [package]
 name = "limpiador-windows"
 version = "0.2.0"
+license = "GPL-3.0-only"
 edition = "2024"
 description = "Disables Windows services, telemetry and AI features, and cleans up files"
 

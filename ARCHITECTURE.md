@@ -2,6 +2,7 @@
 
 ```
 installer/        Inno Setup script; `make installer` builds it and `make install` also installs it
+                  third_party.py writes THIRD-PARTY.txt: run it when the dependencies change
 src/              the window and the only wiring point (machine.rs)
   pages/          one page per file
 crates/windows/   adapters: they fulfil the ports with the Windows APIs

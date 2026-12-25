@@ -1,5 +1,7 @@
 //! Embeds the icon and the program details in the executable.
 
+const COPYRIGHT: &str = "Copyright (C) 2026 Felipe Lagos. GPL-3.0";
+
 fn main() {
     println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-changed=assets/icon.ico");
@@ -22,6 +24,7 @@ FILETYPE 1
         {{
             VALUE "FileDescription", "Windows Cleaner"
             VALUE "ProductName", "Windows Cleaner"
+            VALUE "LegalCopyright", "{COPYRIGHT}"
             VALUE "FileVersion", "{version}"
             VALUE "ProductVersion", "{version}"
         }}
@@ -34,6 +37,7 @@ FILETYPE 1
     resources
         .set_icon_with_id("assets/icon.ico", "1")
         .set("FileDescription", "Limpiador de Windows")
-        .set("ProductName", "Limpiador de Windows");
+        .set("ProductName", "Limpiador de Windows")
+        .set("LegalCopyright", COPYRIGHT);
     resources.compile().expect("could not embed the icon");
 }

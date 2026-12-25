@@ -157,6 +157,7 @@ impl Page for SettingsPage {
         let version = tr!("settings.version", version = env!("CARGO_PKG_VERSION"));
         let about = [
             (tr!("app.name"), version.as_str()),
+            (tr!("settings.license"), tr!("settings.licenseDetail")),
             (tr!("settings.privacy"), tr!("settings.privacyDetail")),
             (tr!("settings.shortcuts"), tr!("settings.shortcutsDetail")),
         ];

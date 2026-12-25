@@ -67,13 +67,13 @@ Accesibilidad confirmada, en la página Configuración: tamaño del texto de 100
 
 Aplicación de cambios: el usuario selecciona, revisa el conjunto y lo aplica con un solo permiso de administrador. Los elementos esenciales de Windows no se muestran.
 
-Distribución: gratis y de código abierto.
+Distribución: gratis y de código abierto, con licencia GPL-3.0 (solo esa versión). Autoría: Felipe Lagos.
 
 Decisiones abiertas:
 
 - Nombre del producto. Provisionales: «Limpiador de Windows» y «Windows Cleaner».
 - Cómo se publican las actualizaciones de la app, dado el compromiso de no usar la red.
-- Licencia y versiones de Windows compatibles.
+- Versiones de Windows compatibles.
 - Detección de hardware y programas instalados para adaptar las recomendaciones: se ofreció como compromiso distintivo y no se eligió. No prometerla.
 
 ## Brand Commitments

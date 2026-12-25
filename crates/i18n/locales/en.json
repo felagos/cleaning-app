@@ -325,7 +325,9 @@
     "privacy": "Privacy",
     "privacyDetail": "It works on this PC, offline. It does not collect or send any data.",
     "shortcuts": "Keyboard shortcuts",
-    "shortcutsDetail": "Ctrl+F: search the list. F5: refresh the page."
+    "shortcutsDetail": "Ctrl+F: search the list. F5: refresh the page.",
+    "license": "License",
+    "licenseDetail": "Copyright © 2026 Felipe Lagos. Free software under the GPL-3.0 license: you can use it, change it and share it under the same license. It comes with no warranty."
   },
   "notes": {
     "stopsOnRestart": "It will stop when you restart the PC.",
