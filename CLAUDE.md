@@ -2,19 +2,20 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Native Windows 11 app (Rust, WinUI 3 through `windows-reactor`) that disables services, telemetry and AI features and cleans up files. It lives in `app/`; `site/` is its landing page, a static site built with Python.
+Native Windows 11 app (Rust, WinUI 3 through `windows-reactor`) that disables services, telemetry and AI features and cleans up files. It lives in `app/`; `landing/` is its landing page: Next.js with Bun, rendered on the server.
 
 ## Commands
 
-Run `make` from the root and `cargo` from `app/`.
+Run `make` from the root, `cargo` from `app/` and `bun` from `landing/`.
 
 ```
 make                                          # app/target/release/limpiador-windows.exe (close the app first)
 make installer                                # needs Inno Setup
-make site                                     # target/site/index.html
+make landing                                  # builds the landing page; make landing-dev opens it at localhost:3000
 cargo test --workspace                        # no elevation needed
 cargo test -p cleaner-core <test_name>        # a single test; also cleaner-windows, cleaner-i18n, limpiador-windows
 cargo fmt && cargo clippy --workspace --all-targets
+bun test && bun run typecheck                 # landing page
 ```
 
 Do not run `make install`, `app/examples/admin_check` or the ignored tests in `app/crates/windows/tests/apps.rs` without asking: they elevate, or close real applications.
@@ -28,7 +29,8 @@ Do not run `make install`, `app/examples/admin_check` or the ignored tests in `a
 
 ## Rules
 
-- Code, comments, tests and commits in English. Visible text only in `app/crates/i18n/locales/{es,en}.json`; tests fail on missing or unused keys. That of the landing page, in `site/locales/`.
+- Code, comments, tests and commits in English. Visible text only in `app/crates/i18n/locales/{es,en}.json`; tests fail on missing or unused keys. That of the landing page, in `landing/locales/`.
+- Dependencies of `landing/` have exact versions, without `^` or `~`.
 - New `.md` files go in `docs/`.
 - Commit locally; push only when asked.
 

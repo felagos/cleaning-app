@@ -66,7 +66,7 @@ La landing habitual de la categoría, hecha a fondo. Lo único espectacular es l
 
 ## Typography
 
-Figtree en todo, servida desde la propia página. 800 en títulos, 700 en botones y enlaces, 500 en el texto.
+Figtree en todo, servida por la propia landing. 800 en títulos, 700 en botones y enlaces, 500 en el texto.
 
 ## Layout
 
@@ -85,14 +85,14 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 - **Botón principal:** azul con texto blanco. En el móvil copia el enlace en vez de descargar.
 - **Pasos:** tres botones numerados que cambian la captura. El activo es blanco.
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
-- **Ilustraciones:** `site/assets/icons`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
+- **Ilustraciones:** `landing/components/icons.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
 
 ## Do's and Don'ts
 
 ### Do:
 
 - **Do** usar capturas reales, con el acento azul predeterminado de Windows.
-- **Do** tomar los nombres y explicaciones de los textos de la aplicación (`{{app:…}}`).
+- **Do** tomar los nombres y explicaciones de los textos de la aplicación (`landing/lib/texts.ts`).
 
 ### Don't:
 

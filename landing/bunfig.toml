@@ -1,0 +1,3 @@
+[install]
+# Every version is exact, and it only changes on purpose.
+exact = true

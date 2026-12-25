@@ -66,7 +66,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | La limpieza como administrador activa RedirectionGuard y, si Windows no lo ofrece, no borra nada | Es la protección que recomienda Microsoft. También se activa al borrar si alguien abre la ventana como administrador. No se activa en los demás cambios: la app no podría comprobar los programas instalados con enlaces legítimos |
 | 25/12/2026 | Una copia con un carácter nulo se rechaza y no se cambia nada | Windows separa con ellos las copias guardadas, y una se partiría en dos |
 | 25/12/2026 | Si una clave del registro se borra solo en parte, se añade lo que falta sin sobrescribir nada. Si no se puede, el cambio queda pendiente | Antes se daba por completa porque existía, y lo borrado se perdía. Al deshacer un cambio terminado se sigue respetando la clave que otro programa haya creado de nuevo |
-| 25/12/2026 | La aplicación va en `app/` y la landing en `site/`; en la raíz, solo lo común | Antes la app ocupaba la raíz y se mezclaba con la landing. `LICENSE` sigue en la raíz porque cubre todo y GitHub la busca ahí |
+| 25/12/2026 | La aplicación va en `app/` y la landing en su propia carpeta; en la raíz, solo lo común | Antes la app ocupaba la raíz y se mezclaba con la landing. `LICENSE` sigue en la raíz porque cubre todo y GitHub la busca ahí |
 
 ## Distribución
 
@@ -85,6 +85,9 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 |---|---|---|
 | 25/12/2026 | Portada habitual de la categoría, con la estructura de Sweepy | Se descartaron un álbum de cromos y una fachada con persianas |
 | 25/12/2026 | Convence primero a personas sin conocimientos técnicos y la acción es descargar | En el móvil, el botón copia el enlace: allí no se puede instalar |
-| 25/12/2026 | Página estática generada con Python, sin analítica, cookies ni peticiones a otros servidores | Sería incoherente con lo que promete la app |
-| 25/12/2026 | Las explicaciones salen de los textos de la app; el resto, de `site/locales` | Las pruebas de la app fallan con textos que ella no usa |
+| 25/12/2026 | Página estática generada con Python | Sustituida |
+| 25/12/2026 | Next.js con Bun, generada en el servidor en cada visita. La carpeta pasa de `site/` a `landing/` | El servidor elige el idioma y reconoce los móviles antes de enviar la página. A cambio, necesita un servidor encendido |
+| 25/12/2026 | Dependencias con versión exacta y solo las imprescindibles | Sin Tailwind ni bibliotecas de traducción o animación |
+| 25/12/2026 | Sin analítica, cookies ni peticiones a otros servidores. La telemetría de Next.js, desactivada | Sería incoherente con lo que promete la app |
+| 25/12/2026 | Las explicaciones salen de los textos de la app; el resto, de `landing/locales` | Las pruebas de la app fallan con textos que ella no usa |
 | 25/12/2026 | Capturas reales, con el texto al 150 % y el acento pasado a azul | El azul es el predeterminado de Windows. Se hicieron con una copia que guarda sus preferencias aparte |

@@ -10,7 +10,11 @@ app/                the application; `cargo` runs from here
   crates/windows/   adapters: they fulfil the ports with the Windows APIs
   crates/i18n/      the words of the window, in Spanish and English
   crates/core/      rules, engine and ports; it does not depend on Windows
-site/               landing page; it takes texts and the version from app/
+landing/            landing page: Next.js with Bun, rendered on the server
+  app/              routes: / chooses the language, and /es and /en are the page
+  components/       pieces of the page; only those marked "use client" run in the browser
+  lib/              languages, links and texts
+  locales/          texts of the page only
 docs/               documents
 ```
 
@@ -65,6 +69,14 @@ Only the small arrow next to “Cleanup” in the menu keeps its size. `ui::Layo
 - The stored text above, and the format of `Message::to_text`. It is needed to undo past changes. There are tests that pin it down.
 - The elevated process only accepts identifiers recognized by an area, and it looks the items up again on its own.
 - The elevated process never deletes files by path with `std::fs`. Cleanup goes through `app/crates/windows/src/removal.rs`, and startup shortcuts through `files.rs`, which checks what it opened in the same way: a regular user may swap a folder for a link after it was checked.
+
+## Landing page
+
+It takes the names and explanations of the items from `app/crates/i18n/locales`, and the version from `app/Cargo.toml`. Both are read when it is built, so building it needs the whole repository.
+
+Each visit is rendered on the server, which looks at two headers: the language, only at `/`, and the browser, to offer copying the link on phones instead of downloading. It uses no cookies.
+
+`bun test` fails if a text is missing in one language or is no longer used.
 
 ## Tests
 

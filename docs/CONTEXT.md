@@ -8,7 +8,7 @@ Punto de partida para quien retome el proyecto, sea una persona o un asistente. 
 
 ## Dónde está cada cosa
 
-La aplicación está en `app/` y su landing, en `site/`. En la raíz queda lo común: `docs/`, `Makefile` y `LICENSE`.
+La aplicación está en `app/` y su landing, en `landing/`, hecha con Next.js y Bun. En la raíz queda lo común: `docs/`, `Makefile` y `LICENSE`.
 
 | Documento | Contenido |
 |---|---|
@@ -20,14 +20,16 @@ La aplicación está en `app/` y su landing, en `site/`. En la raíz queda lo co
 
 ## Comandos
 
-`make` se ejecuta desde la raíz, y `cargo`, desde `app/`.
+`make` se ejecuta desde la raíz; `cargo`, desde `app/`, y `bun`, desde `landing/`.
 
 | Comando | Resultado |
 |---|---|
 | `make` o `make exe` | `app/target/release/limpiador-windows.exe` |
 | `make installer` | Instalador en `app/target/installer/`. Necesita Inno Setup |
 | `make install` | Crea el instalador e instala la aplicación. Pide permiso de administrador |
-| `make site` | Landing en español e inglés, en `target/site/index.html`. Necesita Python 3.11 |
+| `make landing-dev` | Landing en `localhost:3000`, que se actualiza al editarla. Necesita Bun |
+| `make landing` | Compila la landing. Después, `bun run start` en `landing/` la sirve |
+| `bun test` y `bun run typecheck` | Pruebas y tipos de la landing |
 | `cargo test --workspace` | Pruebas. No necesitan permisos ni tocan nada ajeno |
 | `python app/assets/generate_icon.py` | Icono e imágenes del instalador, si cambia el dibujo. Necesita Pillow |
 | `python app/installer/third_party.py` | `app/THIRD-PARTY.txt`, si cambian las dependencias |
@@ -38,7 +40,7 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 
 - Código, comentarios, pruebas y mensajes de commit, en inglés. `PRODUCT.md`, este archivo y `MEMORY.md`, en español.
 - Los documentos `.md` van en `docs/`. Solo `CLAUDE.md` queda en la raíz, donde Claude Code lo busca.
-- Ningún texto visible va escrito en el código: va en `app/crates/i18n/locales/es.json` y `en.json`. Los de la landing, en `site/locales/`; `make site` falla si falta o sobra alguno.
+- Ningún texto visible va escrito en el código: va en `app/crates/i18n/locales/es.json` y `en.json`. Los de la landing, en `landing/locales/`; `bun test` falla si falta o sobra alguno.
 - Commits en local. Se sube a GitHub solo cuando se pide.
 - Las pruebas usan datos propios. No se cierran las aplicaciones reales del usuario, no se borra su historial ni se deshacen los cambios que aplicó.
 - Lo que pide permiso de administrador o cambia el sistema se consulta antes.
@@ -78,10 +80,10 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - Revisar las condiciones de Windows App Runtime, que va dentro del instalador, antes de publicarlo.
 - Firmar el `.exe` y el instalador.
 
-**Antes de publicar la landing (`site/`)**
+**Antes de publicar la landing (`landing/`)**
 
 - El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. No funciona hasta que el repositorio sea público y exista esa versión, con un instalador firmado y posterior a `bf09417`.
-- Elegir dónde se aloja y, con el dominio, añadir la dirección canónica, `hreflang` y la imagen para compartir.
+- Elegir dónde se aloja. Necesita un servidor con Bun o Node encendido: no sirve un alojamiento de solo archivos, como GitHub Pages. Para compilarla hace falta el repositorio completo. Y, con el dominio, añadir la dirección canónica, `hreflang` y la imagen para compartir.
 - Repetir las capturas si cambia la interfaz.
 
 **Sin comprobar en condiciones reales**
