@@ -26,6 +26,8 @@ pub struct Environment {
     pub query: String,
     /// A request is in progress.
     pub busy: bool,
+    /// Keys of the title and the explanation of what is being done.
+    pub working: (&'static str, &'static str),
     pub notice: Option<Notice>,
     /// Said by screen readers after the current message, without moving the focus.
     pub announcement: Option<String>,
@@ -117,9 +119,15 @@ impl Environment {
     }
 
     pub fn start_working(&mut self) {
+        self.start("notice.working", "notice.workingDetail");
+    }
+
+    /// Nothing else can be asked until it ends. It takes translation keys.
+    pub fn start(&mut self, title: &'static str, detail: &'static str) {
         self.busy = true;
+        self.working = (title, detail);
         self.notice = None;
-        self.announcement = Some(format!("{}. {}", tr!("notice.working"), tr!("notice.workingDetail")));
+        self.announcement = Some(format!("{}. {}", tr!(title), tr!(detail)));
     }
 
     /// Changes those items with administrator rights and reads everything again.

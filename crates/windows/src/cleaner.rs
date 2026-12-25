@@ -1,8 +1,9 @@
 //! Measures and deletes. What is deleted here cannot be recovered.
 
+use crate::browser_history;
 use cleaner_core::cleanup::Base::{Local, LocalLow, Profile, ProgramData, Roaming, Windows};
 use cleaner_core::cleanup::Filter::{Everything, Named};
-use cleaner_core::cleanup::{Balance, Base, Filter, Finding, Origin, Piece, Target, Zone};
+use cleaner_core::cleanup::{Balance, Base, Browser, Filter, Finding, Origin, Piece, Target, Zone};
 use cleaner_core::ports::Cleaner;
 use std::ffi::OsString;
 use std::fs::{self, Metadata};
@@ -282,11 +283,24 @@ fn analyze_keys(keys: &[(&'static str, &'static str)]) -> Vec<Piece> {
         .collect()
 }
 
+/// Folders with the profiles of a browser.
+fn analyze_browser(browser: Browser, bases: &Bases) -> Vec<Piece> {
+    let (base, pattern) = match browser {
+        Browser::Brave => (Local, r"BraveSoftware\Brave-Browser\User Data\*"),
+        Browser::Chrome => (Local, r"Google\Chrome\User Data\*"),
+        Browser::Edge => (Local, r"Microsoft\Edge\User Data\*"),
+        Browser::Firefox => (Roaming, r"Mozilla\Firefox\Profiles\*"),
+    };
+    let profiles = bases.path(base).map(|b| expand(b, pattern)).unwrap_or_default();
+    profiles.iter().filter_map(|p| browser_history::find(browser, p)).collect()
+}
+
 fn analyze_zone(zone: &'static Zone, bases: &Bases, cancelled: &dyn Fn() -> bool) -> Finding {
     let mut pieces = match zone.source {
         Origin::Folders(c) => analyze_folders(zone, bases, c, cancelled),
         Origin::RecycleBin => recycle_bins().iter().flat_map(|p| analyze_recycle_bin(p, cancelled)).collect(),
         Origin::Keys(c) => analyze_keys(c),
+        Origin::BrowserHistory(b) => analyze_browser(b, bases),
     };
     pieces.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.name.cmp(&b.name)));
     Finding { zone, pieces }
@@ -331,6 +345,7 @@ fn delete_piece(piece: &Piece) -> Balance {
             let _ = fs::remove_file(info_file);
         }),
         Target::RegKey(key) => CURRENT_USER.remove_tree(key).map_err(io::Error::from),
+        Target::BrowserHistory { browser, profile } => return browser_history::delete(*browser, profile),
         Target::WholeZone => return Balance::default(),
     };
     match done {

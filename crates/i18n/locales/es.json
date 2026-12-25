@@ -663,22 +663,22 @@
     "brave": {
       "name": "Caché de Brave",
       "what": "Copias de páginas e imágenes para cargarlas antes.",
-      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador."
+      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Si el navegador está abierto, podrás cerrarlo antes de borrar."
     },
     "chrome": {
       "name": "Caché de Google Chrome",
       "what": "Copias de páginas e imágenes para cargarlas antes.",
-      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador."
+      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Si el navegador está abierto, podrás cerrarlo antes de borrar."
     },
     "edge": {
       "name": "Caché de Microsoft Edge",
       "what": "Copias de páginas e imágenes para cargarlas antes.",
-      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador."
+      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Si el navegador está abierto, podrás cerrarlo antes de borrar."
     },
     "firefox": {
       "name": "Caché de Firefox",
       "what": "Copias de páginas e imágenes para cargarlas antes.",
-      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Cierra antes el navegador."
+      "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Si el navegador está abierto, podrás cerrarlo antes de borrar."
     },
     "apps": {
       "name": "Caché de Discord y VS Code",
@@ -758,6 +758,51 @@
       "addresses": "Direcciones del Explorador",
       "searches": "Búsquedas del Explorador",
       "documents": "Nombres de documentos recientes"
+    },
+    "brave-history": {
+      "name": "Historial de Brave",
+      "what": "Páginas visitadas, lista de descargas y sugerencias al escribir direcciones.",
+      "consequence": "No se borran contraseñas, cookies, favoritos ni los archivos descargados. Los iconos de los favoritos vuelven al visitarlos. Si sincronizas el historial, puede volver desde tu cuenta."
+    },
+    "chrome-history": {
+      "name": "Historial de Google Chrome",
+      "what": "Páginas visitadas, lista de descargas y sugerencias al escribir direcciones.",
+      "consequence": "No se borran contraseñas, cookies, favoritos ni los archivos descargados. Los iconos de los favoritos vuelven al visitarlos. Si sincronizas el historial, puede volver desde tu cuenta."
+    },
+    "edge-history": {
+      "name": "Historial de Microsoft Edge",
+      "what": "Páginas visitadas, lista de descargas y sugerencias al escribir direcciones.",
+      "consequence": "No se borran contraseñas, cookies, favoritos ni los archivos descargados. Los iconos de los favoritos vuelven al visitarlos. Si sincronizas el historial, puede volver desde tu cuenta."
+    },
+    "firefox-history": {
+      "name": "Historial de Firefox",
+      "what": "Páginas visitadas, lista de descargas y sugerencias al escribir direcciones.",
+      "consequence": "No se borran contraseñas, cookies, favoritos ni los archivos descargados. Los iconos de los favoritos vuelven al visitarlos. Si sincronizas el historial, puede volver desde tu cuenta."
     }
+  },
+  "browsers": {
+    "skip_one": "Omitir navegador",
+    "skip_other": "Omitir navegadores",
+    "skipDetail_one": "Si lo omites, se limpiará lo demás que hayas elegido.",
+    "skipDetail_other": "Si los omites, se limpiará lo demás que hayas elegido.",
+    "closeAndContinue": "Cerrar y continuar",
+    "open_one": "Hay un navegador abierto",
+    "open_other": "Hay navegadores abiertos",
+    "openDetail_one": "{{names}} está abierto y sus datos están en uso. Guarda lo que tengas a medias antes de cerrarlo.",
+    "openDetail_other": "{{names}} están abiertos y sus datos están en uso. Guarda lo que tengas a medias antes de cerrarlos.",
+    "closing": "Cerrando navegadores",
+    "closingDetail": "Puede tardar unos segundos. Si una página te pregunta algo, responde en el navegador.",
+    "stuck_one": "{{names}} sigue abierto",
+    "stuck_other": "{{names}} siguen abiertos",
+    "stuckDetail": "Puede que una página te esté preguntando algo, o que siga en segundo plano.",
+    "force": "Forzar el cierre. Se puede perder lo que no hayas guardado.",
+    "retry": "Volver a intentarlo",
+    "skipOne": "Omitir {{name}}",
+    "omitted_one": "Se ha omitido {{names}} porque estaba abierto.",
+    "omitted_other": "Se han omitido {{names}} porque estaban abiertos.",
+    "listLast": "{{first}} y {{last}}",
+    "profiles_one": "{{count}} perfil",
+    "profiles_other": "{{count}} perfiles",
+    "cancelled": "Has cancelado la limpieza. Los navegadores que se han cerrado se quedan cerrados."
   }
 }

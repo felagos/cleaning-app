@@ -1,6 +1,6 @@
 //! The only folders and keys where anything is deleted.
 
-use super::{Base, Filter, Origin, Section, Zone};
+use super::{Base, Browser, Filter, Origin, Section, Zone};
 use Base::{Local, LocalLow, Profile, ProgramData, Roaming, Windows};
 use Filter::{Everything, Named};
 
@@ -11,6 +11,7 @@ const DEFAULT_ZONE: Zone = Zone {
     advanced: false,
     system: false,
     skip_recent: false,
+    browser: None,
     source: Origin::RecycleBin,
 };
 
@@ -19,6 +20,7 @@ pub static ZONES: &[Zone] = &[
     Zone { id: "recycle-bin", regenerates: false, source: Origin::RecycleBin, ..DEFAULT_ZONE },
     Zone {
         id: "brave",
+        browser: Some(Browser::Brave),
         source: Origin::Folders(&[
             (Local, r"BraveSoftware\Brave-Browser\User Data\*\Cache", Everything),
             (Local, r"BraveSoftware\Brave-Browser\User Data\*\Code Cache", Everything),
@@ -28,6 +30,7 @@ pub static ZONES: &[Zone] = &[
     },
     Zone {
         id: "chrome",
+        browser: Some(Browser::Chrome),
         source: Origin::Folders(&[
             (Local, r"Google\Chrome\User Data\*\Cache", Everything),
             (Local, r"Google\Chrome\User Data\*\Code Cache", Everything),
@@ -37,6 +40,7 @@ pub static ZONES: &[Zone] = &[
     },
     Zone {
         id: "edge",
+        browser: Some(Browser::Edge),
         source: Origin::Folders(&[
             (Local, r"Microsoft\Edge\User Data\*\Cache", Everything),
             (Local, r"Microsoft\Edge\User Data\*\Code Cache", Everything),
@@ -46,6 +50,7 @@ pub static ZONES: &[Zone] = &[
     },
     Zone {
         id: "firefox",
+        browser: Some(Browser::Firefox),
         source: Origin::Folders(&[(Local, r"Mozilla\Firefox\Profiles\*\cache2", Everything)]),
         ..DEFAULT_ZONE
     },
@@ -150,6 +155,38 @@ pub static ZONES: &[Zone] = &[
         regenerates: false,
         advanced: true,
         source: Origin::Folders(&[(Profile, r".m2\repository", Everything)]),
+        ..DEFAULT_ZONE
+    },
+    Zone {
+        id: "brave-history",
+        section: Section::Traces,
+        regenerates: false,
+        browser: Some(Browser::Brave),
+        source: Origin::BrowserHistory(Browser::Brave),
+        ..DEFAULT_ZONE
+    },
+    Zone {
+        id: "chrome-history",
+        section: Section::Traces,
+        regenerates: false,
+        browser: Some(Browser::Chrome),
+        source: Origin::BrowserHistory(Browser::Chrome),
+        ..DEFAULT_ZONE
+    },
+    Zone {
+        id: "edge-history",
+        section: Section::Traces,
+        regenerates: false,
+        browser: Some(Browser::Edge),
+        source: Origin::BrowserHistory(Browser::Edge),
+        ..DEFAULT_ZONE
+    },
+    Zone {
+        id: "firefox-history",
+        section: Section::Traces,
+        regenerates: false,
+        browser: Some(Browser::Firefox),
+        source: Origin::BrowserHistory(Browser::Firefox),
         ..DEFAULT_ZONE
     },
     Zone {

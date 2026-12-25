@@ -117,7 +117,7 @@ impl Page for HistoryPage {
     }
 
     /// List of what "undo all" will revert, so as not to do it blindly.
-    fn review(&self, cx: &Vc) -> Option<Review> {
+    fn review(&self, _: &Environment, cx: &Vc) -> Option<Review> {
         if !self.reviewing {
             return None;
         }

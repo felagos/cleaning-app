@@ -8,7 +8,7 @@ mod settings;
 mod startup;
 
 use crate::request::Environment;
-use crate::ui::{Control, Vc, dialog_title, scale};
+use crate::ui::{Control, Vc, dialog_title, paragraph, scale};
 use crate::window::{MainWindow, Msg};
 use cleaner_i18n::tr;
 use std::any::{Any, TypeId};
@@ -65,7 +65,7 @@ pub trait Page: Default + 'static {
     }
 
     /// Dialog open to review before changing something.
-    fn review(&self, _cx: &Vc) -> Option<Review> {
+    fn review(&self, _e: &Environment, _cx: &Vc) -> Option<Review> {
         None
     }
 
@@ -93,7 +93,7 @@ pub trait DynPage {
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView>;
     fn update(&mut self, action: Box<dyn Any + Send>, e: &mut Environment, cx: &Cc);
     fn notice(&self, e: &Environment) -> Option<String>;
-    fn review(&self, cx: &Vc) -> Option<Review>;
+    fn review(&self, e: &Environment, cx: &Vc) -> Option<Review>;
     fn loader(&self) -> fn() -> Option<Msg>;
     fn wait_for_data(&mut self);
     fn after_change(&mut self, cx: &Cc);
@@ -120,8 +120,8 @@ impl<P: Page> DynPage for P {
     fn notice(&self, e: &Environment) -> Option<String> {
         Page::notice(self, e)
     }
-    fn review(&self, cx: &Vc) -> Option<Review> {
-        Page::review(self, cx)
+    fn review(&self, e: &Environment, cx: &Vc) -> Option<Review> {
+        Page::review(self, e, cx)
     }
     fn loader(&self) -> fn() -> Option<Msg> {
         || P::load().map(msg::<P>)
@@ -165,4 +165,41 @@ fn dialog<P: Page>(
         .on_closed(cx.callback(move |r| msg::<P>(close(r))))
         .content(ScrollViewer::new().content(StackPanel::new().spacing(12.0).children(body)));
     Review { view, unnamed: enlarged.then(|| title.to_string()) }
+}
+
+/// Width for the content of a dialog.
+fn room_in_dialog(e: &Environment) -> f64 {
+    (e.width - 32.0).min(548.0 * scale().min(1.5)) - 48.0
+}
+
+/// Same as [`dialog`], with a second way to go on. The buttons of a WinUI dialog share its width, so
+/// when their texts do not fit they go one below another. Until it is `ready` those are off, so
+/// the focus goes to "Cancel".
+fn choice_dialog<P: Page>(
+    title: &str,
+    answers: [&str; 2],
+    mut body: Vec<View>,
+    ready: bool,
+    close: fn(ContentDialogResult) -> P::Action,
+    e: &Environment,
+    cx: &Vc,
+) -> Review {
+    let [primary, secondary] = answers;
+    let widest = answers.map(|t| t.chars().count()).into_iter().max().unwrap_or_default() as f64;
+    let stacked = (widest * 7.3 * scale() + 24.0) * 3.0 + 16.0 > room_in_dialog(e);
+    if stacked {
+        for (text, answer) in [(primary, ContentDialogResult::Primary), (secondary, ContentDialogResult::Secondary)] {
+            let press = Button::new()
+                .horizontal_alignment(HorizontalAlignment::Stretch)
+                .is_enabled(ready)
+                .on_click(cx.callback(move |()| msg::<P>(close(answer))))
+                .content(paragraph(text).text_alignment(TextAlignment::Center));
+            body.push(press.into());
+        }
+    }
+    let mut review = dialog::<P>(title, if stacked { "" } else { primary }, body, close, cx);
+    if !stacked {
+        review.view = review.view.secondary_button_text(secondary);
+    }
+    review
 }

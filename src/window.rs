@@ -219,8 +219,8 @@ impl Component for MainWindow {
         let (open_view, page_view) = self.open_view();
         let mut notices = Vec::new();
         if e.busy {
-            let detail = tr!("notice.workingDetail");
-            notices.push(keyed("busy", ui::notice(Severity::Information, tr!("notice.working"), detail, None)));
+            let detail = tr!(e.working.1);
+            notices.push(keyed("busy", ui::notice(Severity::Information, tr!(e.working.0), detail, None)));
         }
         if let Some(a) = &e.notice {
             let close = cx.callback(|()| Msg::CloseNotice);
@@ -240,7 +240,7 @@ impl Component for MainWindow {
                 StackPanel::new().spacing(4.0).keyed_children(open_view.list(self.page_view, e, cx)),
             )),
         );
-        let dialog = self.pages.iter().find_map(|p| p.review(cx));
+        let dialog = self.pages.iter().find_map(|p| p.review(&self.environment, cx));
         // A dialog without a title of its own has no name for a screen reader.
         let title = dialog.as_ref().and_then(|d| d.unnamed.clone());
         let search = self.search.clone();

@@ -19,7 +19,9 @@ name = "cleaner-windows"
 version = "0.1.0"
 dependencies = [
  "cleaner-core",
+ "serde_json",
  "windows",
+ "windows-link",
  "windows-registry",
 ]
 

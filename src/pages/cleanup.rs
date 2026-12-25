@@ -1,16 +1,17 @@
 //! Cleanup pages: analyze, choose, review and delete.
 
-use super::{CLEANUP, Cc, Page, PageView, Review, dialog, msg};
-use crate::machine::{self, WindowsCleaner};
+use super::{CLEANUP, Cc, Page, PageView, Review, choice_dialog, dialog, msg, room_in_dialog};
+use crate::machine::{self, WindowsBrowsers, WindowsCleaner};
 use crate::request::{Environment, Notice};
 use crate::ui::{
     self, Card, Control, Severity, Vc, button, fact, message, mode_selector, paragraph, small, with_count,
 };
-use cleaner_core::cleanup::{self, Balance, CleanupRequest, Finding, Piece, Section, Target};
+use cleaner_core::cleanup::{self, Balance, Browser, Chosen, CleanupRequest, Finding, Piece, Section, Target};
 use cleaner_core::engine::new_operation;
-use cleaner_core::ports::{Cleaner as _, Failure};
+use cleaner_core::ports::{Browsers as _, Failure};
 use cleaner_i18n::{message as words, size, tr};
 use std::collections::{HashMap, HashSet};
+use std::time::Duration;
 use windows_reactor::*;
 
 /// Rows shown when opening a category. The largest go first.
@@ -28,6 +29,40 @@ pub enum Action {
     Review(Section),
     Decide(ContentDialogResult),
     Finished(Notice, Vec<Finding>),
+    /// The question about the browsers can be answered.
+    Ready,
+    /// Mark to close by force the browsers that did not close.
+    Force(bool),
+    /// What to do with the open browsers: close them, leave them out or stop.
+    Answer(ContentDialogResult),
+    /// They were asked to close. These are still open.
+    Closed(Job, Vec<Browser>),
+}
+
+/// What was accepted to be deleted.
+#[derive(Default)]
+pub struct Job {
+    own: Vec<Chosen>,
+    requests: Vec<CleanupRequest>,
+}
+
+/// A job that waits for the user to decide about the browsers that are open.
+struct Waiting {
+    job: Job,
+    open: Vec<Browser>,
+    /// They were already asked to close and did not.
+    stuck: bool,
+    force: bool,
+    /// Until it ends, only "Cancel" can be used. A dialog gives the keyboard to the first control it finds,
+    /// and pressing Enter without reading must not close a browser.
+    ready: Option<ComponentTimer>,
+}
+
+impl Waiting {
+    fn new(job: Job, open: Vec<Browser>, stuck: bool, cx: &Cc) -> Self {
+        let ready = cx.set_timeout(Duration::from_millis(400), msg::<CleanupPage>(Action::Ready));
+        Self { job, open, stuck, force: false, ready: Some(ready) }
+    }
 }
 
 #[derive(Default)]
@@ -47,6 +82,7 @@ pub struct CleanupPage {
     selected_by_zone: HashMap<&'static str, HashSet<usize>>,
     expanded: HashSet<&'static str>,
     reviewing: Option<Section>,
+    waiting: Option<Waiting>,
 }
 
 /// Name of a piece. Those that are not files have it in the translations.
@@ -71,8 +107,19 @@ fn describe_balance(b: Balance) -> String {
     t
 }
 
-/// Deletes the user's files in this process and asks the elevated one for the system's.
-fn clean(own_pieces: &[Piece], requests: &[CleanupRequest]) -> Notice {
+/// "Brave, Firefox and Microsoft Edge".
+fn names(list: &[Browser]) -> String {
+    let all: Vec<&str> = list.iter().map(|b| b.name()).collect();
+    match all.split_last() {
+        Some((last, first)) if !first.is_empty() => tr!("browsers.listLast", first = first.join(", "), last = last),
+        _ => all.concat(),
+    }
+}
+
+/// Deletes the user's files in this process and asks the elevated one for the system's. `left_out` are
+/// the browsers the user chose to skip.
+fn clean(job: &Job, mut left_out: Vec<Browser>) -> Notice {
+    let requests = &job.requests;
     let mut total = Balance::default();
     let mut problem = None;
     // Permission first, so as not to ask for it by surprise after a long deletion.
@@ -85,8 +132,14 @@ fn clean(own_pieces: &[Piece], requests: &[CleanupRequest]) -> Notice {
             Err(Failure::Other(m)) => problem = Some(words(&m)),
         }
     }
-    total.add_up(WindowsCleaner::for_this_machine().delete(own_pieces));
+    // One may have been opened again after asking.
+    let (own, reopened) = cleanup::clean(&job.own, &WindowsCleaner::for_this_machine(), &WindowsBrowsers);
+    total.add_up(own);
+    left_out.extend(reopened);
     let (severity, title) = match (&problem, total.skipped) {
+        (None, 0) if total.deleted == 0 && !left_out.is_empty() => {
+            (Severity::Information, tr!("cleanup.nothingDeleted"))
+        }
         (Some(_), _) if total.deleted == 0 => (Severity::Information, tr!("cleanup.nothingDeleted")),
         (Some(_), _) => (Severity::Warning, tr!("cleanup.incomplete")),
         (None, 0) => (Severity::Success, tr!("cleanup.finished")),
@@ -96,6 +149,10 @@ fn clean(own_pieces: &[Piece], requests: &[CleanupRequest]) -> Notice {
     let mut message = describe_balance(total);
     if let Some(p) = problem {
         message = format!("{p} {message}");
+    }
+    if !left_out.is_empty() {
+        message.push(' ');
+        message.push_str(&tr!("browsers.omitted", count = left_out.len(), names = names(&left_out)));
     }
     Notice { severity, title, message }
 }
@@ -121,6 +178,27 @@ impl CleanupPage {
         self.findings = findings;
         self.task = None;
         self.phase = Phase::Ready;
+    }
+
+    fn run(job: Job, left_out: Vec<Browser>, e: &mut Environment, cx: &Cc) {
+        e.start_working();
+        let _ = cx.spawn_background(move |_| {
+            let notice = clean(&job, left_out);
+            msg::<Self>(Action::Finished(notice, analyze(&|| false)))
+        });
+    }
+
+    fn close_browsers(job: Job, open: Vec<Browser>, force: bool, e: &mut Environment, cx: &Cc) {
+        e.start("browsers.closing", "browsers.closingDetail");
+        let _ = cx.spawn_background(move |_| {
+            // All at once: each one may take several seconds.
+            std::thread::scope(|s| {
+                for b in &open {
+                    s.spawn(|| WindowsBrowsers.close(*b, force));
+                }
+            });
+            msg::<Self>(Action::Closed(job, WindowsBrowsers.open(&open)))
+        });
     }
 
     fn select_zone(&mut self, zone: &'static str, on: bool) {
@@ -180,6 +258,8 @@ impl CleanupPage {
         let unknown = h.pieces.iter().any(|p| p.target == Target::WholeZone);
         let measure = if unknown {
             tr!("cleanup.unknownSize").to_string()
+        } else if z.section == Section::Traces && z.browser.is_some() {
+            tr!("browsers.profiles", count = h.pieces.len())
         } else if z.section == Section::Traces {
             tr!("common.items", count = h.pieces.iter().map(|p| p.items).sum::<u64>())
         } else {
@@ -227,6 +307,35 @@ impl CleanupPage {
         expander.content(StackPanel::new().spacing(12.0).keyed_children(detail)).into()
     }
 
+    fn ask_about_browsers(&self, w: &Waiting, e: &Environment, cx: &Vc) -> Review {
+        let (n, names) = (w.open.len(), names(&w.open));
+        if !w.stuck {
+            let title = tr!("browsers.open", count = n);
+            let body = vec![
+                paragraph(tr!("browsers.openDetail", count = n, names = names)).into(),
+                paragraph(tr!("browsers.skipDetail", count = n)).into(),
+            ];
+            let answers = [tr!("browsers.closeAndContinue"), &tr!("browsers.skip", count = n)];
+            return choice_dialog::<Self>(&title, answers, body, w.ready.is_none(), Action::Answer, e, cx);
+        }
+        let force = ui::enlarged(Some(room_in_dialog(e)), || {
+            CheckBox::new()
+                .is_checked(w.force)
+                .is_enabled(w.ready.is_none())
+                .automation_name(tr!("browsers.force"))
+                .on_is_checked_changed(cx.callback(|v: Option<bool>| msg::<Self>(Action::Force(v == Some(true)))))
+                .content(paragraph(tr!("browsers.force")))
+                .into()
+        });
+        let body = vec![paragraph(tr!("browsers.stuckDetail")).into(), force];
+        let skip = match w.open.as_slice() {
+            [one] => tr!("browsers.skipOne", name = one.name()),
+            _ => tr!("browsers.skip", count = n),
+        };
+        let title = tr!("browsers.stuck", count = n, names = names);
+        choice_dialog::<Self>(&title, [tr!("browsers.retry"), &skip], body, w.ready.is_none(), Action::Answer, e, cx)
+    }
+
     fn rows(&self, h: &Finding, titled: bool, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         let id = h.zone.id;
         let q = e.needle();
@@ -245,6 +354,8 @@ impl CleanupPage {
         rows.extend(pieces.iter().take(ROWS).map(|&(i, p)| {
             let measure = match (&p.target, h.zone.section) {
                 (Target::WholeZone, _) => String::new(),
+                // Firefox does not say how much it has while it is open.
+                (Target::BrowserHistory { .. }, _) if p.bytes == 0 && p.items == 0 => String::new(),
                 (_, Section::Traces) if p.bytes == 0 => tr!("common.items", count = p.items),
                 _ => size(p.bytes),
             };
@@ -341,10 +452,10 @@ impl Page for CleanupPage {
                 if result != ContentDialogResult::Primary || e.busy {
                     return;
                 }
-                let (mut own_pieces, mut requests) = (Vec::new(), Vec::new());
+                let mut job = Job::default();
                 for (h, selected_pieces) in self.selected_pieces(section) {
                     if !h.zone.system {
-                        own_pieces.extend(selected_pieces.into_iter().cloned());
+                        job.own.extend(selected_pieces.into_iter().map(|p| (h.zone.browser, p.clone())));
                         continue;
                     }
                     let whole = selected_pieces.len() == h.pieces.len()
@@ -353,16 +464,53 @@ impl Page for CleanupPage {
                         Target::FilePath(r) => Some(r.clone()),
                         _ => None,
                     });
-                    requests.push(CleanupRequest { zone: h.zone.id.into(), paths: (!whole).then(|| paths.collect()) });
+                    job.requests
+                        .push(CleanupRequest { zone: h.zone.id.into(), paths: (!whole).then(|| paths.collect()) });
                 }
-                if own_pieces.is_empty() && requests.is_empty() {
+                if job.own.is_empty() && job.requests.is_empty() {
                     return;
                 }
-                e.start_working();
-                let _ = cx.spawn_background(move |_| {
-                    let notice = clean(&own_pieces, &requests);
-                    msg::<Self>(Action::Finished(notice, analyze(&|| false)))
-                });
+                let open = WindowsBrowsers.open(&cleanup::involved(&job.own));
+                if open.is_empty() {
+                    Self::run(job, Vec::new(), e, cx);
+                } else {
+                    self.waiting = Some(Waiting::new(job, open, false, cx));
+                }
+            }
+            Action::Ready => {
+                if let Some(w) = &mut self.waiting {
+                    w.ready = None;
+                }
+            }
+            Action::Force(on) => {
+                if let Some(w) = &mut self.waiting {
+                    w.force = on;
+                }
+            }
+            Action::Answer(result) => {
+                let Some(Waiting { mut job, open, stuck, force, .. }) = self.waiting.take() else { return };
+                match result {
+                    ContentDialogResult::Primary => Self::close_browsers(job, open, force, e, cx),
+                    ContentDialogResult::Secondary => {
+                        job.own.retain(|(b, _)| b.is_none_or(|b| !open.contains(&b)));
+                        Self::run(job, open, e, cx);
+                    }
+                    // Some may have closed already, so it is worth saying that nothing else happened.
+                    _ if stuck => e.show(Notice {
+                        severity: Severity::Information,
+                        title: tr!("cleanup.nothingDeleted"),
+                        message: tr!("browsers.cancelled").into(),
+                    }),
+                    _ => {}
+                }
+            }
+            Action::Closed(job, still_open) => {
+                e.busy = false;
+                if still_open.is_empty() {
+                    Self::run(job, Vec::new(), e, cx);
+                } else {
+                    self.waiting = Some(Waiting::new(job, still_open, true, cx));
+                }
             }
             Action::Finished(notice, h) => {
                 self.receive(h);
@@ -426,7 +574,10 @@ impl Page for CleanupPage {
         zones.into_iter().map(|h| keyed(h.zone.id, e.enlarged(|| self.card(h, e, cx)))).collect()
     }
 
-    fn review(&self, cx: &Vc) -> Option<Review> {
+    fn review(&self, e: &Environment, cx: &Vc) -> Option<Review> {
+        if let Some(w) = &self.waiting {
+            return Some(self.ask_about_browsers(w, e, cx));
+        }
         let section = self.reviewing?;
         let selected_pieces = self.selected_pieces(section);
         let bytes: u64 = selected_pieces.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();

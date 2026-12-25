@@ -663,22 +663,22 @@
     "brave": {
       "name": "Brave cache",
       "what": "Copies of pages and images so they load faster.",
-      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. Close the browser first."
+      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. If the browser is open, you can close it before deleting."
     },
     "chrome": {
       "name": "Google Chrome cache",
       "what": "Copies of pages and images so they load faster.",
-      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. Close the browser first."
+      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. If the browser is open, you can close it before deleting."
     },
     "edge": {
       "name": "Microsoft Edge cache",
       "what": "Copies of pages and images so they load faster.",
-      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. Close the browser first."
+      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. If the browser is open, you can close it before deleting."
     },
     "firefox": {
       "name": "Firefox cache",
       "what": "Copies of pages and images so they load faster.",
-      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. Close the browser first."
+      "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. If the browser is open, you can close it before deleting."
     },
     "apps": {
       "name": "Discord and VS Code cache",
@@ -758,6 +758,51 @@
       "addresses": "File Explorer addresses",
       "searches": "File Explorer searches",
       "documents": "Names of recent documents"
+    },
+    "brave-history": {
+      "name": "Brave history",
+      "what": "Pages visited, list of downloads and suggestions when typing addresses.",
+      "consequence": "Passwords, cookies, bookmarks and downloaded files are not deleted. Bookmark icons come back when you visit them. If you sync your history, it may come back from your account."
+    },
+    "chrome-history": {
+      "name": "Google Chrome history",
+      "what": "Pages visited, list of downloads and suggestions when typing addresses.",
+      "consequence": "Passwords, cookies, bookmarks and downloaded files are not deleted. Bookmark icons come back when you visit them. If you sync your history, it may come back from your account."
+    },
+    "edge-history": {
+      "name": "Microsoft Edge history",
+      "what": "Pages visited, list of downloads and suggestions when typing addresses.",
+      "consequence": "Passwords, cookies, bookmarks and downloaded files are not deleted. Bookmark icons come back when you visit them. If you sync your history, it may come back from your account."
+    },
+    "firefox-history": {
+      "name": "Firefox history",
+      "what": "Pages visited, list of downloads and suggestions when typing addresses.",
+      "consequence": "Passwords, cookies, bookmarks and downloaded files are not deleted. Bookmark icons come back when you visit them. If you sync your history, it may come back from your account."
     }
+  },
+  "browsers": {
+    "skip_one": "Skip browser",
+    "skip_other": "Skip browsers",
+    "skipDetail_one": "If you skip it, everything else you chose will be cleaned.",
+    "skipDetail_other": "If you skip them, everything else you chose will be cleaned.",
+    "closeAndContinue": "Close and continue",
+    "open_one": "A browser is open",
+    "open_other": "Some browsers are open",
+    "openDetail_one": "{{names}} is open and its data is in use. Save anything unfinished before closing it.",
+    "openDetail_other": "{{names}} are open and their data is in use. Save anything unfinished before closing them.",
+    "closing": "Closing browsers",
+    "closingDetail": "This may take a few seconds. If a page asks you something, answer it in the browser.",
+    "stuck_one": "{{names}} is still open",
+    "stuck_other": "{{names}} are still open",
+    "stuckDetail": "A page may be asking you something, or it may still be running in the background.",
+    "force": "Force it to close. Anything you have not saved may be lost.",
+    "retry": "Try again",
+    "skipOne": "Skip {{name}}",
+    "omitted_one": "{{names}} was skipped because it was open.",
+    "omitted_other": "{{names}} were skipped because they were open.",
+    "listLast": "{{first}} and {{last}}",
+    "profiles_one": "{{count}} profile",
+    "profiles_other": "{{count}} profiles",
+    "cancelled": "You cancelled the cleanup. The browsers that closed stay closed."
   }
 }

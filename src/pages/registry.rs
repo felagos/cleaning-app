@@ -214,7 +214,7 @@ impl Page for RegistryPage {
         list
     }
 
-    fn review(&self, cx: &Vc) -> Option<Review> {
+    fn review(&self, _: &Environment, cx: &Vc) -> Option<Review> {
         if !self.reviewing {
             return None;
         }

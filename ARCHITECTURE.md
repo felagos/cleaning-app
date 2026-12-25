@@ -20,6 +20,13 @@ Dependencies always point towards `core`. Since that crate has no dependencies, 
 
 Whatever deletes with no way back is not a reversible area: it goes through `cleanup`.
 
+## Browsers
+
+A cleanup zone with a `browser` cannot be cleaned while that browser is open. The page asks first (close, skip or cancel), and `cleanup::clean` checks each browser again just before deleting: one that was opened in between is left out.
+
+- `browsers.rs` closes them as a user would. It only ends the process if the user marked the box to force it.
+- `browser_history.rs` deletes files in Chrome, Edge and Brave. Firefox keeps history and bookmarks in the same database, so it is edited with the SQLite that comes with Windows, over a temporary copy to go back to if the bookmarks do not match.
+
 ## Language
 
 Code, comments and tests are in English. Nothing the user reads is written in the code: it goes in `crates/i18n/locales/es.json` and `en.json`, in the i18next file format (nested keys, `{{data}}`, and `_one`/`_other` chosen by `count`). They are embedded in the executable.
@@ -51,4 +58,4 @@ Only the small arrow next to “Cleanup” in the menu keeps its size. `ui::Layo
 
 ## Tests
 
-`cargo test --workspace` needs no elevation and only touches keys, tasks and folders of its own. `cargo run --example admin_check` checks real services and needs an administrator console.
+`cargo test --workspace` needs no elevation and only touches keys, tasks and folders of its own. `cargo run --example admin_check` checks real services and needs an administrator console. The tests that close browsers are ignored by default and use a fake one: see `crates/windows/tests/browsers.rs`.

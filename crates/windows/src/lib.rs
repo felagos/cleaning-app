@@ -1,6 +1,8 @@
 //! The core ports, implemented with the Windows APIs. All the `unsafe` code of the application that
 //! does not belong to the window is here.
 
+mod browser_history;
+mod browsers;
 mod cleaner;
 mod clock;
 mod com;
@@ -12,8 +14,10 @@ mod preferences;
 mod programs;
 mod registry;
 mod services;
+mod sqlite;
 mod tasks;
 
+pub use browsers::WindowsBrowsers;
 pub use cleaner::{Bases, WindowsCleaner};
 pub use clock::{LocalTime, local_time};
 pub use elevation::{Runas, current_sid, is_admin};

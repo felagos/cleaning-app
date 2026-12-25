@@ -1,7 +1,7 @@
 //! What the core needs from outside.
 
 use crate::change::{KeyNode, RegValue, Root};
-use crate::cleanup::{Balance, Finding, Piece, Zone};
+use crate::cleanup::{Balance, Browser, Finding, Piece, Zone};
 use crate::engine::{Entry, Outcome};
 use crate::message::Message;
 use std::path::{Path, PathBuf};
@@ -165,6 +165,15 @@ pub trait Elevator {
 pub trait Cleaner: Sync {
     fn analyze(&self, zone: &'static Zone, cancelled: &dyn Fn() -> bool) -> Finding;
     fn delete(&self, pieces: &[Piece]) -> Balance;
+}
+
+/// The browsers of the user, as programs that may be running.
+pub trait Browsers {
+    /// Which of those are open, even if only in the background.
+    fn open(&self, among: &[Browser]) -> Vec<Browser>;
+    /// Closes it and waits a little. Returns whether it ended up closed. Forcing it may lose what was
+    /// not saved, so it is only for when the user asks for it.
+    fn close(&self, browser: Browser, force: bool) -> bool;
 }
 
 /// How the elevated process hands back the result of a cleanup.

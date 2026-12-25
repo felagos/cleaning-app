@@ -187,7 +187,7 @@ impl Page for StartupPage {
         list
     }
 
-    fn review(&self, cx: &Vc) -> Option<Review> {
+    fn review(&self, _: &Environment, cx: &Vc) -> Option<Review> {
         let action = self.reviewing?;
         let chosen = self.chosen(action);
         let (title, button, text) = match action {
