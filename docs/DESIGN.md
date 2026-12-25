@@ -1,0 +1,100 @@
+---
+name: Landing de Limpiador de Windows
+description: Página de presentación. No se aplica a la ventana de la aplicación, que sigue los estilos de WinUI 3.
+colors:
+  action: "#0b62d6"
+  action-dark: "#084ca8"
+  pale: "#dcebff"
+  amber: "#ffd27a"
+  ink: "#1d2a44"
+  soft: "#475674"
+  ground: "#fbfcff"
+  line: "#ccd9ee"
+typography:
+  display:
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "clamp(2.75rem, 5.1vw, 5.25rem)"
+    fontWeight: 800
+    lineHeight: 1.02
+    letterSpacing: "-0.03em"
+  headline:
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "clamp(2rem, 3.4vw, 3.125rem)"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "-0.025em"
+  title:
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "1.375rem"
+    fontWeight: 800
+    lineHeight: 1.25
+  body:
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 500
+    lineHeight: 1.55
+rounded:
+  control: "12px"
+  panel: "clamp(1.75rem, 3vw, 2.75rem)"
+spacing:
+  edge: "clamp(1rem, 5.5vw, 5rem)"
+  inside: "clamp(1.5rem, 4.6vw, 4rem)"
+  gap: "clamp(5rem, 9vw, 8.5rem)"
+components:
+  button-primary:
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.ground}"
+    rounded: "{rounded.control}"
+    padding: "1.05rem 1.9rem"
+  button-primary-hover:
+    backgroundColor: "{colors.action-dark}"
+---
+
+# Design System: Landing de Limpiador de Windows
+
+## Overview
+
+La landing habitual de la categoría, hecha a fondo. Lo único espectacular es la aplicación real: cada promesa se enseña con una captura o con sus propias explicaciones. La estructura y la cercanía vienen de Sweepy.
+
+## Colors
+
+- **Azul de acción** (#0b62d6): botones, segunda línea del titular y panel de los pasos.
+- **Azul pálido** (#dcebff): portada y cierre.
+- **Ámbar** (#ffd27a): solo el panel de deshacer.
+- **Tinta** (#1d2a44): texto y panel del modo avanzado. **Tinta suave** (#475674): texto secundario.
+- El índigo, el ámbar y el naranja del icono (#3a3f9e, #ffc24a, #f2762e) solo aparecen en las ilustraciones.
+
+## Typography
+
+Figtree en todo, servida desde la propia página. 800 en títulos, 700 en botones y enlaces, 500 en el texto.
+
+## Layout
+
+Ancho máximo de 100rem. Los paneles de color se alternan con secciones sin fondo. Cambia a una columna en 68em, la tabla se apila en 56em y las capturas pasan a las estrechas en 43.75em. Los cortes van en `em` para que respondan al tamaño del texto.
+
+## Elevation & Depth
+
+Solo tienen sombra las ventanas de la aplicación y la demostración del historial, porque flotan sobre un panel: `0 1.6rem 4rem rgb(29 42 68 / 0.24)`.
+
+## Shapes
+
+Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del panel y nunca pierden el dato que demuestran.
+
+## Components
+
+- **Botón principal:** azul con texto blanco. En el móvil copia el enlace en vez de descargar.
+- **Pasos:** tres botones numerados que cambian la captura. El activo es blanco.
+- **Demostración del historial:** funciona, y avisa de que no cambia nada.
+- **Ilustraciones:** `site/assets/icons`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** usar capturas reales, con el acento azul predeterminado de Windows.
+- **Do** tomar los nombres y explicaciones de los textos de la aplicación (`{{app:…}}`).
+
+### Don't:
+
+- **Don't** prometer velocidad ni mostrar cifras, testimonios o insignias que no existan.
+- **Don't** cargar analítica, cookies ni nada de otros servidores.

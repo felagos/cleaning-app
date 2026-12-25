@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="{{site:lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{meta.title}}</title>
+  <meta name="description" content="{{meta.description}}">
+  <meta property="og:title" content="{{meta.title}}">
+  <meta property="og:description" content="{{meta.description}}">
+  <meta name="theme-color" content="#fbfcff">
+  <link rel="icon" href="{{site:base}}assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="{{site:base}}assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{site:base}}assets/style.css">
+  <script src="{{site:base}}assets/main.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#content">{{nav.skip}}</a>
+  <header class="top">
+    <a class="brand" href="#top"><img src="{{site:base}}assets/icon.svg" width="36" height="36" alt="">{{app:app.name}}</a>
+    <nav aria-label="{{nav.label}}">
+      <a href="#functions">{{nav.functions}}</a>
+      <a href="#steps">{{nav.steps}}</a>
+      <a href="#questions">{{nav.questions}}</a>
+    </nav>
+    <a class="language" href="{{site:otherPage}}" lang="{{site:otherLang}}" hreflang="{{site:otherLang}}">{{nav.other}}</a>
+    <a class="button small" href="#download">{{nav.download}}</a>
+  </header>
+
+  <main id="content">
+    <section class="hero panel">
+      <div class="words">
+        <h1>{{hero.titleStart}} <span>{{hero.titleEnd}}</span></h1>
+        <p class="lead">{{hero.text}}</p>
+        <div class="download">
+          <a class="button" href="{{site:download}}" data-download data-copy="{{download.copy}}">{{download.button}}</a>
+          <p class="needs" data-copy="{{download.copyNote}}">{{download.needs}}</p>
+          <p class="result" role="status" data-copied="{{download.copied}}" data-failed="{{download.notCopied}}"></p>
+        </div>
+      </div>
+      <div class="window">
+          <picture>
+            <source media="(max-width: 43.75em)" srcset="{{site:base}}assets/img/ia-{{site:lang}}-n.webp" width="644" height="930">
+            <img src="{{site:base}}assets/img/ia-{{site:lang}}.webp" width="1134" height="991" alt="{{hero.capture}}" fetchpriority="high">
+          </picture>
+      </div>
+    </section>
+
+    <section class="functions" id="functions">
+      <h2>{{functions.title}}</h2>
+      <ul>
+          <li>{{icon:services}}<h3>{{functions.servicesTitle}}</h3><p>{{functions.services}}</p></li>
+          <li>{{icon:telemetry}}<h3>{{app:categories.telemetry.title}}</h3><p>{{functions.telemetry}}</p></li>
+          <li>{{icon:ai}}<h3>{{app:categories.ai.title}}</h3><p>{{functions.ai}}</p></li>
+          <li>{{icon:files}}<h3>{{functions.filesTitle}}</h3><p>{{functions.files}}</p></li>
+      </ul>
+    </section>
+
+    <section class="steps panel" id="steps">
+      <div class="words">
+        <h2>{{steps.title}}</h2>
+        <ol>
+          <li><button type="button" aria-pressed="true" data-step="choose"><span class="number">1</span><span><strong>{{steps.chooseTitle}}</strong><span class="detail">{{steps.choose}}</span></span></button></li>
+          <li><button type="button" aria-pressed="false" data-step="read"><span class="number">2</span><span><strong>{{steps.readTitle}}</strong><span class="detail">{{steps.read}}</span></span></button></li>
+          <li><button type="button" aria-pressed="false" data-step="review"><span class="number">3</span><span><strong>{{steps.reviewTitle}}</strong><span class="detail">{{steps.review}}</span></span></button></li>
+        </ol>
+      </div>
+      <div class="window" id="capture" aria-live="polite">
+        <div class="shot current" data-shot="choose">
+          <picture>
+            <source media="(max-width: 43.75em)" srcset="{{site:base}}assets/img/sel-{{site:lang}}-n.webp" width="644" height="930">
+            <img src="{{site:base}}assets/img/sel-{{site:lang}}.webp" width="1604" height="1101" alt="{{steps.chooseCapture}}" loading="lazy">
+          </picture>
+        </div>
+        <div class="shot" data-shot="read">
+          <picture>
+            <source media="(max-width: 43.75em)" srcset="{{site:base}}assets/img/det-{{site:lang}}-n.webp" width="644" height="930">
+            <img src="{{site:base}}assets/img/det-{{site:lang}}.webp" width="1604" height="1101" alt="{{steps.readCapture}}" loading="lazy">
+          </picture>
+        </div>
+        <div class="shot" data-shot="review">
+          <picture>
+            <source media="(max-width: 43.75em)" srcset="{{site:base}}assets/img/rev-{{site:lang}}-n.webp" width="644" height="930">
+            <img src="{{site:base}}assets/img/rev-{{site:lang}}.webp" width="1604" height="1101" alt="{{steps.reviewCapture}}" loading="lazy">
+          </picture>
+        </div>
+      </div>
+    </section>
+
+    <section class="items">
+      <div class="heading">
+        <h2 id="items-title">{{items.title}}</h2>
+        <p>{{items.text}}</p>
+      </div>
+      <table aria-labelledby="items-title">
+        <thead><tr><th scope="col">{{items.name}}</th><th scope="col">{{items.what}}</th><th scope="col">{{items.lose}}</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row">{{icon:ai}}<span>{{app:catalog.copilot.name}}</span></th>
+            <td><b>{{items.what}}</b>{{app:catalog.copilot.what}}</td>
+            <td><b>{{items.lose}}</b>{{app:catalog.copilot.lose}}</td>
+          </tr>
+          <tr>
+            <th scope="row">{{icon:recall}}<span>{{app:catalog.recall.name}}</span></th>
+            <td><b>{{items.what}}</b>{{app:catalog.recall.what}}</td>
+            <td><b>{{items.lose}}</b>{{app:catalog.recall.lose}}</td>
+          </tr>
+          <tr>
+            <th scope="row">{{icon:web-search}}<span>{{app:catalog.busqueda-web.name}}</span></th>
+            <td><b>{{items.what}}</b>{{app:catalog.busqueda-web.what}}</td>
+            <td><b>{{items.lose}}</b>{{app:catalog.busqueda-web.lose}}</td>
+          </tr>
+          <tr>
+            <th scope="row">{{icon:voice}}<span>{{app:catalog.voz-en-linea.name}}</span></th>
+            <td><b>{{items.what}}</b>{{app:catalog.voz-en-linea.what}}</td>
+            <td><b>{{items.lose}}</b>{{app:catalog.voz-en-linea.lose}}</td>
+          </tr>
+          <tr>
+            <th scope="row">{{icon:maps}}<span>{{app:catalog.MapsBroker.name}}</span></th>
+            <td><b>{{items.what}}</b>{{app:catalog.MapsBroker.what}}</td>
+            <td><b>{{items.lose}}</b>{{app:catalog.MapsBroker.lose}}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="undo">
+      <div class="demo">
+        <div class="history">
+          <h3>{{app:history.title}}</h3>
+          <ul data-undone="{{app:history.undone}}" data-disabled="{{app:history.disabled}}">
+          <li><span><strong>{{app:catalog.copilot.name}}</strong><span class="state">{{app:history.disabled}}</span></span><button type="button" aria-label="{{app:history.undo}}: {{app:catalog.copilot.name}}">{{app:history.undo}}</button></li>
+          <li><span><strong>{{app:catalog.busqueda-web.name}}</strong><span class="state">{{app:history.disabled}}</span></span><button type="button" aria-label="{{app:history.undo}}: {{app:catalog.busqueda-web.name}}">{{app:history.undo}}</button></li>
+          <li><span><strong>{{app:catalog.MapsBroker.name}}</strong><span class="state">{{app:history.disabled}}</span></span><button type="button" aria-label="{{app:history.undo}}: {{app:catalog.MapsBroker.name}}">{{app:history.undo}}</button></li>
+          </ul>
+          <div class="all">
+            <button type="button" class="undo-all" data-redo="{{undo.redo}}">{{app:history.undoAll}}</button>
+            <p role="status" data-all="{{undo.allUndone}}"></p>
+          </div>
+        </div>
+        <p class="note">{{undo.demo}}</p>
+      </div>
+      <div class="words">
+        <h2>{{undo.title}}</h2>
+        <p>{{undo.text}}</p>
+        <p class="warning">{{icon:files}}<span>{{undo.files}}</span></p>
+      </div>
+    </section>
+
+    <section class="advanced panel">
+      <div class="words">
+        <h2>{{advanced.title}}</h2>
+        <p>{{advanced.text}}</p>
+        <dl>
+          <div><dt>{{advanced.offlineTitle}}</dt><dd>{{advanced.offline}}</dd></div>
+          <div><dt>{{advanced.openTitle}}</dt><dd>{{advanced.open}} <a href="{{site:repository}}">{{advanced.code}}</a></dd></div>
+        </dl>
+      </div>
+      <div class="window">
+          <picture>
+            <source media="(max-width: 43.75em)" srcset="{{site:base}}assets/img/adv-{{site:lang}}-n.webp" width="644" height="930">
+            <img src="{{site:base}}assets/img/adv-{{site:lang}}.webp" width="1134" height="1181" alt="{{advanced.capture}}" loading="lazy">
+          </picture>
+      </div>
+    </section>
+
+    <section class="questions" id="questions">
+      <h2>{{questions.title}}</h2>
+      <div>
+          <details><summary>{{questions.fast}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><p>{{questions.fastAnswer}}</p></details>
+          <details><summary>{{questions.safe}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><p>{{questions.safeAnswer}}</p></details>
+          <details><summary>{{questions.permission}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><p>{{questions.permissionAnswer}}</p></details>
+          <details><summary>{{questions.update}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><p>{{questions.updateAnswer}}</p></details>
+          <details><summary>{{questions.passwords}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><p>{{questions.passwordsAnswer}}</p></details>
+          <details><summary>{{questions.uninstall}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><p>{{questions.uninstallAnswer}}</p></details>
+      </div>
+    </section>
+
+    <section class="close panel" id="download">
+      <div class="left" aria-hidden="true">{{icon:telemetry}}{{icon:ai}}</div>
+      <div class="words">
+        <h2>{{close.title}}</h2>
+        <div class="download">
+          <a class="button" href="{{site:download}}" data-download data-copy="{{download.copy}}">{{download.button}}</a>
+          <p class="needs" data-copy="{{download.copyNote}}">{{download.needs}}</p>
+          <p class="result" role="status" data-copied="{{download.copied}}" data-failed="{{download.notCopied}}"></p>
+        </div>
+      </div>
+      <div class="right" aria-hidden="true">{{icon:recall}}{{icon:maps}}</div>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand" href="#top"><img src="{{site:base}}assets/icon.svg" width="30" height="30" alt="">{{app:app.name}}</a>
+    <ul>
+      <li><a href="{{site:repository}}">{{footer.code}}</a></li>
+      <li><a href="{{site:license}}">{{footer.license}}</a></li>
+      <li><a href="{{site:otherPage}}" lang="{{site:otherLang}}" hreflang="{{site:otherLang}}">{{nav.other}}</a></li>
+      <li><a href="#top">{{footer.top}}</a></li>
+    </ul>
+    <p>{{footer.author}} {{site:version}}. {{footer.trademark}}</p>
+  </footer>
+</body>
+</html>

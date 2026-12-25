@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>A window with its blind half down</title>
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5C63DB"/>
+      <stop offset="1" stop-color="#3A3F9E"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFC24A"/>
+      <stop offset="1" stop-color="#F2762E"/>
+    </linearGradient>
+    <clipPath id="glass"><rect x="8" y="8" width="32" height="32" rx="4"/></clipPath>
+  </defs>
+  <rect x="3" y="3" width="42" height="42" rx="9" fill="url(#frame)"/>
+  <rect x="8" y="8" width="32" height="32" rx="4" fill="url(#sky)"/>
+  <g clip-path="url(#glass)">
+    <circle cx="19" cy="40" r="8" fill="#FFF1C9"/>
+    <circle cx="33.6" cy="33" r="2.4" fill="#F1F2FF"/>
+    <rect x="8" y="8" width="32" height="5" rx="0" fill="#F1F2FF"/>
+    <rect x="8" y="15" width="32" height="5" rx="0" fill="#F1F2FF"/>
+    <rect x="8" y="22" width="32" height="5" rx="0" fill="#F1F2FF"/>
+    <rect x="32.8" y="27" width="1.6" height="5" rx="0" fill="#F1F2FF"/>
+  </g>
+</svg>

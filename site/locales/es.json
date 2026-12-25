@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "title": "{name}: un Windows más limpio",
+    "description": "Desactiva servicios, telemetría y funciones de IA de Windows 11 sabiendo qué pierdes, y vuelve atrás cuando quieras. Gratis y de código abierto."
+  },
+  "nav": {
+    "skip": "Saltar al contenido",
+    "label": "Secciones",
+    "functions": "Funciones",
+    "steps": "Cómo funciona",
+    "questions": "Preguntas",
+    "download": "Descargar",
+    "other": "English"
+  },
+  "hero": {
+    "titleStart": "Un Windows",
+    "titleEnd": "más limpio",
+    "text": "Apaga lo que no usas, sabiendo qué hace y qué pierdes. Y vuelve atrás cuando quieras.",
+    "capture": "La app en la página Funciones de IA, con Copilot, Recall y otras funciones bloqueadas."
+  },
+  "download": {
+    "button": "Descargar gratis",
+    "needs": "Para Windows 11 de 64 bits. En español e inglés.",
+    "copy": "Copiar enlace para tu PC",
+    "copyNote": "La app se instala en un PC con Windows 11. Copia el enlace y ábrelo allí.",
+    "copied": "Enlace copiado. Ábrelo en tu PC.",
+    "notCopied": "No se ha podido copiar. Escribe esta dirección en tu PC:"
+  },
+  "functions": {
+    "title": "Todo lo que puedes revisar",
+    "servicesTitle": "Servicios e inicio",
+    "services": "Desactiva lo que Windows ejecuta en segundo plano y los programas que se abren al iniciar sesión.",
+    "telemetry": "Limita los datos de uso y diagnóstico que Windows recopila o envía.",
+    "ai": "Bloquea Copilot, Recall y la IA de Paint, Edge y el Bloc de notas.",
+    "filesTitle": "Archivos y rastros",
+    "files": "Borra temporales, cachés e historial de navegación, por grupos o uno a uno."
+  },
+  "steps": {
+    "title": "Primero lo lees, luego decides",
+    "chooseTitle": "Elige",
+    "choose": "Nada viene marcado. El modo sencillo solo muestra lo que tiene poco riesgo.",
+    "readTitle": "Lee qué pierdes",
+    "read": "Cada elemento dice para qué sirve, qué dejará de funcionar y qué riesgo tiene.",
+    "reviewTitle": "Revisa y aplica",
+    "review": "Ves todos los cambios juntos y los aceptas con un solo permiso de administrador.",
+    "chooseCapture": "La página Servicios con dos elementos marcados: Mapas sin conexión y Modo de demostración en tiendas.",
+    "readCapture": "Escáneres y cámaras antiguas, abierto: qué pierdes al desactivarlo y su riesgo, que es bajo.",
+    "reviewCapture": "El cuadro Revisar cambios, con el estado de cada elemento antes y después, y los botones Desactivar y Cancelar."
+  },
+  "items": {
+    "title": "Sin letra pequeña",
+    "text": "Estas son las explicaciones de la app, tal como las verás antes de desactivar algo.",
+    "name": "Elemento",
+    "what": "Qué hace",
+    "lose": "Qué pierdes"
+  },
+  "undo": {
+    "title": "¿Te arrepientes? Deshazlo",
+    "text": "Antes de cambiar algo en Windows, la app guarda cómo estaba. Desde el Historial lo recuperas, uno a uno o todo a la vez.",
+    "files": "Los archivos y rastros que borres no se pueden recuperar. La app te lo avisa antes.",
+    "demo": "Pruébalo aquí. Es una demostración y no cambia nada en tu equipo.",
+    "redo": "Empezar de nuevo",
+    "allUndone": "Todo vuelve a estar como antes."
+  },
+  "advanced": {
+    "title": "Y si sabes de esto, míralo todo",
+    "text": "El modo avanzado añade el nombre técnico, el tipo de inicio, las dependencias y la ruta de cada servicio.",
+    "offlineTitle": "Funciona sin conexión",
+    "offline": "No recopila ni envía ningún dato.",
+    "openTitle": "Código abierto",
+    "open": "Con licencia GPL-3.0. Puedes comprobar lo que hace.",
+    "code": "Ver el código",
+    "capture": "El modo avanzado, con el servicio StiSvc abierto: tipo de inicio, dependencias y ruta."
+  },
+  "questions": {
+    "title": "Preguntas frecuentes",
+    "fast": "¿Hará que mi PC vaya más rápido?",
+    "fastAnswer": "No lo prometemos, porque no lo hemos medido. Sirve para decidir qué funciona en tu Windows y para liberar espacio borrando lo que sobra.",
+    "safe": "¿Puedo estropear algo?",
+    "safeAnswer": "Lo esencial de Windows no aparece en la app. Al empezar solo ves elementos de riesgo bajo, y lo que cambies en Windows se puede deshacer.",
+    "permission": "¿Por qué pide permiso de administrador?",
+    "permissionAnswer": "Windows lo exige para cambiar servicios y ajustes del sistema. Para mirar no hace falta: la app solo lo pide cuando aplicas un cambio que lo necesita.",
+    "update": "¿Qué pasa cuando Windows se actualiza?",
+    "updateAnswer": "Una actualización puede volver a activar algo o añadir funciones nuevas. Abre la app, mira qué está activo y decide otra vez.",
+    "passwords": "¿Borra mis contraseñas?",
+    "passwordsAnswer": "No. Al borrar el historial de Chrome, Edge, Brave o Firefox no se tocan las contraseñas, las cookies, las sesiones ni los favoritos.",
+    "uninstall": "¿Y si desinstalo la app?",
+    "uninstallAnswer": "Tus cambios siguen en Windows y su historial se conserva. Si quieres deshacerlos, hazlo antes o vuelve a instalarla."
+  },
+  "close": {
+    "title": "Decide qué se queda en tu Windows"
+  },
+  "footer": {
+    "code": "Código fuente",
+    "license": "Licencia GPL-3.0",
+    "top": "Volver arriba",
+    "author": "© 2026 Felipe Lagos. Versión",
+    "trademark": "Windows es una marca de Microsoft. Esta app es independiente y no tiene relación con Microsoft."
+  }
+}

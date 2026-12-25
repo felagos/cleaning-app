@@ -77,3 +77,13 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | Versión 0.2.0 | Hay funciones nuevas y sigue siendo compatible. Para la 1.0 faltan decisiones |
 | 25/12/2026 | GPL-3.0, solo esa versión, a nombre de Felipe Lagos | Con MIT se podría distribuir una copia cerrada sin enseñar los cambios |
 | 25/12/2026 | «Acerca de» no enlaza al código | El repositorio es privado y el enlace no funcionaría |
+
+## Landing
+
+| Fecha | Decisión | Motivo o alternativa descartada |
+|---|---|---|
+| 25/12/2026 | Portada habitual de la categoría, con la estructura de Sweepy | Se descartaron un álbum de cromos y una fachada con persianas |
+| 25/12/2026 | Convence primero a personas sin conocimientos técnicos y la acción es descargar | En el móvil, el botón copia el enlace: allí no se puede instalar |
+| 25/12/2026 | Página estática generada con Python, sin analítica, cookies ni peticiones a otros servidores | Sería incoherente con lo que promete la app |
+| 25/12/2026 | Las explicaciones salen de los textos de la app; el resto, de `site/locales` | Las pruebas de la app fallan con textos que ella no usa |
+| 25/12/2026 | Capturas reales, con el texto al 150 % y el acento pasado a azul | El azul es el predeterminado de Windows. Se hicieron con una copia que guarda sus preferencias aparte |
