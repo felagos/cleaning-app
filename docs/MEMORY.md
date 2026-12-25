@@ -63,7 +63,8 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 24/12/2026 | Los elementos están en el código, no en un CSV | El CSV del análisis inicial se eliminó |
 | 24/12/2026 | El permiso se pide al aplicar, con un proceso aparte | La ventana nunca se ejecuta como administrador |
 | 25/12/2026 | Al borrar, cada elemento se abre, se comprueba dónde está de verdad y se borra lo que se abrió (`removal.rs`) | Cualquier usuario puede escribir en las carpetas de informes de errores y cambiarlas por un enlace a mitad de la limpieza. Bloquear solo la carpeta no lo impide |
-| 25/12/2026 | La limpieza como administrador activa RedirectionGuard y, si Windows no lo ofrece, no borra nada | Es la protección que recomienda Microsoft. No se activa en los demás cambios: algunos programas se instalan con enlaces legítimos y parecería que faltan |
+| 25/12/2026 | La limpieza como administrador activa RedirectionGuard y, si Windows no lo ofrece, no borra nada | Es la protección que recomienda Microsoft. También se activa al borrar si alguien abre la ventana como administrador. No se activa en los demás cambios: la app no podría comprobar los programas instalados con enlaces legítimos |
+| 25/12/2026 | Una copia con un carácter nulo se rechaza y no se cambia nada | Windows separa con ellos las copias guardadas, y una se partiría en dos |
 
 ## Distribución
 

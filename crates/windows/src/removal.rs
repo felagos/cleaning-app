@@ -3,7 +3,10 @@
 //! file and folder is opened first, its real location is checked, and what was opened is deleted.
 //!
 //! While something is open here nobody can rename it or delete it. So its parent folder is not empty,
-//! and Windows only turns empty folders into links: the path stays valid until it is closed.
+//! and Windows only turns empty folders into links: the path still leads to it until it is closed.
+//! That says nothing about what an open folder has inside: someone may empty it and turn it into a
+//! link. Then the names read from it belong to another place, and that is why the location of each of
+//! them is checked too.
 
 use std::fs::{self, File, OpenOptions};
 use std::io;
@@ -25,7 +28,7 @@ use windows::Win32::System::Threading::{ProcessRedirectionTrustPolicy, SetProces
 use crate::error::is;
 
 /// Asks Windows not to let this process follow folder links created by regular users
-/// (RedirectionGuard). It cannot be undone, and older versions of Windows do not have it.
+/// (RedirectionGuard). It cannot be undone, asking again is harmless, and older versions of Windows do not have it.
 pub fn refuse_untrusted_links() -> bool {
     // `EnforceRedirectionTrust`, the first bit of PROCESS_MITIGATION_REDIRECTION_TRUST_POLICY.
     static ENFORCE: u32 = 1;

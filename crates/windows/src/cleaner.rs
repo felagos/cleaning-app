@@ -1,7 +1,8 @@
 //! Measures and deletes. What is deleted here cannot be recovered.
 
 use crate::browser_history;
-use crate::removal::{delete_path, without_links};
+use crate::elevation::is_admin;
+use crate::removal::{delete_path, refuse_untrusted_links, without_links};
 use cleaner_core::cleanup::Base::{Local, LocalLow, Profile, ProgramData, Roaming, Windows};
 use cleaner_core::cleanup::Filter::{Everything, Named};
 use cleaner_core::cleanup::{App, Balance, Base, Filter, Finding, Origin, Piece, Target, Zone};
@@ -37,6 +38,10 @@ impl Cleaner for WindowsCleaner {
     }
 
     fn delete(&self, pieces: &[Piece]) -> Balance {
+        // The window is not elevated, unless someone opens it as administrator on purpose.
+        if is_admin() && !refuse_untrusted_links() {
+            return Balance { skipped: pieces.iter().map(|p| p.items.max(1)).sum(), ..Default::default() };
+        }
         delete(pieces)
     }
 }

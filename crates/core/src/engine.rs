@@ -118,8 +118,12 @@ fn execute(
     system: &System,
     store: &dyn HistoryStore,
 ) -> TextResult<()> {
-    // A backup that cannot be read back is useless: better not to change anything.
-    let exact = |p: &Step| Backup::from_text(&p.backup.to_text()).as_ref() == Some(&p.backup);
+    // A backup that cannot be read back is useless: better not to change anything. Windows stores the
+    // backups one after another, separated by null characters, so none can have one inside.
+    let exact = |p: &Step| {
+        let text = p.backup.to_text();
+        !text.contains('\0') && Backup::from_text(&text).as_ref() == Some(&p.backup)
+    };
     let steps = match proposal.steps {
         Ok(p) if p.is_empty() => return Ok(()),
         Ok(p) if p.iter().all(exact) => Ok(p),
@@ -337,6 +341,7 @@ mod tests {
             "forbidden",
             Mechanism::Settings { groups: &[&[rule(r"A\C")], &[rule("Forbidden")]], absent_means_disabled: false },
         ),
+        item("null", Mechanism::Settings { groups: &[&[rule("A\0B")]], absent_means_disabled: false }),
     ];
     const AREA: Catalog = Catalog(ITEMS);
 
@@ -382,6 +387,18 @@ mod tests {
         let e = m.history().remove(0);
         assert_eq!((e.situation, e.error.clone()), (Situation::Failed, Message::new("errors.denied")));
         assert!(!e.can_undo());
+        assert_eq!(m.snapshot(), before);
+    }
+
+    /// Windows separates the stored backups with null characters: one inside would split it in two.
+    #[test]
+    fn nothing_changes_if_the_backup_has_a_null_character() {
+        let m = Memory::default();
+        let before = m.snapshot();
+        apply_to(&AREA, Mode::Disable, &m, "1", &["null"]);
+        let e = m.history().remove(0);
+        assert_eq!((e.situation, e.error.clone()), (Situation::Failed, Message::new("errors.noExactCopy")));
+        assert!(e.backups.is_empty());
         assert_eq!(m.snapshot(), before);
     }
 

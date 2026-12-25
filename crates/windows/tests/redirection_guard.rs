@@ -18,7 +18,8 @@ fn links_created_by_a_regular_user_are_not_followed() {
     assert!(done.unwrap().status.success());
 
     let before = fs::read(link.join("a.txt"));
-    let protected = cleaner_windows::refuse_untrusted_links();
+    // Twice, as each deletion asks for it.
+    let protected = cleaner_windows::refuse_untrusted_links() && cleaner_windows::refuse_untrusted_links();
     let after = fs::read(link.join("a.txt"));
     let direct = fs::read(folder.join(r"outside\a.txt"));
     let _ = fs::remove_dir(&link);
