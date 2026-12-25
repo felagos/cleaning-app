@@ -1,2 +1,6 @@
 /* Where it goes and how wide it is depends on what surrounds it, which can also change its corners and shadow. */
-.capture { width: 100%; border-radius: var(--capture-radius, 12px 0 0 0); box-shadow: var(--capture-shadow, var(--window-shadow)); }
+.capture {
+  width: 100%;
+  border-radius: var(--capture-radius, 12px 0 0 0);
+  box-shadow: var(--capture-shadow, var(--window-shadow));
+}

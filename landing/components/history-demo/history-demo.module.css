@@ -1,25 +1,112 @@
-.history { background: var(--ground); border-radius: 14px; padding: 1.5rem; box-shadow: 0 1rem 2.5rem rgb(92 58 0 / 0.2); }
-.history ul { margin: 1rem 0; }
+.history {
+  background: var(--ground);
+  border-radius: 14px;
+  padding: 1.5rem;
+  box-shadow: 0 1rem 2.5rem rgb(92 58 0 / 0.2);
+}
 
-.row { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-top: 1px solid var(--line); }
-.row strong { display: block; line-height: 1.3; transition: color 0.3s var(--delay); }
-.row::before { content: ""; position: absolute; inset: 0 -0.75rem; z-index: -1; border-radius: 8px; background: var(--amber); opacity: 0; }
-.undone strong { color: var(--action); }
-.undone::before { animation: confirm 0.9s ease-out var(--delay); }
-.state { font-size: 1rem; color: var(--soft); }
+.history ul {
+  margin: 1rem 0;
+}
 
-@keyframes confirm { 15% { opacity: 1; } }
+.row {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+}
 
-.history button { flex: none; border: 1px solid #7488ab; background: #fff; border-radius: 8px; padding: 0.5rem 0.95rem; font-size: 1rem; font-weight: 700; transition: background 0.2s, opacity 0.2s var(--delay, 0s), visibility 0.2s var(--delay, 0s), var(--press); }
-.history button:hover { background: var(--pale); }
-.history button:active { transform: var(--pressed); }
-.history button:disabled { opacity: 0; visibility: hidden; }
+.row strong {
+  display: block;
+  line-height: 1.3;
+  transition: color 0.3s var(--delay);
+}
 
-.all { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
-.all p { font-size: 1rem; font-weight: 700; }
-.history .undoAll { background: var(--action); border-color: var(--action); color: #fff; }
-.history .undoAll:hover { background: var(--action-dark); }
+.row::before {
+  content: "";
+  position: absolute;
+  inset: 0 -0.75rem;
+  z-index: -1;
+  border-radius: 8px;
+  background: var(--amber);
+  opacity: 0;
+}
+
+.undone strong {
+  color: var(--action);
+}
+
+.undone::before {
+  animation: confirm 0.9s ease-out var(--delay);
+}
+
+.state {
+  font-size: 1rem;
+  color: var(--soft);
+}
+
+@keyframes confirm {
+  15% {
+    opacity: 1;
+  }
+}
+
+.history button {
+  flex: none;
+  border: 1px solid #7488ab;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.5rem 0.95rem;
+  font-size: 1rem;
+  font-weight: 700;
+  transition:
+    background 0.2s,
+    opacity 0.2s var(--delay, 0s),
+    visibility 0.2s var(--delay, 0s),
+    var(--press);
+}
+
+.history button:hover {
+  background: var(--pale);
+}
+
+.history button:active {
+  transform: var(--pressed);
+}
+
+.history button:disabled {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.all p {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.history .undoAll {
+  background: var(--action);
+  border-color: var(--action);
+  color: #fff;
+}
+
+.history .undoAll:hover {
+  background: var(--action-dark);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .row { --delay: 0ms !important; }
+  .row {
+    --delay: 0ms !important;
+  }
 }

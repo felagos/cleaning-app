@@ -1,9 +1,32 @@
 /* The note and the result take the same place, so that the page does not move. */
-.messages { display: grid; margin-top: 0.9rem; font-size: 1rem; }
-.messages > * { grid-area: 1 / 1; transition: opacity 0.2s, visibility 0.2s; }
-.note { color: var(--soft); }
-.result { font-weight: 700; overflow-wrap: anywhere; }
+.messages {
+  display: grid;
+  margin-top: 0.9rem;
+  font-size: 1rem;
+}
+
+.messages > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+
+.note {
+  color: var(--soft);
+}
+
+.result {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
 
 /* The result only fades: hidden, a screen reader would not announce it. */
-.messages:not(.copied) .result { opacity: 0; }
-.copied .note { opacity: 0; visibility: hidden; }
+.messages:not(.copied) .result {
+  opacity: 0;
+}
+
+.copied .note {
+  opacity: 0;
+  visibility: hidden;
+}

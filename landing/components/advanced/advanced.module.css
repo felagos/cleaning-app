@@ -1,22 +1,82 @@
-.advanced { border-radius: var(--panel-radius); overflow: hidden; background: var(--ink); color: #fff; display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 14fr); min-height: 38rem; --focus: var(--amber); }
-.words { padding: clamp(3rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 3rem) clamp(3rem, 5vw, 4.5rem) var(--inside); align-self: center; }
-.words > p { margin-top: 1.25rem; color: #d3def2; }
-.words dl { margin-top: 2rem; display: grid; gap: 1.25rem; }
-.words dt { font-weight: 800; font-size: 1.1875rem; }
-.words dd { margin: 0.1rem 0 0; color: #d3def2; }
-.words a { color: #fff; font-weight: 700; }
+.advanced {
+  border-radius: var(--panel-radius);
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  grid-template-columns: minmax(0, 10fr) minmax(0, 14fr);
+  min-height: 38rem;
+  --focus: var(--amber);
+}
 
-.side { position: relative; --capture-shadow: 0 1.6rem 4rem rgb(0 0 0 / 0.4); --capture-radius: 0 0 0 12px; }
+.words {
+  padding: clamp(3rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 3rem) clamp(3rem, 5vw, 4.5rem) var(--inside);
+  align-self: center;
+}
+
+.words > p {
+  margin-top: 1.25rem;
+  color: #d3def2;
+}
+
+.words dl {
+  margin-top: 2rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.words dt {
+  font-weight: 800;
+  font-size: 1.1875rem;
+}
+
+.words dd {
+  margin: 0.1rem 0 0;
+  color: #d3def2;
+}
+
+.words a {
+  color: #fff;
+  font-weight: 700;
+}
+
+.side {
+  position: relative;
+  --capture-shadow: 0 1.6rem 4rem rgb(0 0 0 / 0.4);
+  --capture-radius: 0 0 0 12px;
+}
+
 /* The window enters from the top: the details are at its bottom. */
-.window { position: absolute; left: 0; bottom: 4rem; width: 100%; }
+.window {
+  position: absolute;
+  left: 0;
+  bottom: 4rem;
+  width: 100%;
+}
 
 @media (max-width: 68em) {
-  .advanced { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .words { padding: clamp(2.5rem, 7vw, 4rem) var(--inside) 0; }
-  .side { margin: 2.5rem 0 2.5rem var(--inside); }
-  .window { position: static; }
+  .advanced {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .words {
+    padding: clamp(2.5rem, 7vw, 4rem) var(--inside) 0;
+  }
+
+  .side {
+    margin: 2.5rem 0 2.5rem var(--inside);
+  }
+
+  .window {
+    position: static;
+  }
 }
 
 @media (max-width: 43.75em) {
-  .side { margin: 2.5rem var(--inside) 0; max-height: 27rem; --capture-radius: 12px 12px 0 0; }
+  .side {
+    margin: 2.5rem var(--inside) 0;
+    max-height: 27rem;
+    --capture-radius: 12px 12px 0 0;
+  }
 }

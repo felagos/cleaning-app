@@ -1,24 +1,91 @@
-.questions { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 15fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
-.question { border-bottom: 1px solid var(--line); }
-.question summary { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding: 1.15rem 0; font-size: 1.25rem; font-weight: 700; line-height: 1.35; cursor: pointer; list-style: none; }
-.question summary::-webkit-details-marker { display: none; }
-.question summary:hover { color: var(--action); }
-.question summary svg { flex: none; width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s var(--ease); }
-.question[open] summary svg { transform: rotate(180deg); }
-.question p { padding: 0 3rem 1.5rem 0; max-width: 42em; color: var(--soft); }
+.questions {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 15fr);
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  align-items: start;
+}
+
+.question {
+  border-bottom: 1px solid var(--line);
+}
+
+.question summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.15rem 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  list-style: none;
+}
+
+.question summary::-webkit-details-marker {
+  display: none;
+}
+
+.question summary:hover {
+  color: var(--action);
+}
+
+.question summary svg {
+  flex: none;
+  width: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s var(--ease);
+}
+
+.question[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.question p {
+  padding: 0 3rem 1.5rem 0;
+  max-width: 42em;
+  color: var(--soft);
+}
 
 /* Where this is not supported, the answer opens at once. */
 @supports selector(::details-content) and (interpolate-size: allow-keywords) {
-  .question { interpolate-size: allow-keywords; }
-  .question::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 0.2s ease-out, opacity 0.2s, content-visibility 0.2s allow-discrete; }
-  .question[open]::details-content { block-size: auto; opacity: 1; transition-duration: 0.3s; }
+  .question {
+    interpolate-size: allow-keywords;
+  }
+
+  .question::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size 0.2s ease-out,
+      opacity 0.2s,
+      content-visibility 0.2s allow-discrete;
+  }
+
+  .question[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+    transition-duration: 0.3s;
+  }
 }
 
 @media (max-width: 68em) {
-  .questions { grid-template-columns: minmax(0, 1fr); }
+  .questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .question summary svg { transition: none; }
-  .question::details-content { transition: opacity 0.2s; }
+  .question summary svg {
+    transition: none;
+  }
+
+  .question::details-content {
+    transition: opacity 0.2s;
+  }
 }
