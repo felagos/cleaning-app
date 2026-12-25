@@ -60,7 +60,7 @@ Only the small arrow next to “Cleanup” in the menu keeps its size. `ui::Layo
 
 - The stored text above, and the format of `Message::to_text`. It is needed to undo past changes. There are tests that pin it down.
 - The elevated process only accepts identifiers recognized by an area, and it looks the items up again on its own.
-- The elevated process only deletes files through `crates/windows/src/removal.rs`, never with `std::fs`: a regular user may swap a folder for a link after it was checked.
+- The elevated process never deletes files by path with `std::fs`. Cleanup goes through `crates/windows/src/removal.rs`, and startup shortcuts through `files.rs`, which checks what it opened in the same way: a regular user may swap a folder for a link after it was checked.
 
 ## Tests
 

@@ -47,7 +47,23 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 - Las pruebas que cierran aplicaciones van con `--test-threads=1`: comparten el mismo programa falso.
 - El Explorador guarda los iconos en caché: puede mostrar uno antiguo aunque el archivo lleve el nuevo.
 
+## Seguridad
+
+El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan vulnerabilidades altas ni medias conocidas.
+
+- **Corregido** (`bf09417`): un programa sin permisos podía desviar la limpieza de errores de Windows y hacer que se borraran, como administrador, archivos de otra carpeta. Los `.exe` e instaladores generados antes de ese commit tienen el fallo: no hay que repartirlos.
+- **Reforzado** (`5211f25`): borrado con la ventana abierta como administrador, y copias del historial con caracteres nulos.
+- **Condición del diseño:** la aplicación debe estar en Archivos de programa. Un `.exe` suelto en una carpeta donde cualquiera puede escribir carga las bibliotecas que encuentre a su lado.
+
 ## Pendiente
+
+**Por corregir, de la auditoría**
+
+- Pérdida de datos, lo primero: si Windows falla a mitad de borrar una clave del registro, `restore` (`engine.rs`) ve que la clave existe y no repone lo borrado. El cambio queda como «fallido» y no se puede deshacer. Visto en el código, sin reproducir.
+- Gravedad baja: `file_state_of` (`files.rs`) solo descarta las rutas de red que empiezan por `\\`. Pasan `//servidor/x.exe` y `//./pipe/x`, y al quitar un resto la aplicación contacta con ese servidor como administrador. Arreglo: aceptar solo rutas con letra de unidad.
+- Los nombres con caracteres nulos dentro de una clave copiada no se rechazan, y la copia no sería exacta. Solo afecta al registro del usuario.
+- La copia temporal de `places.sqlite` (`browser_history.rs`) debería crearse solo si no existe. Importa si la ventana se abre como administrador.
+- La Papelera en unidades creadas con `subst` podría omitir elementos desde `bf09417`.
 
 **Por decidir**
 
@@ -59,6 +75,7 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 
 **Sin comprobar en condiciones reales**
 
+- La limpieza como administrador con las protecciones nuevas, y el borrado en memorias USB, que usa otro método.
 - Borrar el historial de Chrome, Edge y Brave reales, y cerrar esas aplicaciones, Discord o VS Code. Se probó con programas falsos y con un perfil de prueba de Firefox.
 - «Volver a activar» con permiso de administrador, y con aplicaciones de Microsoft Store.
 - `make install` completo. Se probó con un instalador simulado.
