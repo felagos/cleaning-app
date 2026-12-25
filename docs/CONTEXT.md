@@ -13,7 +13,7 @@ Punto de partida para quien retome el proyecto, sea una persona o un asistente. 
 | [PRODUCT.md](PRODUCT.md) | Usuarios, alcance, compromisos y principios |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Estructura del código, cómo añadir funciones y qué no se puede cambiar |
 | [MEMORY.md](MEMORY.md) | Decisiones tomadas, motivos y alternativas descartadas |
-| [LICENSE](LICENSE), [THIRD-PARTY.txt](THIRD-PARTY.txt) | Licencia y avisos de las bibliotecas |
+| [LICENSE](../LICENSE), [THIRD-PARTY.txt](../THIRD-PARTY.txt) | Licencia y avisos de las bibliotecas |
 
 ## Comandos
 
@@ -31,6 +31,7 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 ## Normas de trabajo
 
 - Código, comentarios, pruebas y mensajes de commit, en inglés. `PRODUCT.md`, este archivo y `MEMORY.md`, en español.
+- Los documentos `.md` van en `docs/`. Solo `CLAUDE.md` queda en la raíz, donde Claude Code lo busca.
 - Ningún texto visible va escrito en el código: va en `crates/i18n/locales/es.json` y `en.json`.
 - Commits en local. Se sube a GitHub solo cuando se pide.
 - Las pruebas usan datos propios. No se cierran las aplicaciones reales del usuario, no se borra su historial ni se deshacen los cambios que aplicó.
