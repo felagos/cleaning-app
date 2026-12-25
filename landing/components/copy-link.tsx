@@ -23,10 +23,13 @@ export function CopyLink({ label, note, copied, failed }: Props) {
       <button type="button" className="button" onClick={copy}>
         {label}
       </button>
-      <p className="needs">{note}</p>
-      <p className="result" role="status">
-        {result}
-      </p>
+      {/* Both take the same place, so that the page does not move. */}
+      <div className={result ? "note-or-result copied" : "note-or-result"}>
+        <p className="needs">{note}</p>
+        <p className="needs result" role="status">
+          {result}
+        </p>
+      </div>
     </div>
   );
 }

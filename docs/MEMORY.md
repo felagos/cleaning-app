@@ -89,5 +89,6 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | Next.js con Bun, generada en el servidor en cada visita. La carpeta pasa de `site/` a `landing/` | El servidor elige el idioma y reconoce los móviles antes de enviar la página. A cambio, necesita un servidor encendido |
 | 25/12/2026 | Dependencias con versión exacta y solo las imprescindibles | Sin Tailwind ni bibliotecas de traducción o animación |
 | 25/12/2026 | Sin analítica, cookies ni peticiones a otros servidores. La telemetría de Next.js, desactivada | Sería incoherente con lo que promete la app |
+| 25/12/2026 | Animaciones solo donde algo cambia o confirma una acción, con la persiana como idea común | Se descartaron las secciones que aparecen al bajar, los iconos en bucle y los pasos que avanzan solos |
 | 25/12/2026 | Las explicaciones salen de los textos de la app; el resto, de `landing/locales` | Las pruebas de la app fallan con textos que ella no usa |
 | 25/12/2026 | Capturas reales, con el texto al 150 % y el acento pasado a azul | El azul es el predeterminado de Windows. Se hicieron con una copia que guarda sus preferencias aparte |

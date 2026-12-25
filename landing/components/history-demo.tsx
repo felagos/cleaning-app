@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 
 type Props = {
   title: string;
@@ -8,9 +8,13 @@ type Props = {
   words: { disabled: string; undone: string; undo: string; undoAll: string; redo: string; allUndone: string };
 };
 
+/** Between one row and the next, when all are undone together. */
+const STAGGER = 60;
+
 /** Demo of the history of the application. It changes nothing. */
 export function HistoryDemo({ title, items, words }: Props) {
-  const [undone, setUndone] = useState<ReadonlySet<string>>(new Set());
+  // Each item undone, with the delay of its confirmation in milliseconds.
+  const [undone, setUndone] = useState<ReadonlyMap<string, number>>(new Map());
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const all = useRef<HTMLButtonElement>(null);
   const done = undone.size === items.length;
@@ -19,7 +23,12 @@ export function HistoryDemo({ title, items, words }: Props) {
     // A disabled button loses the focus: it goes to the next one that works.
     const next = items.find((other) => other !== item && !undone.has(other));
     (next === undefined ? all.current : buttons.current.get(next))?.focus();
-    setUndone(new Set([...undone, item]));
+    setUndone(new Map([...undone, [item, 0]]));
+  }
+
+  function undoAll() {
+    const left = items.filter((item) => !undone.has(item));
+    setUndone(new Map([...undone, ...left.map((item, i) => [item, i * STAGGER] as const)]));
   }
 
   return (
@@ -27,7 +36,11 @@ export function HistoryDemo({ title, items, words }: Props) {
       <h3>{title}</h3>
       <ul>
         {items.map((item) => (
-          <li key={item} className={undone.has(item) ? "undone" : undefined}>
+          <li
+            key={item}
+            className={undone.has(item) ? "undone" : undefined}
+            style={{ "--delay": `${undone.get(item) ?? 0}ms` } as CSSProperties}
+          >
             <span>
               <strong>{item}</strong>
               <span className="state">{undone.has(item) ? words.undone : words.disabled}</span>
@@ -48,7 +61,7 @@ export function HistoryDemo({ title, items, words }: Props) {
         ))}
       </ul>
       <div className="all">
-        <button type="button" className="undo-all" ref={all} onClick={() => setUndone(new Set(done ? [] : items))}>
+        <button type="button" className="undo-all" ref={all} onClick={done ? () => setUndone(new Map()) : undoAll}>
           {done ? words.redo : words.undoAll}
         </button>
         <p role="status">{done ? words.allUndone : ""}</p>

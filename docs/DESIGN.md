@@ -87,6 +87,16 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
 - **Ilustraciones:** `landing/components/icons.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
 
+## Motion
+
+La idea común es la persiana del icono: las ventanas de la aplicación se descubren de arriba abajo.
+
+- **Ventanas:** la de la portada entra una vez. En los pasos, la captura nueva baja sobre la anterior en 0,45 s, y la anterior sigue opaca hasta quedar tapada.
+- **Confirmaciones:** la fila deshecha se ilumina en ámbar, y «Deshacer todo» recorre las filas cada 60 ms. El aviso de copiado ocupa el sitio de la nota para no mover la página.
+- **Respuestas:** se despliegan en 0,3 s y se cierran en 0,2 s.
+- **Botones:** al pulsarlos se encogen un 2 % en 0,16 s, todos igual (`--press`).
+- **Movimiento reducido:** nada se desplaza ni cambia de tamaño, pero quedan los fundidos y los colores.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -97,4 +107,5 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 ### Don't:
 
 - **Don't** prometer velocidad ni mostrar cifras, testimonios o insignias que no existan.
+- **Don't** animar las secciones al bajar, los iconos en bucle ni los pasos solos.
 - **Don't** cargar analítica, cookies ni nada de otros servidores.

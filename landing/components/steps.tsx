@@ -26,11 +26,13 @@ export function Steps({ title, steps }: { title: string; steps: Step[] }) {
         </ol>
       </div>
       <div className="window" aria-live="polite">
-        {steps.map((step, i) => (
-          <div key={step.id} className={i === current ? "shot current" : "shot"} data-shot={step.id}>
-            {step.capture}
-          </div>
-        ))}
+        <div className="frame">
+          {steps.map((step, i) => (
+            <div key={step.id} className={i === current ? "shot current" : "shot"} data-shot={step.id}>
+              {step.capture}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

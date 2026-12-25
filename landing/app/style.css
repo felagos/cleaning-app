@@ -11,6 +11,8 @@
   --inside: clamp(1.5rem, 4.6vw, 4rem);
   --gap: clamp(5rem, 9vw, 8.5rem);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* All the buttons answer to being pressed in the same way. */
+  --press: transform 0.16s ease-out;
   color-scheme: light;
   accent-color: var(--action);
   scrollbar-color: #8ea6cb var(--ground);
@@ -55,15 +57,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
   line-height: 1.25;
   text-align: center;
   text-decoration: none;
-  transition: background 0.2s, transform 0.4s var(--ease);
+  transition: background 0.2s, var(--press);
 }
 .button:hover { background: var(--action-dark); }
-.button:active { transform: scale(0.98); }
+.button:active, .steps button:active, .history button:active { transform: scale(0.98); }
 .button.small { background: var(--ink); font-size: 1rem; padding: 0.7rem 1.25rem; border-radius: 10px; }
 .button.small:hover { background: #32456c; }
 .needs { margin-top: 0.9rem; font-size: 1rem; color: var(--soft); }
-.result { font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
-.result:not(:empty) { margin-top: 0.5rem; }
+.note-or-result { display: grid; }
+.note-or-result > * { grid-area: 1 / 1; transition: opacity 0.2s, visibility 0.2s; }
+.note-or-result .result { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+/* The result only fades: hidden, a screen reader would not announce it. */
+.note-or-result:not(.copied) .result { opacity: 0; }
+.note-or-result.copied .needs:not(.result) { opacity: 0; visibility: hidden; }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; padding: 1.25rem var(--edge); font-size: 1rem; font-weight: 700; }
 .top a:not(.button) { text-decoration: none; }
@@ -98,17 +104,19 @@ main > .functions { margin-top: clamp(4rem, 6vw, 6rem); }
 .steps { background: var(--action); color: #fff; display: grid; grid-template-columns: minmax(0, 13fr) minmax(0, 11fr); }
 .steps .words { order: 2; padding: clamp(3rem, 5.5vw, 5rem) var(--inside) clamp(3rem, 5.5vw, 5rem) clamp(1.5rem, 3vw, 3rem); align-self: center; }
 .steps ol { margin-top: 2rem; display: grid; gap: 0.5rem; }
-.steps button { display: flex; gap: 1.1rem; width: 100%; text-align: left; border: 0; background: none; color: #fff; padding: 1.1rem 1.25rem; border-radius: 16px; transition: background 0.3s; }
+.steps button { display: flex; gap: 1.1rem; width: 100%; text-align: left; border: 0; background: none; color: #fff; padding: 1.1rem 1.25rem; border-radius: 16px; transition: background 0.2s, color 0.2s, var(--press); }
 .steps button:hover { background: #1f70dc; }
 .steps button[aria-pressed="true"] { background: #fff; color: var(--ink); }
 .steps strong { display: block; font-size: 1.375rem; font-weight: 800; line-height: 1.3; }
 .steps .detail { display: block; font-size: 1.0625rem; line-height: 1.45; margin-top: 0.15rem; }
-.number { flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #fff; color: var(--action); }
+.number { flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #fff; color: var(--action); transition: background 0.2s, color 0.2s; }
 [aria-pressed="true"] .number { background: var(--action); color: #fff; }
 .steps :focus-visible { outline-color: var(--amber); }
 .steps .window { position: relative; min-height: 39rem; }
-.shot { position: absolute; inset: 4.5rem 0 0; overflow: hidden; border-radius: 0 12px 0 0; box-shadow: 0 1.6rem 4rem rgb(29 42 68 / 0.24); --start: 15.5rem; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
-.shot.current { opacity: 1; visibility: visible; transition: opacity 0.35s; }
+.frame { position: absolute; inset: 4.5rem 0 0; overflow: hidden; border-radius: 0 12px 0 0; box-shadow: 0 1.6rem 4rem rgb(29 42 68 / 0.24); }
+/* Each capture comes down like a blind over the last one, which waits below until it is covered. */
+.shot { position: absolute; inset: 0; --start: 15.5rem; visibility: hidden; clip-path: inset(0 0 100% 0); transition: clip-path 0s 0.6s, visibility 0s 0.6s; }
+.shot.current { z-index: 1; visibility: visible; clip-path: inset(0); transition: clip-path 0.45s var(--ease); }
 /* The window enters from the left edge. If it does not fit, it shows from where its text starts. */
 .shot img { position: absolute; left: max(-1 * var(--start), 100% - 58rem); top: 0; width: 58rem; max-width: none; border-radius: 0; box-shadow: none; }
 .shot[data-shot="review"] { --start: 12rem; }
@@ -130,12 +138,15 @@ main > .functions { margin-top: clamp(4rem, 6vw, 6rem); }
 .demo { background: var(--amber); border-radius: clamp(1.75rem, 3vw, 2.75rem); padding: clamp(1.25rem, 4vw, 3.5rem); }
 .history { background: var(--ground); border-radius: 14px; padding: 1.5rem; box-shadow: 0 1rem 2.5rem rgb(92 58 0 / 0.2); }
 .history ul { margin: 1rem 0; }
-.history li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-top: 1px solid var(--line); }
-.history strong { display: block; line-height: 1.3; }
+.history li { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-top: 1px solid var(--line); }
+.history li::before { content: ""; position: absolute; inset: 0 -0.75rem; z-index: -1; border-radius: 8px; background: var(--amber); opacity: 0; }
+.history .undone::before { animation: confirm 0.9s ease-out var(--delay); }
+@keyframes confirm { 15% { opacity: 1; } }
+.history strong { display: block; line-height: 1.3; transition: color 0.3s var(--delay); }
 .history .state { font-size: 1rem; color: var(--soft); }
-.history button { flex: none; border: 1px solid #7488ab; background: #fff; border-radius: 8px; padding: 0.5rem 0.95rem; font-size: 1rem; font-weight: 700; transition: background 0.2s; }
+.history button { flex: none; border: 1px solid #7488ab; background: #fff; border-radius: 8px; padding: 0.5rem 0.95rem; font-size: 1rem; font-weight: 700; transition: background 0.2s, opacity 0.2s var(--delay, 0s), visibility 0.2s var(--delay, 0s), var(--press); }
 .history button:hover { background: var(--pale); }
-.history button:disabled { visibility: hidden; }
+.history button:disabled { opacity: 0; visibility: hidden; }
 .history .undone strong { color: var(--action); }
 .history .all { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .history .undo-all { background: var(--action); border-color: var(--action); color: #fff; }
@@ -165,8 +176,14 @@ main > .functions { margin-top: clamp(4rem, 6vw, 6rem); }
 .questions summary { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding: 1.15rem 0; font-size: 1.25rem; font-weight: 700; line-height: 1.35; cursor: pointer; list-style: none; }
 .questions summary::-webkit-details-marker { display: none; }
 .questions summary:hover { color: var(--action); }
-.questions summary svg { flex: none; width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.35s var(--ease); }
+.questions summary svg { flex: none; width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s var(--ease); }
 .questions [open] summary svg { transform: rotate(180deg); }
+/* Where this is not supported, the answer opens at once. */
+@supports selector(::details-content) and (interpolate-size: allow-keywords) {
+  .questions details { interpolate-size: allow-keywords; }
+  .questions details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 0.2s ease-out, opacity 0.2s, content-visibility 0.2s allow-discrete; }
+  .questions details[open]::details-content { block-size: auto; opacity: 1; transition-duration: 0.3s; }
+}
 .questions details p { padding: 0 3rem 1.5rem 0; max-width: 42em; color: var(--soft); }
 
 /* Last call */
@@ -191,7 +208,8 @@ footer p { flex-basis: 100%; color: var(--soft); }
   .hero .window { max-height: 30rem; }
   .advanced .window { margin-bottom: 2.5rem; }
   .steps .window { display: grid; max-height: 30rem; }
-  .shot { position: static; grid-area: 1 / 1; border-radius: 12px 0 0 0; }
+  .frame { position: static; display: grid; border-radius: 12px 0 0 0; }
+  .shot { position: relative; grid-area: 1 / 1; }
   .shot img { position: static; width: 100%; }
   .functions ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .undo, .questions { grid-template-columns: minmax(0, 1fr); }
@@ -215,7 +233,7 @@ footer p { flex-basis: 100%; color: var(--soft); }
   .top .button { display: none; }
   .hero .button { width: 100%; }
   .hero .window, .advanced .window, .steps .window { margin-right: var(--inside); max-height: 27rem; }
-  .window img, .shot { border-radius: 12px 12px 0 0; }
+  .window img, .frame { border-radius: 12px 12px 0 0; }
   .shot img { border-radius: 0; }
   .advanced .window { margin-bottom: 0; }
   .advanced .window img { border-radius: 12px 12px 0 0; }
@@ -233,5 +251,15 @@ footer p { flex-basis: 100%; color: var(--soft); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* Nothing moves, but the fades and colors that confirm each action stay. */
+  :root { --press: transform 0s; }
+  .button:active, .steps button:active, .history button:active { transform: none; }
+  .hero .window img { animation: appear 0.3s; }
+  .shot { clip-path: none; opacity: 0; transition: opacity 0s 0.6s, visibility 0s 0.6s; }
+  .shot.current { clip-path: none; opacity: 1; transition: opacity 0.2s; }
+  .history li { --delay: 0ms !important; }
+  .questions summary svg { transition: none; }
+  .questions details::details-content { transition: opacity 0.2s; }
 }
+
+@keyframes appear { from { opacity: 0; } }
