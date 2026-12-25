@@ -3,7 +3,9 @@
 use super::{CLEANUP, Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
 use crate::machine::{self, REGISTRY};
 use crate::request::Environment;
-use crate::ui::{Card, Control, Vc, button, fact, group_title, message, mode_selector, paragraph, small, with_count};
+use crate::ui::{
+    Card, Control, Mark, Vc, button, fact, group_title, message, mode_selector, paragraph, small, with_count,
+};
 use cleaner_core::area::Mode;
 use cleaner_core::registry::{Leftover, LeftoverKind};
 use cleaner_i18n::{message as words, tr};
@@ -72,7 +74,7 @@ impl RegistryPage {
         let account = tr!("registry.entries", count = total);
         let title = tr!(&s.text_key("title"));
         let card = Card {
-            check: Some(
+            mark: Mark::Check(
                 CheckBox::new()
                     .is_checked(mark)
                     .is_enabled(!e.busy)

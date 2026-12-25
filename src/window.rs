@@ -254,7 +254,14 @@ impl Component for MainWindow {
         }
         if let Some(a) = &e.notice {
             let close = cx.callback(|()| Msg::CloseNotice);
-            notices.push(keyed("result", ui::notice(a.severity, a.title, &a.message, Some(close))));
+            let result = ui::notice(a.severity, a.title, &a.message, Some(close));
+            // A long one moves on its own: the list stays in sight.
+            let result: View = if e.fixed_buttons() {
+                ScrollViewer::new().max_height(180.0 * scale()).content(result).into()
+            } else {
+                result.into()
+            };
+            notices.push(keyed("result", result));
         }
         if let Some(text) = open_view.notice(self.page_view, e) {
             notices.push(keyed("page", ui::notice(Severity::Information, "", &text, None)));
@@ -271,18 +278,24 @@ impl Component for MainWindow {
             flow(open_view.buttons(self.page_view, e, cx), layout.content).margin(Thickness::new(0.0, 12.0, 0.0, 8.0));
         // Same margin WinUI gives the title at each width, so that they line up.
         let margin = |top, bottom| Thickness::new(layout.margin, top, layout.margin, bottom);
-        let above = StackPanel::new().children((
+        // No wider than what is easy to read across.
+        let column = || match layout.widest() {
+            true => StackPanel::new().width(layout.content).horizontal_alignment(HorizontalAlignment::Left),
+            false => StackPanel::new(),
+        };
+        let above = column().children((
             paragraph(tr!(page_view.description)),
             actions,
             StackPanel::new().spacing(4.0).keyed_children(notices),
         ));
-        let list = StackPanel::new().spacing(4.0).keyed_children(open_view.list(self.page_view, e, cx));
+        let list = column().spacing(4.0).keyed_children(open_view.list(self.page_view, e, cx));
         // Each view starts from its top.
         let key = page_view.key;
         let page = if e.fixed_buttons() {
-            let list = ScrollViewer::new().grid_row(1).content(list.margin(margin(0.0, 32.0)));
-            Grid::new().rows([GridLength::Auto, GridLength::STAR]).keyed_children(vec![
+            let list = ScrollViewer::new().grid_row(2).content(list.margin(margin(0.0, 32.0)));
+            Grid::new().rows([GridLength::Auto, GridLength::Auto, GridLength::STAR]).keyed_children(vec![
                 keyed("above", above.margin(margin(4.0, 4.0))),
+                keyed("line", Border::new().grid_row(1).height(1.0).background(ThemeBrush::CardStroke)),
                 keyed(format!("list-{key}"), list),
             ])
         } else {

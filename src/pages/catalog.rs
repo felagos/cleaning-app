@@ -5,8 +5,8 @@ use super::{Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
 use crate::machine::{self, CATALOG};
 use crate::request::{Counts, Environment};
 use crate::ui::{
-    Card, Control, Vc, button, enable_button, fact, failure, group_title, message, mode_selector, paragraph, scale,
-    small, with_count,
+    Card, Control, Mark, Vc, button, enable_button, fact, failure, group_title, loading, message, mode_selector,
+    paragraph, small, with_count,
 };
 use crate::window::Msg;
 use cleaner_core::area::Mode;
@@ -134,15 +134,19 @@ impl CatalogPage {
         let name = tr!(&l.item.text_key("name"));
         let selected = self.selected_ids.contains(id);
         let card = Card {
-            check: can_be_disabled(l).then(|| {
-                CheckBox::new()
-                    .is_checked(selected)
-                    .is_enabled(!environment.busy)
-                    .automation_name(format!("{}, {}", tr!("common.select", name = name), tr!(l.text)))
-                    .on_is_checked_changed(
-                        cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, v == Some(true)))),
-                    )
-            }),
+            mark: if can_be_disabled(l) {
+                Mark::Check(
+                    CheckBox::new()
+                        .is_checked(selected)
+                        .is_enabled(!environment.busy)
+                        .automation_name(format!("{}, {}", tr!("common.select", name = name), tr!(l.text)))
+                        .on_is_checked_changed(
+                            cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, v == Some(true)))),
+                        ),
+                )
+            } else {
+                Mark::Nothing
+            },
             name,
             explanation: tr!(&l.item.text_key("what")),
             status: tr!(l.text),
@@ -151,8 +155,9 @@ impl CatalogPage {
             Risk::Low => tr!("services.riskLow"),
             Risk::Medium => tr!("services.riskMedium"),
         };
-        let mut detail =
-            vec![fact(tr!("services.whatYouLose"), tr!(&l.item.text_key("lose"))), fact(tr!("services.risk"), risk)];
+        let off = l.status == Status::Disabled;
+        let lose = if off { tr!("services.whatYouMiss") } else { tr!("services.whatYouLose") };
+        let mut detail = vec![fact(lose, tr!(&l.item.text_key("lose"))), fact(tr!("services.risk"), risk)];
         if environment.advanced {
             detail.extend(l.technical.iter().map(|(t, v)| fact(tr!(t), words(v))));
         }
@@ -165,7 +170,7 @@ impl CatalogPage {
                 detail.push(enable_button(name, environment, press));
             }
             None if l.status == Status::Disabled => {
-                detail.push(fact(tr!("common.enable"), tr!("services.disabledElsewhere")));
+                detail.push(fact(tr!("services.howToEnable"), tr!("services.disabledElsewhere")));
             }
             None => {}
         }
@@ -274,22 +279,7 @@ impl Page for CatalogPage {
 
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         match &self.contents {
-            Contents::Loading => {
-                return vec![keyed(
-                    "loading",
-                    StackPanel::new()
-                        .orientation(Orientation::Horizontal)
-                        .spacing(12.0)
-                        .margin(Thickness::xy(0.0, 24.0))
-                        .children((
-                            ProgressRing::new()
-                                .width(32.0 * scale())
-                                .height(32.0 * scale())
-                                .automation_name(tr!("services.loading")),
-                            paragraph(tr!("services.loading")),
-                        )),
-                )];
-            }
+            Contents::Loading => return loading(tr!("services.loading")),
             Contents::Failure(reason) => {
                 let text = words(&reason.clone().then(Message::new("services.tryAgain")));
                 return failure(tr!("services.notRead"), &text);

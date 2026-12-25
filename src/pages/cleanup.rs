@@ -4,7 +4,7 @@ use super::{CLEANUP, Cc, Page, PageView, Review, choice_dialog, dialog, hidden_b
 use crate::machine::{self, WindowsApps, WindowsCleaner};
 use crate::request::{Environment, Files, Notice};
 use crate::ui::{
-    self, Card, Control, Severity, Vc, button, fact, message, mode_selector, paragraph, small, with_count,
+    self, Card, Control, Mark, Severity, Vc, button, fact, message, mode_selector, paragraph, small, with_count,
 };
 use cleaner_core::cleanup::{self, App, Balance, Chosen, CleanupRequest, Finding, Piece, Section, Target};
 use cleaner_core::engine::new_operation;
@@ -273,7 +273,7 @@ impl CleanupPage {
         };
         let name = tr!(&z.text_key("name"));
         let card = Card {
-            check: Some(
+            mark: Mark::Check(
                 CheckBox::new()
                     .is_checked(mark)
                     .is_enabled(!e.busy)
@@ -369,7 +369,7 @@ impl CleanupPage {
             };
             let name = name_of(p);
             let row = Card {
-                check: Some(
+                mark: Mark::Check(
                     CheckBox::new()
                         .is_checked(self.is_selected(id, i))
                         .is_enabled(!e.busy)

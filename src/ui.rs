@@ -116,6 +116,9 @@ pub struct Layout {
     pub content: f64,
 }
 
+/// As in Windows Settings: wider, the status of an item would be too far from its name.
+const WIDEST: f64 = 1000.0;
+
 impl Layout {
     /// `asked` is whether the user wants the menu open. Until they say so, it depends on the room.
     pub fn new(width: f64, asked: Option<bool>) -> Self {
@@ -132,7 +135,12 @@ impl Layout {
             (false, true) => (56.0, menu_width),
             (false, false) => (56.0, folded_menu),
         };
-        Self { floating, menu_open, menu_width, margin, content: width - taken - 2.0 * margin }
+        Self { floating, menu_open, menu_width, margin, content: (width - taken - 2.0 * margin).min(WIDEST * scale()) }
+    }
+
+    /// There is more room than the page uses.
+    pub fn widest(&self) -> bool {
+        self.content >= WIDEST * scale()
     }
 
     /// There is no room for a status or a control next to its text: it goes below.
@@ -238,10 +246,17 @@ pub fn mode_selector(advanced: bool, cx: &Vc) -> Control {
     Control::new(choices(list), modes[1], 60.0)
 }
 
+/// What goes before the name of a card.
+pub enum Mark {
+    Check(CheckBox),
+    /// It cannot be chosen, but others of its list can: the names line up.
+    Room,
+    Nothing,
+}
+
 /// What can be chosen and opened: a box, a name with its explanation and a status.
 pub struct Card<'a> {
-    /// Without it, there is nothing to choose.
-    pub check: Option<CheckBox>,
+    pub mark: Mark,
     pub name: &'a str,
     pub explanation: &'a str,
     pub status: &'a str,
@@ -260,14 +275,18 @@ impl Card<'_> {
         } else {
             status.map(|s| s.grid_column(2).vertical_alignment(VerticalAlignment::Center).into())
         };
-        // Same room, so that the names of a list line up.
-        let check = self.check.map_or_else(|| Border::new().width(28.0).into(), |c| c.min_width(0.0).into());
+        let bare = matches!(self.mark, Mark::Nothing);
+        let check: View = match self.mark {
+            Mark::Check(c) => c.min_width(0.0).into(),
+            Mark::Room => Border::new().width(28.0).into(),
+            Mark::Nothing => Border::new().into(),
+        };
         let mut children: Vec<View> = vec![check, StackPanel::new().grid_column(1).children(texts).into()];
         children.extend(beside);
         Grid::new()
             .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
             // Every bit counts when there is little room.
-            .column_spacing(if stacked { 0.0 } else { 12.0 })
+            .column_spacing(if stacked || bare { 0.0 } else { 12.0 })
             .children(children)
     }
 
@@ -366,6 +385,14 @@ pub fn notice(severity: Severity, title: &str, message: &str, close: Option<Call
     )
 }
 
+/// Something is being read.
+pub fn loading(text: &str) -> Vec<KeyedView> {
+    let side = 32.0 * scale();
+    let ring = ProgressRing::new().width(side).height(side).automation_name(text);
+    let row = StackPanel::new().orientation(Orientation::Horizontal).spacing(12.0).margin(Thickness::xy(0.0, 24.0));
+    vec![keyed("loading", row.children((ring, paragraph(text).vertical_alignment(VerticalAlignment::Center))))]
+}
+
 /// Empty list, with its explanation.
 pub fn message(text: &str) -> Vec<KeyedView> {
     vec![keyed("message", paragraph(text).margin(Thickness::xy(0.0, 24.0)))]
@@ -394,6 +421,12 @@ mod tests {
         assert_eq!(menu(800.0), (false, false));
         assert_eq!(menu(480.0), (true, false));
         assert!(!Layout::new(480.0, None).stacked() && Layout::new(400.0, None).stacked());
+    }
+
+    #[test]
+    fn a_very_wide_window_does_not_stretch_the_page() {
+        assert_eq!(Layout::new(2560.0, None).content, WIDEST);
+        assert!(Layout::new(1120.0, None).content < WIDEST);
     }
 
     #[test]

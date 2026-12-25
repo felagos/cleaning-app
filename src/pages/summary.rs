@@ -4,7 +4,7 @@
 use super::cleanup::{Action as Cleanup, CleanupPage};
 use super::{Cc, Page, PageView, category_view, msg};
 use crate::request::{Counts, Environment, Files};
-use crate::ui::{Control, Vc, beside, frame, glyph, group_title, message, paragraph, small};
+use crate::ui::{Control, Vc, beside, frame, glyph, group_title, loading, message, paragraph, small};
 use crate::window::Msg;
 use cleaner_core::catalog::Category;
 use cleaner_i18n::{size, tr};
@@ -126,7 +126,7 @@ impl Page for SummaryPage {
 
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         if !e.overview.read {
-            return message(tr!("services.loading"));
+            return loading(tr!("services.loading"));
         }
         let q = e.needle();
         let (pending, rest): (Vec<_>, Vec<_>) = rows(e)

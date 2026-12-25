@@ -3,7 +3,7 @@
 use super::{Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
 use crate::machine::{self, STARTUP};
 use crate::request::Environment;
-use crate::ui::{Card, Control, Vc, button, enable_button, fact, group_title, message, paragraph, with_count};
+use crate::ui::{Card, Control, Mark, Vc, button, enable_button, fact, group_title, message, paragraph, with_count};
 use cleaner_core::area::Mode;
 use cleaner_core::change::Root;
 use cleaner_core::ports::FileState;
@@ -70,23 +70,28 @@ impl StartupPage {
         let id = e.id.clone();
         let company = if p.company.is_empty() { tr!("startup.unknownCompany") } else { &p.company };
         let name = name_of(p);
-        let card = Card {
-            check: available.then(|| {
-                CheckBox::new()
-                    .is_checked(self.selected_ids.contains(&e.id))
-                    .is_enabled(!environment.busy)
-                    .automation_name(format!("{}, {status}", tr!("common.select", name = name)))
-                    .on_is_checked_changed(
-                        cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id.clone(), v == Some(true)))),
+        let card =
+            Card {
+                mark: if available {
+                    Mark::Check(
+                        CheckBox::new()
+                            .is_checked(self.selected_ids.contains(&e.id))
+                            .is_enabled(!environment.busy)
+                            .automation_name(format!("{}, {status}", tr!("common.select", name = name)))
+                            .on_is_checked_changed(cx.callback(move |v: Option<bool>| {
+                                msg::<Self>(Action::Select(id.clone(), v == Some(true)))
+                            })),
                     )
-            }),
-            name,
-            explanation: match &e.location {
-                Location::Package { .. } => tr!("startup.storeApp"),
-                _ => company,
-            },
-            status,
-        };
+                } else {
+                    Mark::Room
+                },
+                name,
+                explanation: match &e.location {
+                    Location::Package { .. } => tr!("startup.storeApp"),
+                    _ => company,
+                },
+                status,
+            };
         let mut detail = Vec::new();
         if let Some(t) = notice(p) {
             detail.push(fact(tr!("startup.beforeChanging"), t));

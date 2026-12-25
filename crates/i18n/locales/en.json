@@ -144,7 +144,9 @@
     "disableButton": "Disable ({{count}})",
     "selectLow": "Select active low-risk items",
     "elsewhere": "You also selected items on other pages: {{pages}}.",
-    "disabledElsewhere": "It was not disabled from this application, so it does not know how it was before. Enable it where it was disabled."
+    "disabledElsewhere": "It was not disabled from this app, so it does not know how it was before. Enable it where it was disabled.",
+    "whatYouMiss": "What you lose while it is disabled",
+    "howToEnable": "How to enable it again"
   },
   "startup": {
     "title": "Startup",
@@ -221,7 +223,7 @@
     "delete": "Delete",
     "deleteSize": "Delete {{size}}",
     "reviewTitle": "Review what will be deleted",
-    "total": "{{size}} can be deleted"
+    "total": "{{size}} can be deleted."
   },
   "registry": {
     "title": "Registry",
@@ -276,7 +278,7 @@
   },
   "history": {
     "title": "History",
-    "description": "What you changed in Windows with this application. Undoing leaves each item as it was before.",
+    "description": "What you changed in Windows with this app. Undoing leaves each item as it was before.",
     "undo": "Undo",
     "undoItem": "Undo {{name}}",
     "undoAll": "Undo all",
@@ -321,7 +323,7 @@
     "about": "About",
     "version": "Version {{version}}",
     "privacy": "Privacy",
-    "privacyDetail": "It works on this computer, offline. It does not collect or send any data.",
+    "privacyDetail": "It works on this PC, offline. It does not collect or send any data.",
     "shortcuts": "Keyboard shortcuts",
     "shortcutsDetail": "Ctrl+F: search the list. F5: refresh the page."
   },
@@ -808,16 +810,16 @@
     }
   },
   "apps": {
-    "skip_one": "Skip application",
-    "skip_other": "Skip applications",
+    "skip_one": "Skip app",
+    "skip_other": "Skip apps",
     "skipDetail_one": "If you skip it, everything else you chose will be cleaned.",
     "skipDetail_other": "If you skip them, everything else you chose will be cleaned.",
     "closeAndContinue": "Close and continue",
-    "open_one": "An application is open",
-    "open_other": "Some applications are open",
+    "open_one": "An app is open",
+    "open_other": "Some apps are open",
     "openDetail_one": "{{names}} is open and its data is in use. Save anything unfinished before closing it.",
     "openDetail_other": "{{names}} are open and their data is in use. Save anything unfinished before closing them.",
-    "closing": "Closing applications",
+    "closing": "Closing apps",
     "closingDetail": "This may take a few seconds. If one asks you something, answer it in its window.",
     "stuck_one": "{{names}} is still open",
     "stuck_other": "{{names}} are still open",
@@ -830,11 +832,11 @@
     "listLast": "{{first}} and {{last}}",
     "profiles_one": "{{count}} profile",
     "profiles_other": "{{count}} profiles",
-    "cancelled": "You cancelled the cleanup. The applications that closed stay closed."
+    "cancelled": "You cancelled the cleanup. The apps that closed stay closed."
   },
   "summary": {
     "title": "Summary",
-    "description": "What you can improve on this computer. Before changing anything you will see what you lose, and what you change in Windows can be undone.",
+    "description": "What you can improve on this PC. Before changing anything you will see what you lose, and what you change in Windows can be undone.",
     "pending": "To review",
     "rest": "Nothing urgent",
     "low_one": "{{count}} active item that few people miss.",

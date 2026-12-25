@@ -2,7 +2,7 @@
 
 use super::{Cc, Page, PageView, msg};
 use crate::request::Environment;
-use crate::ui::{Control, Vc, beside, choices, enlarged, fact, frame, group_title, paragraph, scale, small};
+use crate::ui::{Control, Vc, beside, choices, enlarged, fact, frame, group_title, message, paragraph, scale, small};
 use cleaner_core::preferences::{Language, Preferences, TEXT_SIZES, Theme};
 use cleaner_i18n::tr;
 use windows_reactor::*;
@@ -118,8 +118,11 @@ impl Page for SettingsPage {
                 .on_toggled(cx.callback(|on: bool| msg::<Self>(Action::Details(on))))
                 .into()
         });
-        vec![
-            setting(
+        let q = e.needle();
+        let found = |texts: &[&str]| q.is_empty() || texts.iter().any(|t| t.to_lowercase().contains(&q));
+        let mut list = vec![keyed("gap", Border::new().height(8.0))];
+        for (key, detail, control, below) in [
+            (
                 "settings.language",
                 tr!("settings.languageDetail"),
                 choice(
@@ -132,33 +135,38 @@ impl Page for SettingsPage {
                     Action::Language,
                 ),
                 Vec::new(),
-                e,
             ),
-            setting(
+            (
                 "settings.textSize",
                 tr!("settings.textSizeDetail"),
                 choice(TEXT_SIZE, tr!("settings.textSize"), sizes, size, e, cx, Action::TextSize),
                 vec![sample.into()],
-                e,
             ),
-            setting(
+            (
                 "settings.theme",
                 tr!("settings.themeDetail"),
                 choice(THEME, tr!("settings.theme"), themes, position(&Theme::ALL, theme), e, cx, Action::Theme),
                 Vec::new(),
-                e,
             ),
-            setting("settings.details", tr!("settings.detailsDetail"), details, Vec::new(), e),
-            keyed("settings.about", group_title(tr!("settings.about")).margin(Thickness::new(0.0, 20.0, 0.0, 4.0))),
-            keyed(
-                "about",
-                frame(StackPanel::new().spacing(12.0).children((
-                    fact(tr!("app.name"), tr!("settings.version", version = env!("CARGO_PKG_VERSION"))),
-                    fact(tr!("settings.privacy"), tr!("settings.privacyDetail")),
-                    fact(tr!("settings.shortcuts"), tr!("settings.shortcutsDetail")),
-                ))),
-            ),
-        ]
+            ("settings.details", tr!("settings.detailsDetail"), details, Vec::new()),
+        ] {
+            if found(&[tr!(key), detail]) {
+                list.push(setting(key, detail, control, below, e));
+            }
+        }
+        let version = tr!("settings.version", version = env!("CARGO_PKG_VERSION"));
+        let about = [
+            (tr!("app.name"), version.as_str()),
+            (tr!("settings.privacy"), tr!("settings.privacyDetail")),
+            (tr!("settings.shortcuts"), tr!("settings.shortcutsDetail")),
+        ];
+        let title = tr!("settings.about");
+        let about: Vec<View> = about.iter().filter(|(t, d)| found(&[title, t, d])).map(|(t, d)| fact(t, d)).collect();
+        if !about.is_empty() {
+            list.push(keyed("settings.about", group_title(title).margin(Thickness::new(0.0, 20.0, 0.0, 4.0))));
+            list.push(keyed("about", frame(StackPanel::new().spacing(12.0).children(about))));
+        }
+        if list.len() == 1 { message(tr!("common.noMatch")) } else { list }
     }
 }
 

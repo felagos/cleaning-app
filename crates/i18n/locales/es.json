@@ -90,9 +90,9 @@
     "stopped": "Detenido",
     "disabled": "Desactivado",
     "stopsOnRestart": "Se detendrá al reiniciar",
-    "scheduled": "Programada",
-    "taskDisabled": "Desactivada",
-    "partlyDisabled": "Desactivada en parte",
+    "scheduled": "Programado",
+    "taskDisabled": "Desactivado",
+    "partlyDisabled": "Desactivado en parte",
     "allowed": "Permitido",
     "blocked": "Bloqueado",
     "partlyBlocked": "Bloqueado en parte",
@@ -144,7 +144,9 @@
     "disableButton": "Desactivar ({{count}})",
     "selectLow": "Seleccionar los activos de riesgo bajo",
     "elsewhere": "También has seleccionado en otras páginas: {{pages}}.",
-    "disabledElsewhere": "No se desactivó desde esta aplicación, así que no sabe cómo estaba antes. Actívalo donde se desactivó."
+    "disabledElsewhere": "No se desactivó desde esta aplicación, así que no sabe cómo estaba antes. Actívalo donde se desactivó.",
+    "whatYouMiss": "Qué pierdes mientras esté desactivado",
+    "howToEnable": "Cómo volver a activarlo"
   },
   "startup": {
     "title": "Inicio",
@@ -221,7 +223,7 @@
     "delete": "Borrar",
     "deleteSize": "Borrar {{size}}",
     "reviewTitle": "Revisar lo que se va a borrar",
-    "total": "Se pueden borrar {{size}}"
+    "total": "Se pueden borrar {{size}}."
   },
   "registry": {
     "title": "Registro",
