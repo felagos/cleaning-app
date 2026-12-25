@@ -30,11 +30,16 @@
     "advancedMode": "Modo avanzado",
     "cancel": "Cancelar",
     "close": "Cerrar aviso",
-    "selected": "Seleccionado",
     "select": "Seleccionar {{name}}",
     "review": "Revisar",
     "noMatch": "Nada coincide con la búsqueda. Prueba con otra palabra.",
-    "permission": "Windows te pedirá permiso de administrador."
+    "permission": "Windows te pedirá permiso de administrador.",
+    "enable": "Volver a activar",
+    "enableItem": "Volver a activar {{name}}",
+    "filtering": "Filtrando por «{{text}}».",
+    "clearSearch": "Quitar el filtro",
+    "hidden_one": "La búsqueda oculta {{count}} elemento seleccionado.",
+    "hidden_other": "La búsqueda oculta {{count}} elementos seleccionados."
   },
   "menu": {
     "open": "Abrir el menú",
@@ -62,7 +67,9 @@
     "mayNeedRestart": "Algunos ajustes se notan al reiniciar o volver a iniciar sesión.",
     "applied": "Cambios aplicados",
     "undone": "Cambios deshechos",
-    "incomplete": "No se ha podido completar todo"
+    "incomplete": "No se ha podido completar todo",
+    "enabled_one": "{{count}} elemento activado.",
+    "enabled_other": "{{count}} elementos activados."
   },
   "categories": {
     "services": {
@@ -122,19 +129,22 @@
     "risk": "Riesgo",
     "riskLow": "Bajo. Poca gente lo echa en falta.",
     "riskMedium": "Medio. Comprueba antes que no usas lo que depende de él.",
-    "readAgain": "Volver a leer",
-    "hidden_one": "Hay {{count}} elemento seleccionado que solo se ve en el modo avanzado.",
-    "hidden_other": "Hay {{count}} elementos seleccionados que solo se ven en el modo avanzado.",
+    "readAgain": "Actualizar",
+    "hidden_one": "Aquí hay {{count}} elemento seleccionado que solo se ve en el modo avanzado.",
+    "hidden_other": "Aquí hay {{count}} elementos seleccionados que solo se ven en el modo avanzado.",
     "loading": "Leyendo el estado de Windows",
     "notRead": "No se ha podido leer el estado de Windows",
-    "tryAgain": "Pulsa «Volver a leer» para intentarlo de nuevo.",
+    "tryAgain": "Pulsa «Actualizar» para intentarlo de nuevo.",
     "noMatchSimple": "Nada coincide con la búsqueda. Prueba con otra palabra o con el modo avanzado.",
     "noneLow": "No hay elementos de riesgo bajo aquí. El modo avanzado muestra el resto.",
     "none": "Este equipo no tiene elementos de esta categoría.",
     "reviewTitle": "Revisar cambios",
     "reviewIntro": "Windows te pedirá permiso de administrador. Antes de cada cambio se guarda el estado actual y podrás deshacerlo desde Historial.",
     "reviewItem": "Ahora: {{now}}. Después: {{after}}. {{lose}}",
-    "disableButton": "Desactivar ({{count}})"
+    "disableButton": "Desactivar ({{count}})",
+    "selectLow": "Seleccionar los activos de riesgo bajo",
+    "elsewhere": "También has seleccionado en otras páginas: {{pages}}.",
+    "disabledElsewhere": "No se desactivó desde esta aplicación, así que no sabe cómo estaba antes. Actívalo donde se desactivó."
   },
   "startup": {
     "title": "Inicio",
@@ -154,7 +164,7 @@
     "registryAll": "Registro, para todos los usuarios",
     "folderUser": "Tu carpeta Inicio",
     "folderAll": "Carpeta Inicio de todos los usuarios",
-    "store": "Microsoft Store. Solo se puede desactivar",
+    "store": "Microsoft Store. No se puede quitar de la lista",
     "entry": "Entrada",
     "opens": "Qué abre",
     "disable": "Desactivar",
@@ -173,7 +183,8 @@
   },
   "traces": {
     "title": "Rastros",
-    "description": "Listas de lo que has abierto y buscado. Borrarlas protege tu privacidad, pero no libera espacio ni se puede deshacer."
+    "description": "Listas de lo que has abierto y buscado. Borrarlas protege tu privacidad, pero no libera espacio ni se puede deshacer.",
+    "found": "Rastros encontrados"
   },
   "cleanup": {
     "freed_one": "Se han liberado {{size}} ({{count}} elemento).",
@@ -209,7 +220,8 @@
     "partOf": "{{name}}: {{chosen}} de {{total}}",
     "delete": "Borrar",
     "deleteSize": "Borrar {{size}}",
-    "reviewTitle": "Revisar lo que se va a borrar"
+    "reviewTitle": "Revisar lo que se va a borrar",
+    "total": "Se pueden borrar {{size}}"
   },
   "registry": {
     "title": "Registro",
@@ -264,12 +276,12 @@
   },
   "history": {
     "title": "Historial",
-    "description": "Lo que has desactivado o quitado con esta aplicación. Deshacer deja cada elemento como estaba antes.",
+    "description": "Lo que has cambiado en Windows con esta aplicación. Deshacer deja cada elemento como estaba antes.",
     "undo": "Deshacer",
     "undoItem": "Deshacer {{name}}",
     "undoAll": "Deshacer todo",
     "undoCount": "Deshacer ({{count}})",
-    "none": "Todavía no has desactivado nada. Cuando lo hagas, podrás deshacerlo desde aquí.",
+    "none": "Todavía no has cambiado nada. Cuando lo hagas, podrás deshacerlo desde aquí.",
     "notRead": "No se ha podido leer el historial",
     "removed": "Quitado",
     "removedFromStartup": "Quitado del inicio",
@@ -280,7 +292,11 @@
     "failed": "No se pudo cambiar y se dejó como estaba",
     "reviewIntro": "Todo esto volverá a estar como antes. Windows te pedirá permiso de administrador.",
     "removedOn": "Quitado el {{date}}",
-    "disabledOn": "Desactivado el {{date}}"
+    "disabledOn": "Desactivado el {{date}}",
+    "enabled": "Activado",
+    "enabledOn": "Activado el {{date}}",
+    "groupUndoable": "Puedes deshacer",
+    "groupPast": "Ya deshechos o sin cambios"
   },
   "settings": {
     "title": "Configuración",
@@ -301,7 +317,13 @@
     "detailsDetail": "Abre las explicaciones de cada elemento. Las listas de archivos siguen cerradas.",
     "on": "Activado",
     "off": "Desactivado",
-    "notSaved": "No se ha podido guardar la configuración"
+    "notSaved": "No se ha podido guardar la configuración",
+    "about": "Acerca de",
+    "version": "Versión {{version}}",
+    "privacy": "Privacidad",
+    "privacyDetail": "Funciona en este equipo, sin conexión. No recopila ni envía ningún dato.",
+    "shortcuts": "Atajos de teclado",
+    "shortcutsDetail": "Ctrl+F: buscar en la lista. F5: actualizar la página."
   },
   "notes": {
     "stopsOnRestart": "Se detendrá al reiniciar el equipo.",
@@ -680,13 +702,8 @@
       "what": "Copias de páginas e imágenes para cargarlas antes.",
       "consequence": "Las webs tardarán algo más la primera vez. No se borran contraseñas ni sesiones. Si el navegador está abierto, podrás cerrarlo antes de borrar."
     },
-    "apps": {
-      "name": "Caché de Discord y VS Code",
-      "what": "Copias de imágenes y código para abrir antes estas aplicaciones.",
-      "consequence": "Tardarán algo más en abrirse la primera vez. Ciérralas antes."
-    },
     "shaders": {
-      "name": "Shaders de juegos",
+      "name": "Caché gráfica de juegos",
       "what": "Datos gráficos que los juegos y el controlador preparan una vez.",
       "consequence": "Los juegos pueden ir a tirones hasta que los vuelvan a preparar."
     },
@@ -778,23 +795,33 @@
       "name": "Historial de Firefox",
       "what": "Páginas visitadas, lista de descargas y sugerencias al escribir direcciones.",
       "consequence": "No se borran contraseñas, cookies, favoritos ni los archivos descargados. Los iconos de los favoritos vuelven al visitarlos. Si sincronizas el historial, puede volver desde tu cuenta."
+    },
+    "discord": {
+      "name": "Caché de Discord",
+      "what": "Copias de imágenes y vídeos para verlos antes.",
+      "consequence": "Tardará algo más en abrirse la primera vez. Si está abierto, podrás cerrarlo antes de borrar."
+    },
+    "vscode": {
+      "name": "Caché de Visual Studio Code",
+      "what": "Copias de código para que se abra antes.",
+      "consequence": "Tardará algo más en abrirse la primera vez. Si está abierto, podrás cerrarlo antes de borrar."
     }
   },
-  "browsers": {
-    "skip_one": "Omitir navegador",
-    "skip_other": "Omitir navegadores",
+  "apps": {
+    "skip_one": "Omitir aplicación",
+    "skip_other": "Omitir aplicaciones",
     "skipDetail_one": "Si lo omites, se limpiará lo demás que hayas elegido.",
     "skipDetail_other": "Si los omites, se limpiará lo demás que hayas elegido.",
     "closeAndContinue": "Cerrar y continuar",
-    "open_one": "Hay un navegador abierto",
-    "open_other": "Hay navegadores abiertos",
+    "open_one": "Hay una aplicación abierta",
+    "open_other": "Hay aplicaciones abiertas",
     "openDetail_one": "{{names}} está abierto y sus datos están en uso. Guarda lo que tengas a medias antes de cerrarlo.",
     "openDetail_other": "{{names}} están abiertos y sus datos están en uso. Guarda lo que tengas a medias antes de cerrarlos.",
-    "closing": "Cerrando navegadores",
-    "closingDetail": "Puede tardar unos segundos. Si una página te pregunta algo, responde en el navegador.",
+    "closing": "Cerrando aplicaciones",
+    "closingDetail": "Puede tardar unos segundos. Si alguna te pregunta algo, respóndele en su ventana.",
     "stuck_one": "{{names}} sigue abierto",
     "stuck_other": "{{names}} siguen abiertos",
-    "stuckDetail": "Puede que una página te esté preguntando algo, o que siga en segundo plano.",
+    "stuckDetail": "Puede que te esté preguntando algo, o que siga en segundo plano.",
     "force": "Forzar el cierre. Se puede perder lo que no hayas guardado.",
     "retry": "Volver a intentarlo",
     "skipOne": "Omitir {{name}}",
@@ -803,6 +830,24 @@
     "listLast": "{{first}} y {{last}}",
     "profiles_one": "{{count}} perfil",
     "profiles_other": "{{count}} perfiles",
-    "cancelled": "Has cancelado la limpieza. Los navegadores que se han cerrado se quedan cerrados."
+    "cancelled": "Has cancelado la limpieza. Las aplicaciones que se han cerrado se quedan cerradas."
+  },
+  "summary": {
+    "title": "Resumen",
+    "description": "Qué puedes mejorar en este equipo. Antes de cambiar algo verás qué pierdes, y lo que cambies en Windows se puede deshacer.",
+    "pending": "Para revisar",
+    "rest": "Sin nada urgente",
+    "low_one": "{{count}} elemento activo que casi nadie echa en falta.",
+    "low_other": "{{count}} elementos activos que casi nadie echa en falta.",
+    "medium_one": "Nada activo de riesgo bajo. Queda {{count}} elemento en el modo avanzado.",
+    "medium_other": "Nada activo de riesgo bajo. Quedan {{count}} elementos en el modo avanzado.",
+    "nothingActive": "No queda nada activo.",
+    "startup_one": "{{count}} programa se abre al iniciar sesión.",
+    "startup_other": "{{count}} programas se abren al iniciar sesión.",
+    "files": "Analiza para saber cuánto puedes liberar. El análisis no cambia nada.",
+    "changes_one": "{{count}} cambio que puedes deshacer.",
+    "changes_other": "{{count}} cambios que puedes deshacer.",
+    "open": "Ver",
+    "openItem": "Ver {{name}}"
   }
 }

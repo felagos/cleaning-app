@@ -30,11 +30,16 @@
     "advancedMode": "Advanced mode",
     "cancel": "Cancel",
     "close": "Close message",
-    "selected": "Selected",
     "select": "Select {{name}}",
     "review": "Review",
     "noMatch": "Nothing matches your search. Try another word.",
-    "permission": "Windows will ask for administrator permission."
+    "permission": "Windows will ask for administrator permission.",
+    "enable": "Enable again",
+    "enableItem": "Enable {{name}} again",
+    "filtering": "Filtering by “{{text}}”.",
+    "clearSearch": "Clear the filter",
+    "hidden_one": "The search hides {{count}} selected item.",
+    "hidden_other": "The search hides {{count}} selected items."
   },
   "menu": {
     "open": "Open menu",
@@ -62,7 +67,9 @@
     "mayNeedRestart": "Some settings take effect after you restart or sign in again.",
     "applied": "Changes applied",
     "undone": "Changes undone",
-    "incomplete": "Not everything could be finished"
+    "incomplete": "Not everything could be finished",
+    "enabled_one": "{{count}} item enabled.",
+    "enabled_other": "{{count}} items enabled."
   },
   "categories": {
     "services": {
@@ -122,19 +129,22 @@
     "risk": "Risk",
     "riskLow": "Low. Few people miss it.",
     "riskMedium": "Medium. First check that you do not use what depends on it.",
-    "readAgain": "Read again",
-    "hidden_one": "{{count}} selected item is only visible in advanced mode.",
-    "hidden_other": "{{count}} selected items are only visible in advanced mode.",
+    "readAgain": "Refresh",
+    "hidden_one": "There is {{count}} selected item here that only the advanced mode shows.",
+    "hidden_other": "There are {{count}} selected items here that only the advanced mode shows.",
     "loading": "Reading the state of Windows",
     "notRead": "Could not read the state of Windows",
-    "tryAgain": "Select “Read again” to try once more.",
+    "tryAgain": "Press “Refresh” to try again.",
     "noMatchSimple": "Nothing matches your search. Try another word or advanced mode.",
     "noneLow": "There are no low-risk items here. Advanced mode shows the rest.",
     "none": "This PC has no items in this category.",
     "reviewTitle": "Review changes",
     "reviewIntro": "Windows will ask for administrator permission. The current state is saved before each change, and you can undo it from History.",
     "reviewItem": "Now: {{now}}. After: {{after}}. {{lose}}",
-    "disableButton": "Disable ({{count}})"
+    "disableButton": "Disable ({{count}})",
+    "selectLow": "Select active low-risk items",
+    "elsewhere": "You also selected items on other pages: {{pages}}.",
+    "disabledElsewhere": "It was not disabled from this application, so it does not know how it was before. Enable it where it was disabled."
   },
   "startup": {
     "title": "Startup",
@@ -154,7 +164,7 @@
     "registryAll": "Registry, for all users",
     "folderUser": "Your Startup folder",
     "folderAll": "Startup folder for all users",
-    "store": "Microsoft Store. It can only be disabled",
+    "store": "Microsoft Store. It cannot be removed from the list",
     "entry": "Entry",
     "opens": "What it opens",
     "disable": "Disable",
@@ -173,7 +183,8 @@
   },
   "traces": {
     "title": "Traces",
-    "description": "Lists of what you have opened and searched for. Deleting them protects your privacy, but it does not free up space and cannot be undone."
+    "description": "Lists of what you have opened and searched for. Deleting them protects your privacy, but it does not free up space and cannot be undone.",
+    "found": "Traces found"
   },
   "cleanup": {
     "freed_one": "{{size}} freed ({{count}} item).",
@@ -209,7 +220,8 @@
     "partOf": "{{name}}: {{chosen}} of {{total}}",
     "delete": "Delete",
     "deleteSize": "Delete {{size}}",
-    "reviewTitle": "Review what will be deleted"
+    "reviewTitle": "Review what will be deleted",
+    "total": "{{size}} can be deleted"
   },
   "registry": {
     "title": "Registry",
@@ -264,12 +276,12 @@
   },
   "history": {
     "title": "History",
-    "description": "What you have disabled or removed with this app. Undoing leaves each item as it was before.",
+    "description": "What you changed in Windows with this application. Undoing leaves each item as it was before.",
     "undo": "Undo",
     "undoItem": "Undo {{name}}",
     "undoAll": "Undo all",
     "undoCount": "Undo ({{count}})",
-    "none": "You have not disabled anything yet. When you do, you can undo it from here.",
+    "none": "You have not changed anything yet. When you do, you can undo it from here.",
     "notRead": "Could not read the history",
     "removed": "Removed",
     "removedFromStartup": "Removed from startup",
@@ -280,7 +292,11 @@
     "failed": "It could not be changed and was left as it was",
     "reviewIntro": "All of this will go back to how it was. Windows will ask for administrator permission.",
     "removedOn": "Removed on {{date}}",
-    "disabledOn": "Disabled on {{date}}"
+    "disabledOn": "Disabled on {{date}}",
+    "enabled": "Enabled",
+    "enabledOn": "Enabled on {{date}}",
+    "groupUndoable": "You can undo",
+    "groupPast": "Already undone or unchanged"
   },
   "settings": {
     "title": "Settings",
@@ -301,7 +317,13 @@
     "detailsDetail": "Opens the explanations of each item. File lists stay closed.",
     "on": "On",
     "off": "Off",
-    "notSaved": "Could not save the settings"
+    "notSaved": "Could not save the settings",
+    "about": "About",
+    "version": "Version {{version}}",
+    "privacy": "Privacy",
+    "privacyDetail": "It works on this computer, offline. It does not collect or send any data.",
+    "shortcuts": "Keyboard shortcuts",
+    "shortcutsDetail": "Ctrl+F: search the list. F5: refresh the page."
   },
   "notes": {
     "stopsOnRestart": "It will stop when you restart the PC.",
@@ -680,13 +702,8 @@
       "what": "Copies of pages and images so they load faster.",
       "consequence": "Websites will take a little longer the first time. Passwords and sessions are not deleted. If the browser is open, you can close it before deleting."
     },
-    "apps": {
-      "name": "Discord and VS Code cache",
-      "what": "Copies of images and code so these apps open faster.",
-      "consequence": "They will take a little longer to open the first time. Close them first."
-    },
     "shaders": {
-      "name": "Game shaders",
+      "name": "Game graphics cache",
       "what": "Graphics data that games and the driver prepare once.",
       "consequence": "Games may stutter until they prepare it again."
     },
@@ -778,23 +795,33 @@
       "name": "Firefox history",
       "what": "Pages visited, list of downloads and suggestions when typing addresses.",
       "consequence": "Passwords, cookies, bookmarks and downloaded files are not deleted. Bookmark icons come back when you visit them. If you sync your history, it may come back from your account."
+    },
+    "discord": {
+      "name": "Discord cache",
+      "what": "Copies of images and videos to show them sooner.",
+      "consequence": "It will take a little longer to open the first time. If it is open, you can close it before deleting."
+    },
+    "vscode": {
+      "name": "Visual Studio Code cache",
+      "what": "Copies of code so that it opens sooner.",
+      "consequence": "It will take a little longer to open the first time. If it is open, you can close it before deleting."
     }
   },
-  "browsers": {
-    "skip_one": "Skip browser",
-    "skip_other": "Skip browsers",
+  "apps": {
+    "skip_one": "Skip application",
+    "skip_other": "Skip applications",
     "skipDetail_one": "If you skip it, everything else you chose will be cleaned.",
     "skipDetail_other": "If you skip them, everything else you chose will be cleaned.",
     "closeAndContinue": "Close and continue",
-    "open_one": "A browser is open",
-    "open_other": "Some browsers are open",
+    "open_one": "An application is open",
+    "open_other": "Some applications are open",
     "openDetail_one": "{{names}} is open and its data is in use. Save anything unfinished before closing it.",
     "openDetail_other": "{{names}} are open and their data is in use. Save anything unfinished before closing them.",
-    "closing": "Closing browsers",
-    "closingDetail": "This may take a few seconds. If a page asks you something, answer it in the browser.",
+    "closing": "Closing applications",
+    "closingDetail": "This may take a few seconds. If one asks you something, answer it in its window.",
     "stuck_one": "{{names}} is still open",
     "stuck_other": "{{names}} are still open",
-    "stuckDetail": "A page may be asking you something, or it may still be running in the background.",
+    "stuckDetail": "It may be asking you something, or it may still be running in the background.",
     "force": "Force it to close. Anything you have not saved may be lost.",
     "retry": "Try again",
     "skipOne": "Skip {{name}}",
@@ -803,6 +830,24 @@
     "listLast": "{{first}} and {{last}}",
     "profiles_one": "{{count}} profile",
     "profiles_other": "{{count}} profiles",
-    "cancelled": "You cancelled the cleanup. The browsers that closed stay closed."
+    "cancelled": "You cancelled the cleanup. The applications that closed stay closed."
+  },
+  "summary": {
+    "title": "Summary",
+    "description": "What you can improve on this computer. Before changing anything you will see what you lose, and what you change in Windows can be undone.",
+    "pending": "To review",
+    "rest": "Nothing urgent",
+    "low_one": "{{count}} active item that few people miss.",
+    "low_other": "{{count}} active items that few people miss.",
+    "medium_one": "Nothing active with low risk. {{count}} item is left in the advanced mode.",
+    "medium_other": "Nothing active with low risk. {{count}} items are left in the advanced mode.",
+    "nothingActive": "Nothing is active.",
+    "startup_one": "{{count}} program opens when you sign in.",
+    "startup_other": "{{count}} programs open when you sign in.",
+    "files": "Analyze to find out how much you can free up. The analysis changes nothing.",
+    "changes_one": "{{count}} change you can undo.",
+    "changes_other": "{{count}} changes you can undo.",
+    "open": "View",
+    "openItem": "View {{name}}"
   }
 }

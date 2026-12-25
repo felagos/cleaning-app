@@ -8,15 +8,21 @@ use crate::ports::System;
 pub enum Mode {
     Disable,
     Remove,
+    /// Allow again something that was disabled elsewhere.
+    Enable,
 }
 
 impl Mode {
     pub(crate) fn to_text(self) -> &'static str {
-        if self == Self::Remove { "remove" } else { "disable" }
+        match self {
+            Self::Disable => "disable",
+            Self::Remove => "remove",
+            Self::Enable => "enable",
+        }
     }
 
     pub(crate) fn from_text(text: &str) -> Option<Self> {
-        [Self::Disable, Self::Remove].into_iter().find(|m| m.to_text() == text)
+        [Self::Disable, Self::Remove, Self::Enable].into_iter().find(|m| m.to_text() == text)
     }
 }
 

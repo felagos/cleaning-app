@@ -1,7 +1,7 @@
 //! History of the browsers. Passwords, cookies, sessions and bookmarks are never touched.
 
 use crate::sqlite::Database;
-use cleaner_core::cleanup::{Balance, Browser, Piece, Target};
+use cleaner_core::cleanup::{App, Balance, Piece, Target};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -48,9 +48,9 @@ fn firefox_visits(places: &Path) -> Option<u64> {
 }
 
 /// The history of a profile, if it has any.
-pub fn find(browser: Browser, profile: &Path) -> Option<Piece> {
+pub fn find(browser: App, profile: &Path) -> Option<Piece> {
     let folder = profile.file_name()?.to_string_lossy();
-    let (name, bytes, items) = if browser == Browser::Firefox {
+    let (name, bytes, items) = if browser == App::Firefox {
         let places = profile.join("places.sqlite");
         if !is_file(&places) {
             return None;
@@ -81,8 +81,8 @@ pub fn find(browser: Browser, profile: &Path) -> Option<Piece> {
 }
 
 /// The browser must be closed. If it is not, its files are in use and nothing is touched.
-pub fn delete(browser: Browser, profile: &Path) -> Balance {
-    let done = if browser == Browser::Firefox { delete_firefox(profile) } else { delete_chromium(profile) };
+pub fn delete(browser: App, profile: &Path) -> Balance {
+    let done = if browser == App::Firefox { delete_firefox(profile) } else { delete_chromium(profile) };
     done.unwrap_or(Balance { skipped: 1, ..Default::default() })
 }
 
@@ -211,7 +211,7 @@ mod tests {
         fs::create_dir_all(profile.join("Sessions")).unwrap();
         let state = r#"{"profile":{"info_cache":{"Profile 1":{"name":"Trabajo"}}}}"#;
         fs::write(f.0.join("Local State"), state).unwrap();
-        assert!(find(Browser::Chrome, &profile).is_none(), "without history there is nothing to offer");
+        assert!(find(App::Chrome, &profile).is_none(), "without history there is nothing to offer");
         for name in ["History", "History-journal", "Visited Links", "Top Sites", "Favicons"] {
             fs::write(profile.join(name), b"12345").unwrap();
         }
@@ -219,10 +219,10 @@ mod tests {
         for name in kept {
             fs::write(profile.join(name), b"x").unwrap();
         }
-        let p = find(Browser::Chrome, &profile).unwrap();
+        let p = find(App::Chrome, &profile).unwrap();
         assert_eq!((p.name.as_str(), p.bytes, p.items), ("Trabajo", 25, 5));
-        assert_eq!(delete(Browser::Chrome, &profile), Balance { bytes: 25, deleted: 5, skipped: 0 });
-        assert!(find(Browser::Chrome, &profile).is_none());
+        assert_eq!(delete(App::Chrome, &profile), Balance { bytes: 25, deleted: 5, skipped: 0 });
+        assert!(find(App::Chrome, &profile).is_none());
         assert!(kept.iter().all(|n| profile.join(n).exists()));
     }
 
@@ -233,10 +233,10 @@ mod tests {
         fs::write(f.0.join("History"), b"1").unwrap();
         fs::write(f.0.join("Top Sites"), b"1").unwrap();
         let open = fs::OpenOptions::new().read(true).share_mode(0).open(f.0.join("History")).unwrap();
-        assert_eq!(delete(Browser::Edge, &f.0), Balance { bytes: 0, deleted: 0, skipped: 1 });
+        assert_eq!(delete(App::Edge, &f.0), Balance { bytes: 0, deleted: 0, skipped: 1 });
         assert!(f.0.join("Top Sites").exists());
         drop(open);
-        assert_eq!(delete(Browser::Edge, &f.0).deleted, 2);
+        assert_eq!(delete(App::Edge, &f.0).deleted, 2);
     }
 
     /// The tables of Firefox that matter here, with one page visited, one in the bookmarks and one with both.
@@ -272,8 +272,8 @@ mod tests {
         let f = Folder::new("abc.default-release");
         let places = firefox(&f.0);
         let before = Database::open(&places, false).unwrap().query(BOOKMARKS).unwrap();
-        assert_eq!(find(Browser::Firefox, &f.0).unwrap().items, 3);
-        let b = delete(Browser::Firefox, &f.0);
+        assert_eq!(find(App::Firefox, &f.0).unwrap().items, 3);
+        let b = delete(App::Firefox, &f.0);
         assert_eq!((b.deleted, b.skipped), (3, 0));
         let db = Database::open(&places, false).unwrap();
         assert_eq!(db.query(BOOKMARKS).unwrap(), before);
@@ -283,7 +283,7 @@ mod tests {
         );
         assert_eq!(db.number("SELECT sum(visit_count) FROM moz_places").unwrap(), 0);
         drop(db);
-        assert!(find(Browser::Firefox, &f.0).is_none(), "nothing left to offer");
+        assert!(find(App::Firefox, &f.0).is_none(), "nothing left to offer");
         for name in ["places.sqlite.cleaner-copy", "favicons.sqlite"] {
             assert!(!f.0.join(name).exists(), "{name}");
         }
@@ -305,13 +305,13 @@ mod tests {
         let before = content();
         let other = Database::open(&places, true).unwrap();
         other.run("BEGIN IMMEDIATE").unwrap();
-        assert_eq!(delete(Browser::Firefox, &f.0).skipped, 1);
+        assert_eq!(delete(App::Firefox, &f.0).skipped, 1);
         other.run("ROLLBACK").unwrap();
         assert_eq!(content(), before);
         // A later version without one of the tables: it fails halfway and is put back.
         other.run("DROP TABLE moz_annos").unwrap();
         drop(other);
-        assert_eq!(delete(Browser::Firefox, &f.0), Balance { bytes: 0, deleted: 0, skipped: 1 });
+        assert_eq!(delete(App::Firefox, &f.0), Balance { bytes: 0, deleted: 0, skipped: 1 });
         assert_eq!(content(), before);
         assert!(!f.0.join("places.sqlite.cleaner-copy").exists());
     }
@@ -321,8 +321,8 @@ mod tests {
     #[ignore = "needs a Firefox profile to spoil"]
     fn a_real_firefox_profile() {
         let profile = PathBuf::from(std::env::var("CLEANER_FIREFOX_PROFILE").unwrap());
-        println!("{:?}", find(Browser::Firefox, &profile));
-        let b = delete(Browser::Firefox, &profile);
+        println!("{:?}", find(App::Firefox, &profile));
+        let b = delete(App::Firefox, &profile);
         println!("{b:?}");
         assert!(b.deleted > 0 && b.skipped == 0);
     }

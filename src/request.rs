@@ -2,7 +2,7 @@
 
 use crate::machine::{self, UserPreferences};
 use crate::pages::Cc;
-use crate::ui::{Layout, Severity, enlarged, set_text_size};
+use crate::ui::{Layout, Severity, enlarged, scale, set_text_size};
 use crate::window::Msg;
 use cleaner_core::area::{Mode, ReversibleArea};
 use cleaner_core::catalog;
@@ -11,6 +11,7 @@ use cleaner_core::message::Message;
 use cleaner_core::ports::Failure;
 use cleaner_core::preferences::Preferences;
 use cleaner_i18n::{message, set_language, tr};
+use std::collections::HashMap;
 use windows_reactor::{ComboBox, ElementRef, Expander, View};
 
 pub struct Notice {
@@ -19,11 +20,51 @@ pub struct Notice {
     pub message: String,
 }
 
+/// How many items of a category can still be disabled.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Counts {
+    pub read: usize,
+    /// Active ones, by risk.
+    pub low: usize,
+    pub medium: usize,
+}
+
+#[derive(Default)]
+pub enum Files {
+    #[default]
+    NotAnalyzed,
+    Analyzing,
+    /// How many bytes can be deleted, in the simple mode and in the advanced one.
+    Ready([u64; 2]),
+}
+
+/// What each page last read, for the others.
+#[derive(Default)]
+pub struct Overview {
+    /// The first reading is over.
+    pub read: bool,
+    /// In the order of `Category::ALL`. `None` if they could not be read.
+    pub categories: Option<[Counts; 3]>,
+    /// Programs that open when signing in.
+    pub startup: usize,
+    pub files: Files,
+    /// History reference of the last change to each item, among those that can be undone.
+    pub undoable: HashMap<String, (Mode, String)>,
+}
+
+impl Overview {
+    /// How to undo that this application disabled something.
+    pub fn disabled_here(&self, id: &str) -> Option<&str> {
+        self.undoable.get(id).filter(|(m, _)| *m == Mode::Disable).map(|(_, r)| r.as_str())
+    }
+}
+
 /// Window state that pages can see and change.
 #[derive(Default)]
 pub struct Environment {
     pub advanced: bool,
     pub query: String,
+    pub overview: Overview,
     /// A request is in progress.
     pub busy: bool,
     /// Keys of the title and the explanation of what is being done.
@@ -35,6 +76,9 @@ pub struct Environment {
     pub loaders: Vec<fn() -> Option<Msg>>,
     /// Width of the window.
     pub width: f64,
+    pub height: f64,
+    /// The window is on the screen. Before that, WinUI reports that the menu is closed when nobody did it.
+    pub settled: bool,
     /// Whether the user opened or closed the menu next to the page. It stays that way.
     pub menu: Option<bool>,
     /// The menu that floats over the page, in a narrow window, is open.
@@ -49,9 +93,11 @@ pub struct Environment {
 
 impl Environment {
     /// With what this user chose the last time.
-    pub fn new(width: f64, loaders: Vec<fn() -> Option<Msg>>) -> Self {
-        let mut this = Self { width, loaders, ..Default::default() };
-        this.follow(UserPreferences::of_this_user().load());
+    pub fn new((width, height): (f64, f64), loaders: Vec<fn() -> Option<Msg>>) -> Self {
+        let mut this = Self { width, height, loaders, ..Default::default() };
+        let stored = UserPreferences::of_this_user().load();
+        this.follow(stored);
+        this.advanced = stored.advanced;
         this
     }
 
@@ -76,11 +122,21 @@ impl Environment {
         self.follow(p);
         if (p.language, p.text_size) != (before.language, before.text_size) {
             self.drawing += 1;
+            self.settled = false;
         }
         // The one on the screen may be in the previous language.
         self.notice = None;
         if let Err(m) = UserPreferences::of_this_user().save(&p) {
             self.show(Notice { severity: Severity::Error, title: tr!("settings.notSaved"), message: message(&m) });
+        }
+    }
+
+    pub fn set_advanced(&mut self, on: bool) {
+        self.advanced = on;
+        if self.preferences.advanced != on {
+            self.preferences.advanced = on;
+            // If it cannot be remembered, it still works until closing.
+            let _ = UserPreferences::of_this_user().save(&self.preferences);
         }
     }
 
@@ -102,10 +158,19 @@ impl Environment {
 
     pub fn layout(&self) -> Layout {
         let floating = Layout::new(self.width, None).floating;
-        Layout::new(self.width, if floating { Some(self.floating_menu) } else { self.menu })
+        let menu = if self.settled { self.menu } else { Some(false) };
+        Layout::new(self.width, if floating { Some(self.floating_menu) } else { menu })
+    }
+
+    /// The buttons stay in sight while the list moves, unless they would take most of the window.
+    pub fn fixed_buttons(&self) -> bool {
+        !self.layout().floating && self.height / scale() >= 480.0
     }
 
     pub fn open_menu(&mut self, open: bool) {
+        if !self.settled {
+            return;
+        }
         if self.layout().floating {
             self.floating_menu = open;
         } else if self.layout().menu_open != open {
@@ -134,7 +199,11 @@ impl Environment {
     pub fn change(&mut self, area: &'static dyn ReversibleArea, mode: Mode, ids: Vec<String>, cx: &Cc) {
         let operation = new_operation();
         let refs = ids.iter().map(|id| format!("{operation}/{id}")).collect();
-        let task = if mode == Mode::Remove { Task::Remove } else { Task::Disable };
+        let task = match mode {
+            Mode::Disable => Task::Disable,
+            Mode::Remove => Task::Remove,
+            Mode::Enable => Task::Enable,
+        };
         self.request(refs, task, move |_| machine::request_change(area, mode, &operation, &ids), cx);
     }
 
@@ -175,6 +244,7 @@ pub fn name_of(e: &Entry) -> &str {
 enum Task {
     Disable,
     Remove,
+    Enable,
     Undo,
 }
 
@@ -216,6 +286,7 @@ fn summary(entries: &Result<Vec<Entry>, Message>, refs: &[String], task: Task) -
     let sentence = match task {
         Task::Undo => tr!("notice.restored", count = succeeded_count),
         Task::Remove => tr!("notice.removed", count = succeeded_count),
+        Task::Enable => tr!("notice.enabled", count = succeeded_count),
         Task::Disable => {
             format!("{} {}", tr!("notice.disabled", count = succeeded_count), tr!("notice.mayNeedRestart"))
         }

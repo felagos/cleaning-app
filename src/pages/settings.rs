@@ -2,7 +2,7 @@
 
 use super::{Cc, Page, PageView, msg};
 use crate::request::Environment;
-use crate::ui::{Control, Vc, beside, choices, enlarged, frame, paragraph, scale, small};
+use crate::ui::{Control, Vc, beside, choices, enlarged, fact, frame, group_title, paragraph, scale, small};
 use cleaner_core::preferences::{Language, Preferences, TEXT_SIZES, Theme};
 use cleaner_i18n::tr;
 use windows_reactor::*;
@@ -67,8 +67,8 @@ impl Page for SettingsPage {
             title: "settings.title",
             description: "settings.description",
             glyph: "\u{E713}",
-            group: None,
             at_the_end: true,
+            ..Default::default()
         }]
     }
 
@@ -99,7 +99,7 @@ impl Page for SettingsPage {
     }
 
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
-        let Preferences { language, theme, text_size, always_show_details } = e.preferences();
+        let Preferences { language, theme, text_size, always_show_details, .. } = e.preferences();
         let windows = || tr!("settings.useWindows").to_string();
         // Each language in its own words, so that it can be found from any other.
         let languages = vec![windows(), "Español".into(), "English".into()];
@@ -149,6 +149,15 @@ impl Page for SettingsPage {
                 e,
             ),
             setting("settings.details", tr!("settings.detailsDetail"), details, Vec::new(), e),
+            keyed("settings.about", group_title(tr!("settings.about")).margin(Thickness::new(0.0, 20.0, 0.0, 4.0))),
+            keyed(
+                "about",
+                frame(StackPanel::new().spacing(12.0).children((
+                    fact(tr!("app.name"), tr!("settings.version", version = env!("CARGO_PKG_VERSION"))),
+                    fact(tr!("settings.privacy"), tr!("settings.privacyDetail")),
+                    fact(tr!("settings.shortcuts"), tr!("settings.shortcutsDetail")),
+                ))),
+            ),
         ]
     }
 }

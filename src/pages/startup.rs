@@ -1,9 +1,9 @@
 //! Startup programs page: choose, review and disable or remove.
 
-use super::{Cc, Page, PageView, Review, dialog, msg};
+use super::{Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
 use crate::machine::{self, STARTUP};
 use crate::request::Environment;
-use crate::ui::{Card, Control, Vc, button, fact, group_title, message, paragraph, with_count};
+use crate::ui::{Card, Control, Vc, button, enable_button, fact, group_title, message, paragraph, with_count};
 use cleaner_core::area::Mode;
 use cleaner_core::change::Root;
 use cleaner_core::ports::FileState;
@@ -15,6 +15,7 @@ use windows_reactor::*;
 pub enum Action {
     Loaded(Vec<Program>),
     Select(String, bool),
+    Enable(String),
     Review(Mode),
     Decide(ContentDialogResult),
 }
@@ -39,6 +40,10 @@ fn name_of(p: &Program) -> &str {
     if p.entry.name == WINDOWS_SECURITY { tr!("startup.windowsSecurity") } else { &p.name }
 }
 
+fn matches_query(p: &Program, q: &str) -> bool {
+    q.is_empty() || [name_of(p), &p.company, &p.entry.name].iter().any(|t| t.to_lowercase().contains(q))
+}
+
 impl StartupPage {
     /// Selected ones the action can be applied to.
     fn chosen(&self, action: Mode) -> Vec<&Program> {
@@ -48,32 +53,33 @@ impl StartupPage {
             .filter(|p| match action {
                 Mode::Disable => p.entry.active,
                 Mode::Remove => p.entry.can_remove(),
+                Mode::Enable => false,
             })
             .collect()
     }
 
     fn card(&self, p: &Program, environment: &Environment, cx: &Vc) -> View {
         let e = &p.entry;
-        let selected = self.selected_ids.contains(&e.id);
-        let status = match (selected, &p.file, e.active) {
-            (true, ..) => tr!("common.selected"),
-            (_, FileState::Missing, _) => tr!("startup.gone"),
-            (_, _, true) => tr!("status.active"),
+        let status = match (&p.file, e.active) {
+            (FileState::Missing, _) => tr!("startup.gone"),
+            (_, true) => tr!("status.active"),
             _ => tr!("status.disabled"),
         };
-        // A disabled Microsoft Store entry supports neither action.
+        // A disabled Microsoft Store entry can only be allowed again.
         let available = e.active || e.can_remove();
         let id = e.id.clone();
         let company = if p.company.is_empty() { tr!("startup.unknownCompany") } else { &p.company };
         let name = name_of(p);
         let card = Card {
-            check: CheckBox::new()
-                .is_checked(selected)
-                .is_enabled(available && !environment.busy)
-                .automation_name(format!("{}, {status}", tr!("common.select", name = name)))
-                .on_is_checked_changed(
-                    cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id.clone(), v == Some(true)))),
-                ),
+            check: available.then(|| {
+                CheckBox::new()
+                    .is_checked(self.selected_ids.contains(&e.id))
+                    .is_enabled(!environment.busy)
+                    .automation_name(format!("{}, {status}", tr!("common.select", name = name)))
+                    .on_is_checked_changed(
+                        cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id.clone(), v == Some(true)))),
+                    )
+            }),
             name,
             explanation: match &e.location {
                 Location::Package { .. } => tr!("startup.storeApp"),
@@ -102,6 +108,15 @@ impl StartupPage {
             fact(tr!("startup.entry"), &e.name),
             fact(tr!("startup.opens"), &e.command),
         ]);
+        // With its program gone, there is nothing to open.
+        if !e.active && p.file != FileState::Missing {
+            let id = e.id.clone();
+            detail.push(enable_button(
+                name,
+                environment,
+                cx.callback(move |()| msg::<Self>(Action::Enable(id.clone()))),
+            ));
+        }
         let expander = card.expander(environment.layout().stacked());
         environment.open_details(expander).content(StackPanel::new().spacing(12.0).children(detail)).into()
     }
@@ -116,8 +131,7 @@ impl Page for StartupPage {
             title: "startup.title",
             description: "startup.description",
             glyph: "\u{E7E8}",
-            group: None,
-            at_the_end: false,
+            ..Default::default()
         }]
     }
 
@@ -129,6 +143,7 @@ impl Page for StartupPage {
         match action {
             Action::Loaded(programs) => {
                 self.selected_ids.retain(|id| programs.iter().any(|p| p.entry.id == *id));
+                e.overview.startup = programs.iter().filter(|p| p.entry.active).count();
                 self.programs = programs;
             }
             Action::Select(id, true) => {
@@ -137,6 +152,11 @@ impl Page for StartupPage {
             Action::Select(id, false) => {
                 self.selected_ids.remove(&id);
             }
+            Action::Enable(id) => match e.overview.disabled_here(&id).map(Into::into) {
+                Some(reference) => e.undo(vec![reference], cx),
+                // Disabled elsewhere, such as in Task Manager.
+                None => e.change(&STARTUP, Mode::Enable, vec![id], cx),
+            },
             Action::Review(mode) => self.reviewing = Some(mode),
             Action::Decide(result) => {
                 let Some(mode) = self.reviewing.take() else { return };
@@ -161,15 +181,18 @@ impl Page for StartupPage {
         ]
     }
 
+    fn notice(&self, _: &str, e: &Environment) -> Option<String> {
+        let q = e.needle();
+        let hidden = |p: &&Program| self.selected_ids.contains(&p.entry.id) && !matches_query(p, &q);
+        hidden_by_search(self.programs.iter().filter(hidden).count())
+    }
+
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         let q = e.needle();
-        let matches_query = |p: &Program| {
-            q.is_empty() || [name_of(p), &p.company, &p.entry.name].iter().any(|t| t.to_lowercase().contains(&q))
-        };
         let mut list = Vec::new();
         for (active, title) in [(true, "services.groupActive"), (false, "services.groupDisabled")] {
             let mut group: Vec<_> =
-                self.programs.iter().filter(|p| p.entry.active == active && matches_query(p)).collect();
+                self.programs.iter().filter(|p| p.entry.active == active && matches_query(p, &q)).collect();
             if group.is_empty() {
                 continue;
             }
@@ -191,7 +214,9 @@ impl Page for StartupPage {
         let action = self.reviewing?;
         let chosen = self.chosen(action);
         let (title, button, text) = match action {
-            Mode::Disable => (tr!("startup.disableTitle"), tr!("startup.disable"), tr!("startup.disableIntro")),
+            Mode::Disable | Mode::Enable => {
+                (tr!("startup.disableTitle"), tr!("startup.disable"), tr!("startup.disableIntro"))
+            }
             Mode::Remove => (tr!("startup.removeTitle"), tr!("startup.removeButton"), tr!("startup.removeIntro")),
         };
         let mut body: Vec<View> = vec![paragraph(text).into(), paragraph(tr!("startup.reviewPermission")).into()];
@@ -199,6 +224,6 @@ impl Page for StartupPage {
             Some(t) => fact(name_of(p), t),
             None => fact(name_of(p), if p.company.is_empty() { &p.entry.name } else { &p.company }),
         }));
-        Some(dialog::<Self>(title, &with_count(button, chosen.len()), body, Action::Decide, cx))
+        Some(dialog::<Self>(title, &with_count(button, chosen.len()), true, body, Action::Decide, cx))
     }
 }

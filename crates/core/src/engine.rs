@@ -52,8 +52,8 @@ pub struct Entry {
     pub id: String,
     /// Name stored for what is not in the catalog.
     pub name: String,
-    /// The entry was removed, rather than just disabled.
-    pub removed: bool,
+    /// What was done to it.
+    pub mode: Mode,
     pub situation: Situation,
     /// Seconds since 1970, in UTC.
     pub date: u64,
@@ -131,7 +131,7 @@ fn execute(
         operation: operation.into(),
         id: proposal.id.clone(),
         name: proposal.name,
-        removed: mode == Mode::Remove,
+        mode,
         situation: Situation::Pending,
         date: now(),
         sid: sid.into(),
@@ -358,7 +358,11 @@ mod tests {
         m.write(Root::Machine, r"A\B", "V", &RegValue::text("before")).unwrap();
         let before = m.snapshot();
         apply_to(&AREA, Mode::Disable, &m, "1", &["service", "tasks", "settings"]);
-        assert!(m.history().iter().all(|e| e.situation == Situation::Applied && !e.removed && e.note.is_empty()));
+        assert!(
+            m.history()
+                .iter()
+                .all(|e| e.situation == Situation::Applied && e.mode == Mode::Disable && e.note.is_empty())
+        );
         assert_eq!(m.system().registry.read(Root::Machine, r"A\New", "V").unwrap(), Some(RegValue::number(0)));
         // Repeating it does nothing: it is already disabled.
         apply_to(&AREA, Mode::Disable, &m, "2", &["service", "tasks", "settings"]);
@@ -465,7 +469,7 @@ mod tests {
             serve(command.expect(t), &|_| m.system(), &m, &Nothing, &Nothing).unwrap();
         };
         request("--menu 1 S-1-0 menu-open");
-        assert!(!m.exists(Root::User, r"Menu\Open") && m.history()[0].removed);
+        assert!(!m.exists(Root::User, r"Menu\Open") && m.history()[0].mode == Mode::Remove);
         request("--undo 1/menu-open");
         assert_eq!(m.snapshot(), before);
     }

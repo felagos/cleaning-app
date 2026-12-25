@@ -1,5 +1,6 @@
 //! Pieces shared by the pages. All the text goes through here, so that it grows as each user chose.
 
+use crate::request::Environment;
 use crate::window::{MainWindow, Msg};
 use cleaner_i18n::tr;
 use std::cell::Cell;
@@ -96,7 +97,7 @@ pub fn fact(title: &str, text: impl AsRef<str>) -> View {
         .into()
 }
 
-fn glyph(code: &str) -> TextBlock {
+pub fn glyph(code: &str) -> TextBlock {
     TextBlock::new().text(code).font_family("Segoe Fluent Icons").font_size(16.0 * text_scale())
 }
 
@@ -239,7 +240,8 @@ pub fn mode_selector(advanced: bool, cx: &Vc) -> Control {
 
 /// What can be chosen and opened: a box, a name with its explanation and a status.
 pub struct Card<'a> {
-    pub check: CheckBox,
+    /// Without it, there is nothing to choose.
+    pub check: Option<CheckBox>,
     pub name: &'a str,
     pub explanation: &'a str,
     pub status: &'a str,
@@ -258,8 +260,9 @@ impl Card<'_> {
         } else {
             status.map(|s| s.grid_column(2).vertical_alignment(VerticalAlignment::Center).into())
         };
-        let mut children: Vec<View> =
-            vec![self.check.min_width(0.0).into(), StackPanel::new().grid_column(1).children(texts).into()];
+        // Same room, so that the names of a list line up.
+        let check = self.check.map_or_else(|| Border::new().width(28.0).into(), |c| c.min_width(0.0).into());
+        let mut children: Vec<View> = vec![check, StackPanel::new().grid_column(1).children(texts).into()];
         children.extend(beside);
         Grid::new()
             .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
@@ -276,6 +279,16 @@ impl Card<'_> {
             .horizontal_content_alignment(HorizontalAlignment::Stretch)
             .header(self.view(stacked).margin(Thickness::xy(0.0, 12.0)))
     }
+}
+
+/// Allows again something disabled, from its details.
+pub fn enable_button(name: &str, e: &Environment, on_click: Callback<()>) -> View {
+    Button::new()
+        .is_enabled(!e.busy)
+        .automation_name(tr!("common.enableItem", name = name))
+        .on_click(on_click)
+        .content(paragraph(tr!("common.enable")))
+        .into()
 }
 
 /// Box with the look of a card.

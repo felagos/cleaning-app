@@ -6,6 +6,7 @@ mod history;
 mod registry;
 mod settings;
 mod startup;
+mod summary;
 
 use crate::request::Environment;
 use crate::ui::{Control, Vc, dialog_title, paragraph, scale};
@@ -17,6 +18,7 @@ use windows_reactor::*;
 /// In menu order.
 pub fn all_pages() -> Vec<Box<dyn DynPage>> {
     vec![
+        Box::new(summary::SummaryPage),
         Box::new(catalog::CatalogPage::default()),
         Box::new(startup::StartupPage::default()),
         Box::new(cleanup::CleanupPage::default()),
@@ -37,6 +39,7 @@ pub struct Group {
 pub static CLEANUP: Group = Group { key: "cleanup", title: "menu.cleanup", glyph: "\u{E74D}" };
 
 /// What is chosen in the menu. A page may offer several views of the same data.
+#[derive(Default)]
 pub struct PageView {
     pub key: &'static str,
     pub title: &'static str,
@@ -46,9 +49,13 @@ pub struct PageView {
     pub group: Option<&'static Group>,
     /// Apart from the rest, at the bottom of the menu.
     pub at_the_end: bool,
+    /// The menu only offers it in the advanced mode.
+    pub advanced: bool,
 }
 
 pub type Cc<'a> = ComponentContext<'a, MainWindow>;
+
+use catalog::page_view as category_view;
 
 pub trait Page: Default + 'static {
     /// Messages of the page itself. They are sent with [`msg`].
@@ -60,8 +67,13 @@ pub trait Page: Default + 'static {
     fn update(&mut self, action: Self::Action, e: &mut Environment, cx: &Cc);
 
     /// Fixed message above the list.
-    fn notice(&self, _e: &Environment) -> Option<String> {
+    fn notice(&self, _page_view: &str, _e: &Environment) -> Option<String> {
         None
+    }
+
+    /// Reads again what it shows. Returns false if everything has to be read.
+    fn refresh(&mut self, _e: &mut Environment, _cx: &Cc) -> bool {
+        false
     }
 
     /// Dialog open to review before changing something.
@@ -92,7 +104,8 @@ pub trait DynPage {
     fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<Control>;
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView>;
     fn update(&mut self, action: Box<dyn Any + Send>, e: &mut Environment, cx: &Cc);
-    fn notice(&self, e: &Environment) -> Option<String>;
+    fn notice(&self, page_view: &str, e: &Environment) -> Option<String>;
+    fn refresh(&mut self, e: &mut Environment, cx: &Cc) -> bool;
     fn review(&self, e: &Environment, cx: &Vc) -> Option<Review>;
     fn loader(&self) -> fn() -> Option<Msg>;
     fn wait_for_data(&mut self);
@@ -117,8 +130,11 @@ impl<P: Page> DynPage for P {
             Page::update(self, *a, e, cx);
         }
     }
-    fn notice(&self, e: &Environment) -> Option<String> {
-        Page::notice(self, e)
+    fn notice(&self, page_view: &str, e: &Environment) -> Option<String> {
+        Page::notice(self, page_view, e)
+    }
+    fn refresh(&mut self, e: &mut Environment, cx: &Cc) -> bool {
+        Page::refresh(self, e, cx)
     }
     fn review(&self, e: &Environment, cx: &Vc) -> Option<Review> {
         Page::review(self, e, cx)
@@ -134,6 +150,11 @@ impl<P: Page> DynPage for P {
     }
 }
 
+/// Notice about what was chosen but the search hides.
+fn hidden_by_search(n: usize) -> Option<String> {
+    (n > 0).then(|| tr!("common.hidden", count = n))
+}
+
 /// Review dialog, open.
 pub struct Review {
     pub view: ContentDialog,
@@ -141,10 +162,11 @@ pub struct Review {
     pub unnamed: Option<String>,
 }
 
-/// It always explains what is about to happen, and cancelling is the default.
+/// It always explains what is about to happen. Going on is the default only if there is a way back.
 fn dialog<P: Page>(
     title: &str,
     button: &str,
+    way_back: bool,
     mut body: Vec<View>,
     close: fn(ContentDialogResult) -> P::Action,
     cx: &Vc,
@@ -160,7 +182,7 @@ fn dialog<P: Page>(
     let view = view
         .primary_button_text(button)
         .close_button_text(tr!("common.cancel"))
-        .default_button(ContentDialogButton::Close)
+        .default_button(if way_back { ContentDialogButton::Primary } else { ContentDialogButton::Close })
         .is_open(true)
         .on_closed(cx.callback(move |r| msg::<P>(close(r))))
         .content(ScrollViewer::new().content(StackPanel::new().spacing(12.0).children(body)));
@@ -197,7 +219,7 @@ fn choice_dialog<P: Page>(
             body.push(press.into());
         }
     }
-    let mut review = dialog::<P>(title, if stacked { "" } else { primary }, body, close, cx);
+    let mut review = dialog::<P>(title, if stacked { "" } else { primary }, false, body, close, cx);
     if !stacked {
         review.view = review.view.secondary_button_text(secondary);
     }

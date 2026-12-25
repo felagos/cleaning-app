@@ -39,13 +39,14 @@ Limpieza de Windows que explica cada cambio, permite deshacer lo que toca de Win
 
 Alcance confirmado:
 
+- **Resumen (página inicial):** qué merece la pena revisar y dónde. Primero lo activo de riesgo bajo, los programas de inicio y los archivos; después, lo que no corre prisa.
 - **Servicios de Windows:** ver, clasificar y desactivar los innecesarios, sin tocar los de terceros.
 - **Telemetría:** desactivar servicios, tareas programadas y ajustes de recopilación de datos.
 - **Funciones de IA:** bloquear Copilot, Recall, Click to Do y la IA de Paint, Edge y otras apps.
 - **Limpieza de archivos:** borrar temporales, cachés, informes de error y Papelera, por categorías o archivo a archivo. Las cachés de desarrollo, solo en el modo avanzado.
 - **Rastros de uso:** borrar las listas de lo abierto y buscado, y el historial de Chrome, Edge, Brave y Firefox, perfil a perfil. No se tocan contraseñas, cookies, sesiones, favoritos ni pestañas guardadas.
-- **Navegadores abiertos:** antes de borrar su caché o su historial, la app pregunta si cerrarlos, omitirlos o cancelar. Nunca fuerza el cierre sin que el usuario marque la casilla, y no los vuelve a abrir.
-- **Programas de inicio:** desactivarlos o quitar su entrada, con copia para deshacer. Usa el mismo registro que el Administrador de tareas. Las aplicaciones de Microsoft Store solo se pueden desactivar.
+- **Aplicaciones abiertas:** antes de borrar la caché o el historial de un navegador, o la caché de Discord y VS Code, la app pregunta si cerrarlos, omitirlos o cancelar. Nunca fuerza el cierre sin que el usuario marque la casilla, y no los vuelve a abrir.
+- **Programas de inicio:** desactivarlos, volver a activarlos o quitar su entrada, con copia para deshacer. Usa el mismo registro que el Administrador de tareas. Las aplicaciones de Microsoft Store no se pueden quitar.
 - **Limpieza del registro:** servicios sin programa, desinstaladores, rutas de programas, accesos directos, archivos compartidos, sonidos y ayuda. Solo entradas cuyo destino no existe, en el modo avanzado y con copia para deshacer. Descartado a propósito el resto (controladores, servicios de Windows, firewall, extensiones, controles COM, fuentes): mucho riesgo y casi ningún beneficio. También la detección de software malicioso y una «integridad» sin criterio comprobable. La app debe decir que no libera espacio apreciable ni acelera el equipo.
 
 Compromisos:
@@ -58,7 +59,7 @@ Compromisos:
 Dos modos confirmados:
 
 - **Sencillo (inicial):** solo elementos de riesgo bajo; explica qué hace cada uno, qué se pierde, el riesgo y cómo volver atrás.
-- **Avanzado:** todos los desactivables; añade nombre técnico, dependencias, tipo de inicio y ruta.
+- **Avanzado:** todos los desactivables; añade nombre técnico, dependencias, tipo de inicio y ruta. La limpieza del registro solo aparece en este modo. La app recuerda el modo elegido.
 
 Idiomas confirmados: español e inglés. Al abrirse usa el de Windows, o inglés si Windows está en otro. Los mensajes que escribe el propio Windows quedan en su idioma.
 

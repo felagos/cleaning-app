@@ -1,7 +1,7 @@
-//! Which browsers are open, and closing them.
+//! Which applications are open, and closing them.
 
-use cleaner_core::cleanup::Browser;
-use cleaner_core::ports::Browsers;
+use cleaner_core::cleanup::App;
+use cleaner_core::ports::Apps;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, WPARAM};
 use windows::Win32::System::Diagnostics::ToolHelp::{
@@ -20,16 +20,18 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, PWSTR};
 
-/// The browsers of the user who is signed in. Those of other sessions use other profiles.
-pub struct WindowsBrowsers;
+/// The applications of the user who is signed in. Those of other sessions use other folders.
+pub struct WindowsApps;
 
-/// End of the path of its program. Firefox can be installed anywhere.
-fn program(b: Browser) -> &'static str {
+/// End of the path of its program. Those with only a file name can be installed anywhere.
+fn program(b: App) -> &'static str {
     match b {
-        Browser::Brave => r"\bravesoftware\brave-browser\application\brave.exe",
-        Browser::Chrome => r"\google\chrome\application\chrome.exe",
-        Browser::Edge => r"\microsoft\edge\application\msedge.exe",
-        Browser::Firefox => r"\firefox.exe",
+        App::Brave => r"\bravesoftware\brave-browser\application\brave.exe",
+        App::Chrome => r"\google\chrome\application\chrome.exe",
+        App::Discord => r"\discord.exe",
+        App::Edge => r"\microsoft\edge\application\msedge.exe",
+        App::Firefox => r"\firefox.exe",
+        App::VsCode => r"\code.exe",
     }
 }
 
@@ -57,7 +59,7 @@ fn session_of(id: u32) -> Option<u32> {
 }
 
 /// Identifiers of all its processes, with or without a window.
-fn processes(b: Browser) -> Vec<u32> {
+fn processes(b: App) -> Vec<u32> {
     let end = program(b);
     let file = end.rsplit('\\').next().unwrap_or_default();
     // SAFETY: query with no pointers.
@@ -148,15 +150,15 @@ fn wait_until(limit: Duration, done: impl Fn() -> bool) -> bool {
     true
 }
 
-impl Browsers for WindowsBrowsers {
-    fn open(&self, among: &[Browser]) -> Vec<Browser> {
+impl Apps for WindowsApps {
+    fn open(&self, among: &[App]) -> Vec<App> {
         among.iter().copied().filter(|b| !processes(*b).is_empty()).collect()
     }
 
-    fn close(&self, browser: Browser, force: bool) -> bool {
-        let gone = || processes(browser).is_empty();
+    fn close(&self, app: App, force: bool) -> bool {
+        let gone = || processes(app).is_empty();
         if force {
-            for id in processes(browser) {
+            for id in processes(app) {
                 // SAFETY: the process has just been identified by its path.
                 unsafe {
                     if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, id) {
@@ -166,17 +168,17 @@ impl Browsers for WindowsBrowsers {
             }
             return wait_until(Duration::from_secs(5), gone);
         }
-        // Same as its close button, so a page with something unsaved can still ask.
-        for h in windows_of(&processes(browser)) {
+        // Same as its close button, so one with something unsaved can still ask.
+        for h in windows_of(&processes(app)) {
             // SAFETY: a message with no data; if the window is already gone, nothing happens.
             let _ = unsafe { PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0)) };
         }
-        if wait_until(Duration::from_secs(8), || windows_of(&processes(browser)).is_empty()) {
+        if wait_until(Duration::from_secs(8), || windows_of(&processes(app)).is_empty()) {
             if wait_until(Duration::from_secs(3), gone) {
                 return true;
             }
             // Only what runs in the background is left. Windows may take long to give up.
-            let rest = processes(browser);
+            let rest = processes(app);
             std::thread::spawn(move || ask_to_end(&rest));
         }
         wait_until(Duration::from_secs(6), gone)

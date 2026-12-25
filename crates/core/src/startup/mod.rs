@@ -144,7 +144,7 @@ impl ReversibleArea for Startup {
     }
 
     fn modes(&self) -> &'static [Mode] {
-        &[Mode::Disable, Mode::Remove]
+        &[Mode::Disable, Mode::Remove, Mode::Enable]
     }
 
     fn recognizes(&self, id: &str) -> bool {
@@ -168,6 +168,7 @@ impl ReversibleArea for Startup {
                 steps: match mode {
                     Mode::Disable => disable(&e, system),
                     Mode::Remove => remove(&e, system),
+                    Mode::Enable => enable(&e, system),
                 }
                 .map_err(|e| e.reason()),
                 id: e.id,
@@ -178,13 +179,18 @@ impl ReversibleArea for Startup {
 }
 
 fn disable(e: &Entry, s: &System) -> SysResult<Vec<Step>> {
-    if !e.active {
-        return Ok(Vec::new());
-    }
-    // Microsoft Store apps store a state; 1 is "disabled by the user".
+    if e.active { allow(e, false, s) } else { Ok(Vec::new()) }
+}
+
+fn enable(e: &Entry, s: &System) -> SysResult<Vec<Step>> {
+    if e.active { Ok(Vec::new()) } else { allow(e, true, s) }
+}
+
+fn allow(e: &Entry, on: bool, s: &System) -> SysResult<Vec<Step>> {
     let (root, key, value, data) = match (&e.location, &e.approval) {
-        (Location::Package { key }, _) => (Root::User, key, "State", RegValue::number(1)),
-        (_, Some((root, key))) => (*root, key, e.name.as_str(), RegValue::binary(disabled_mark())),
+        // Microsoft Store apps store a state: 1 is "disabled by the user" and 2, "enabled".
+        (Location::Package { key }, _) => (Root::User, key, "State", RegValue::number(1 + u32::from(on))),
+        (_, Some((root, key))) => (*root, key, e.name.as_str(), RegValue::binary(mark(on))),
         (_, None) => return Err(SystemError::new("errors.cannotDisable")),
     };
     Ok(vec![Step { backup: s.back_up_value(root, key, value)?, action: Action::Write(data) }])
@@ -210,8 +216,11 @@ fn remove(e: &Entry, s: &System) -> SysResult<Vec<Step>> {
     Ok(steps.into_iter().map(|backup| Step { backup, action: Action::Remove }).collect())
 }
 
-/// Value Windows writes when disabling: a mark and the date.
-fn disabled_mark() -> Vec<u8> {
+/// Value Windows writes when allowing it, or when disabling it with the date.
+fn mark(on: bool) -> Vec<u8> {
+    if on {
+        return [2].into_iter().chain([0; 11]).collect();
+    }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
     // FILETIME counts in units of 100 ns since 1601.
     let ft = (now.as_secs() + 11_644_473_600) * 10_000_000 + u64::from(now.subsec_nanos() / 100);

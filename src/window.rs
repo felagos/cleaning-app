@@ -29,10 +29,13 @@ pub enum Msg {
     Navigate(Option<String>),
     Search(String),
     Mode(Option<usize>),
-    Resize(f64),
+    Resize(WindowSize),
     /// The menu opened or closed, for whatever reason.
     MenuOpen(bool),
     ToggleMenu,
+    /// Go to the search box, opening the menu if needed.
+    Find,
+    FocusSearch,
     IconSet,
     /// What had the keyboard was created again and is already on the screen.
     RestoreFocus,
@@ -104,6 +107,10 @@ impl MainWindow {
             }
         };
         for v in self.pages.iter().flat_map(|p| p.page_views()) {
+            // A page that is already open does not disappear from under the user.
+            if v.advanced && !self.environment.advanced && self.page_view != v.key {
+                continue;
+            }
             let item: View = menu_item(v.key, tr!(v.title), v.glyph).is_selected(self.page_view == v.key).into();
             if v.at_the_end {
                 last.push(item);
@@ -132,7 +139,7 @@ impl Component for MainWindow {
         let pages = pages::all_pages();
         let mut this = Self {
             page_view: pages[0].page_views()[0].key,
-            environment: Environment::new(SIZE.0, pages.iter().map(|p| p.loader()).collect()),
+            environment: Environment::new(SIZE, pages.iter().map(|p| p.loader()).collect()),
             pages,
             search: ElementRef::new(),
             restoring: None,
@@ -154,7 +161,10 @@ impl Component for MainWindow {
                     p.update(action, &mut self.environment, cx);
                 }
             }
-            Msg::Loaded(readings) => readings.into_iter().for_each(|m| self.update(m, cx)),
+            Msg::Loaded(readings) => {
+                readings.into_iter().for_each(|m| self.update(m, cx));
+                self.environment.overview.read = true;
+            }
             Msg::Finished(notice, readings) => {
                 self.environment.busy = false;
                 self.environment.show(notice);
@@ -164,7 +174,13 @@ impl Component for MainWindow {
                 }
             }
             Msg::CloseNotice => self.environment.notice = None,
-            Msg::Refresh => self.load_all(cx),
+            Msg::Refresh if self.environment.busy => {}
+            Msg::Refresh => {
+                let page = self.pages.iter_mut().find(|p| p.page_views().iter().any(|v| v.key == self.page_view));
+                if !page.is_some_and(|p| p.refresh(&mut self.environment, cx)) {
+                    self.load_all(cx);
+                }
+            }
             Msg::Navigate(key) => {
                 let mut page_views = self.pages.iter().flat_map(|p| p.page_views());
                 let found = page_views.find(|v| Some(v.key) == key.as_deref()).map(|v| v.key);
@@ -172,17 +188,31 @@ impl Component for MainWindow {
                 if let Some(v) = found.filter(|v| *v != self.page_view) {
                     self.page_view = v;
                     self.environment.notice = None;
+                    self.environment.query.clear();
                 }
             }
             Msg::Search(text) => self.environment.query = text,
-            Msg::Mode(Some(i)) => self.environment.advanced = i == 1,
+            Msg::Mode(Some(i)) => self.environment.set_advanced(i == 1),
             Msg::Mode(None) => {}
-            Msg::Resize(width) => self.environment.width = width,
+            Msg::Resize(size) => {
+                self.environment.width = size.width;
+                self.environment.height = size.height;
+                self.environment.settled = true;
+            }
             Msg::MenuOpen(open) => self.environment.open_menu(open),
             Msg::ToggleMenu => self.environment.open_menu(!self.environment.layout().menu_open),
+            Msg::Find => {
+                self.environment.open_menu(true);
+                self.restoring = Some(cx.set_timeout(Duration::from_millis(250), Msg::FocusSearch));
+            }
+            Msg::FocusSearch => {
+                self.restoring = None;
+                let _ = self.search.request_focus();
+            }
             Msg::IconSet => {}
             Msg::RestoreFocus => {
                 self.restoring = None;
+                self.environment.settled = true;
                 let _ = self.environment.focus.request_focus();
             }
         }
@@ -212,7 +242,7 @@ impl Component for MainWindow {
                 }),
         );
 
-        cx.on_window_size(cx.callback(|s: WindowSize| Msg::Resize(s.width)));
+        cx.on_window_size(cx.callback(Msg::Resize));
 
         let e = &self.environment;
         let layout = e.layout();
@@ -226,20 +256,39 @@ impl Component for MainWindow {
             let close = cx.callback(|()| Msg::CloseNotice);
             notices.push(keyed("result", ui::notice(a.severity, a.title, &a.message, Some(close))));
         }
-        if let Some(text) = open_view.notice(e) {
+        if let Some(text) = open_view.notice(self.page_view, e) {
             notices.push(keyed("page", ui::notice(Severity::Information, "", &text, None)));
+        }
+        // With the menu closed, the search box is out of sight.
+        if !e.query.trim().is_empty() && !layout.menu_open {
+            let clear = Button::new()
+                .on_click(cx.callback(|()| Msg::Search(String::new())))
+                .content(paragraph(tr!("common.clearSearch")));
+            let text = paragraph(tr!("common.filtering", text = e.query.trim()));
+            notices.push(keyed("filter", ui::frame(ui::beside(text, Some(clear.into()), layout.stacked()))));
         }
         let actions =
             flow(open_view.buttons(self.page_view, e, cx), layout.content).margin(Thickness::new(0.0, 12.0, 0.0, 8.0));
         // Same margin WinUI gives the title at each width, so that they line up.
-        let page = ScrollViewer::new().content(
-            StackPanel::new().margin(Thickness::new(layout.margin, 4.0, layout.margin, 32.0)).children((
-                paragraph(tr!(page_view.description)),
-                actions,
-                StackPanel::new().spacing(4.0).keyed_children(notices),
-                StackPanel::new().spacing(4.0).keyed_children(open_view.list(self.page_view, e, cx)),
-            )),
-        );
+        let margin = |top, bottom| Thickness::new(layout.margin, top, layout.margin, bottom);
+        let above = StackPanel::new().children((
+            paragraph(tr!(page_view.description)),
+            actions,
+            StackPanel::new().spacing(4.0).keyed_children(notices),
+        ));
+        let list = StackPanel::new().spacing(4.0).keyed_children(open_view.list(self.page_view, e, cx));
+        // Each view starts from its top.
+        let key = page_view.key;
+        let page = if e.fixed_buttons() {
+            let list = ScrollViewer::new().grid_row(1).content(list.margin(margin(0.0, 32.0)));
+            Grid::new().rows([GridLength::Auto, GridLength::STAR]).keyed_children(vec![
+                keyed("above", above.margin(margin(4.0, 4.0))),
+                keyed(format!("list-{key}"), list),
+            ])
+        } else {
+            let all = StackPanel::new().margin(margin(4.0, 32.0)).children((above, list));
+            Grid::new().keyed_children(vec![keyed(format!("page-{key}"), ScrollViewer::new().content(all))])
+        };
         let dialog = self.pages.iter().find_map(|p| p.review(&self.environment, cx));
         // A dialog without a title of its own has no name for a screen reader.
         let title = dialog.as_ref().and_then(|d| d.unnamed.clone());
@@ -291,6 +340,17 @@ impl Component for MainWindow {
             rows.push(keyed("menu-button", ui::menu_button(layout.menu_open, cx.callback(|()| Msg::ToggleMenu))));
         }
         let content = Grid::new().rows([GridLength::Auto, GridLength::STAR]).keyed_children(rows);
-        cx.window_frame(tr!("app.name"), content)
+        let (find, refresh) = (cx.callback(|()| Msg::Find), cx.callback(|()| Msg::Refresh));
+        let shortcuts = RoutedCallback::new(move |k: KeyEventInfo| {
+            const F: VirtualKey = VirtualKey(0x46);
+            const F5: VirtualKey = VirtualKey(0x74);
+            match (k.key, k.modifiers) {
+                (F, InputModifiers::CONTROL) => find.call(()),
+                (F5, InputModifiers::NONE) => refresh.call(()),
+                _ => return false,
+            }
+            true
+        });
+        cx.window_frame(tr!("app.name"), Border::new().on_preview_key_down(shortcuts).content(content))
     }
 }

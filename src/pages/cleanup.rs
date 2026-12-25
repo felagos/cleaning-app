@@ -1,14 +1,14 @@
 //! Cleanup pages: analyze, choose, review and delete.
 
-use super::{CLEANUP, Cc, Page, PageView, Review, choice_dialog, dialog, msg, room_in_dialog};
-use crate::machine::{self, WindowsBrowsers, WindowsCleaner};
-use crate::request::{Environment, Notice};
+use super::{CLEANUP, Cc, Page, PageView, Review, choice_dialog, dialog, hidden_by_search, msg, room_in_dialog};
+use crate::machine::{self, WindowsApps, WindowsCleaner};
+use crate::request::{Environment, Files, Notice};
 use crate::ui::{
     self, Card, Control, Severity, Vc, button, fact, message, mode_selector, paragraph, small, with_count,
 };
-use cleaner_core::cleanup::{self, Balance, Browser, Chosen, CleanupRequest, Finding, Piece, Section, Target};
+use cleaner_core::cleanup::{self, App, Balance, Chosen, CleanupRequest, Finding, Piece, Section, Target};
 use cleaner_core::engine::new_operation;
-use cleaner_core::ports::{Browsers as _, Failure};
+use cleaner_core::ports::{Apps as _, Failure};
 use cleaner_i18n::{message as words, size, tr};
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -36,7 +36,7 @@ pub enum Action {
     /// What to do with the open browsers: close them, leave them out or stop.
     Answer(ContentDialogResult),
     /// They were asked to close. These are still open.
-    Closed(Job, Vec<Browser>),
+    Closed(Job, Vec<App>),
 }
 
 /// What was accepted to be deleted.
@@ -49,7 +49,7 @@ pub struct Job {
 /// A job that waits for the user to decide about the browsers that are open.
 struct Waiting {
     job: Job,
-    open: Vec<Browser>,
+    open: Vec<App>,
     /// They were already asked to close and did not.
     stuck: bool,
     force: bool,
@@ -59,7 +59,7 @@ struct Waiting {
 }
 
 impl Waiting {
-    fn new(job: Job, open: Vec<Browser>, stuck: bool, cx: &Cc) -> Self {
+    fn new(job: Job, open: Vec<App>, stuck: bool, cx: &Cc) -> Self {
         let ready = cx.set_timeout(Duration::from_millis(400), msg::<CleanupPage>(Action::Ready));
         Self { job, open, stuck, force: false, ready: Some(ready) }
     }
@@ -108,17 +108,17 @@ fn describe_balance(b: Balance) -> String {
 }
 
 /// "Brave, Firefox and Microsoft Edge".
-fn names(list: &[Browser]) -> String {
+fn names(list: &[App]) -> String {
     let all: Vec<&str> = list.iter().map(|b| b.name()).collect();
     match all.split_last() {
-        Some((last, first)) if !first.is_empty() => tr!("browsers.listLast", first = first.join(", "), last = last),
+        Some((last, first)) if !first.is_empty() => tr!("apps.listLast", first = first.join(", "), last = last),
         _ => all.concat(),
     }
 }
 
 /// Deletes the user's files in this process and asks the elevated one for the system's. `left_out` are
 /// the browsers the user chose to skip.
-fn clean(job: &Job, mut left_out: Vec<Browser>) -> Notice {
+fn clean(job: &Job, mut left_out: Vec<App>) -> Notice {
     let requests = &job.requests;
     let mut total = Balance::default();
     let mut problem = None;
@@ -133,7 +133,7 @@ fn clean(job: &Job, mut left_out: Vec<Browser>) -> Notice {
         }
     }
     // One may have been opened again after asking.
-    let (own, reopened) = cleanup::clean(&job.own, &WindowsCleaner::for_this_machine(), &WindowsBrowsers);
+    let (own, reopened) = cleanup::clean(&job.own, &WindowsCleaner::for_this_machine(), &WindowsApps);
     total.add_up(own);
     left_out.extend(reopened);
     let (severity, title) = match (&problem, total.skipped) {
@@ -152,7 +152,7 @@ fn clean(job: &Job, mut left_out: Vec<Browser>) -> Notice {
     }
     if !left_out.is_empty() {
         message.push(' ');
-        message.push_str(&tr!("browsers.omitted", count = left_out.len(), names = names(&left_out)));
+        message.push_str(&tr!("apps.omitted", count = left_out.len(), names = names(&left_out)));
     }
     Notice { severity, title, message }
 }
@@ -173,14 +173,20 @@ impl CleanupPage {
         self.selected_by_zone.clear();
     }
 
-    fn receive(&mut self, findings: Vec<Finding>) {
+    /// Bytes of the files on offer in this mode.
+    fn total(&self, advanced: bool) -> u64 {
+        self.visible_zones(Section::Files, advanced, "").iter().map(|h| h.bytes()).sum()
+    }
+
+    fn receive(&mut self, findings: Vec<Finding>, e: &mut Environment) {
         self.clear_findings();
         self.findings = findings;
         self.task = None;
         self.phase = Phase::Ready;
+        e.overview.files = Files::Ready([false, true].map(|m| self.total(m)));
     }
 
-    fn run(job: Job, left_out: Vec<Browser>, e: &mut Environment, cx: &Cc) {
+    fn run(job: Job, left_out: Vec<App>, e: &mut Environment, cx: &Cc) {
         e.start_working();
         let _ = cx.spawn_background(move |_| {
             let notice = clean(&job, left_out);
@@ -188,16 +194,16 @@ impl CleanupPage {
         });
     }
 
-    fn close_browsers(job: Job, open: Vec<Browser>, force: bool, e: &mut Environment, cx: &Cc) {
-        e.start("browsers.closing", "browsers.closingDetail");
+    fn close_browsers(job: Job, open: Vec<App>, force: bool, e: &mut Environment, cx: &Cc) {
+        e.start("apps.closing", "apps.closingDetail");
         let _ = cx.spawn_background(move |_| {
             // All at once: each one may take several seconds.
             std::thread::scope(|s| {
                 for b in &open {
-                    s.spawn(|| WindowsBrowsers.close(*b, force));
+                    s.spawn(|| WindowsApps.close(*b, force));
                 }
             });
-            msg::<Self>(Action::Closed(job, WindowsBrowsers.open(&open)))
+            msg::<Self>(Action::Closed(job, WindowsApps.open(&open)))
         });
     }
 
@@ -258,8 +264,8 @@ impl CleanupPage {
         let unknown = h.pieces.iter().any(|p| p.target == Target::WholeZone);
         let measure = if unknown {
             tr!("cleanup.unknownSize").to_string()
-        } else if z.section == Section::Traces && z.browser.is_some() {
-            tr!("browsers.profiles", count = h.pieces.len())
+        } else if z.section == Section::Traces && z.app.is_some() {
+            tr!("apps.profiles", count = h.pieces.len())
         } else if z.section == Section::Traces {
             tr!("common.items", count = h.pieces.iter().map(|p| p.items).sum::<u64>())
         } else {
@@ -267,12 +273,14 @@ impl CleanupPage {
         };
         let name = tr!(&z.text_key("name"));
         let card = Card {
-            check: CheckBox::new()
-                .is_checked(mark)
-                .is_enabled(!e.busy)
-                .automation_name(format!("{}, {measure}", tr!("common.select", name = name)))
-                // With a part chosen, clicking completes the selection.
-                .on_click(cx.callback(move |()| msg::<Self>(Action::SelectZone(id, mark != Some(true))))),
+            check: Some(
+                CheckBox::new()
+                    .is_checked(mark)
+                    .is_enabled(!e.busy)
+                    .automation_name(format!("{}, {measure}", tr!("common.select", name = name)))
+                    // With a part chosen, clicking completes the selection.
+                    .on_click(cx.callback(move |()| msg::<Self>(Action::SelectZone(id, mark != Some(true))))),
+            ),
             name,
             explanation: tr!(&z.text_key("what")),
             status: &measure,
@@ -310,30 +318,30 @@ impl CleanupPage {
     fn ask_about_browsers(&self, w: &Waiting, e: &Environment, cx: &Vc) -> Review {
         let (n, names) = (w.open.len(), names(&w.open));
         if !w.stuck {
-            let title = tr!("browsers.open", count = n);
+            let title = tr!("apps.open", count = n);
             let body = vec![
-                paragraph(tr!("browsers.openDetail", count = n, names = names)).into(),
-                paragraph(tr!("browsers.skipDetail", count = n)).into(),
+                paragraph(tr!("apps.openDetail", count = n, names = names)).into(),
+                paragraph(tr!("apps.skipDetail", count = n)).into(),
             ];
-            let answers = [tr!("browsers.closeAndContinue"), &tr!("browsers.skip", count = n)];
+            let answers = [tr!("apps.closeAndContinue"), &tr!("apps.skip", count = n)];
             return choice_dialog::<Self>(&title, answers, body, w.ready.is_none(), Action::Answer, e, cx);
         }
         let force = ui::enlarged(Some(room_in_dialog(e)), || {
             CheckBox::new()
                 .is_checked(w.force)
                 .is_enabled(w.ready.is_none())
-                .automation_name(tr!("browsers.force"))
+                .automation_name(tr!("apps.force"))
                 .on_is_checked_changed(cx.callback(|v: Option<bool>| msg::<Self>(Action::Force(v == Some(true)))))
-                .content(paragraph(tr!("browsers.force")))
+                .content(paragraph(tr!("apps.force")))
                 .into()
         });
-        let body = vec![paragraph(tr!("browsers.stuckDetail")).into(), force];
+        let body = vec![paragraph(tr!("apps.stuckDetail")).into(), force];
         let skip = match w.open.as_slice() {
-            [one] => tr!("browsers.skipOne", name = one.name()),
-            _ => tr!("browsers.skip", count = n),
+            [one] => tr!("apps.skipOne", name = one.name()),
+            _ => tr!("apps.skip", count = n),
         };
-        let title = tr!("browsers.stuck", count = n, names = names);
-        choice_dialog::<Self>(&title, [tr!("browsers.retry"), &skip], body, w.ready.is_none(), Action::Answer, e, cx)
+        let title = tr!("apps.stuck", count = n, names = names);
+        choice_dialog::<Self>(&title, [tr!("apps.retry"), &skip], body, w.ready.is_none(), Action::Answer, e, cx)
     }
 
     fn rows(&self, h: &Finding, titled: bool, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
@@ -361,13 +369,15 @@ impl CleanupPage {
             };
             let name = name_of(p);
             let row = Card {
-                check: CheckBox::new()
-                    .is_checked(self.is_selected(id, i))
-                    .is_enabled(!e.busy)
-                    .automation_name(format!("{}, {measure}", tr!("common.select", name = name)))
-                    .on_is_checked_changed(
-                        cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, i, v == Some(true)))),
-                    ),
+                check: Some(
+                    CheckBox::new()
+                        .is_checked(self.is_selected(id, i))
+                        .is_enabled(!e.busy)
+                        .automation_name(format!("{}, {measure}", tr!("common.select", name = name)))
+                        .on_is_checked_changed(
+                            cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, i, v == Some(true)))),
+                        ),
+                ),
                 name,
                 explanation: &p.location,
                 status: &measure,
@@ -390,7 +400,7 @@ impl Page for CleanupPage {
                 Section::Files => ("files.title", "\u{E8B7}", "files.description"),
                 Section::Traces => ("traces.title", "\u{E890}", "traces.description"),
             };
-            PageView { key, title, description, glyph, group: Some(&CLEANUP), at_the_end: false }
+            PageView { key, title, description, glyph, group: Some(&CLEANUP), ..Default::default() }
         };
         VIEWS.map(page_view).into()
     }
@@ -401,6 +411,7 @@ impl Page for CleanupPage {
                 self.clear_findings();
                 self.phase = Phase::Analyzing;
                 e.notice = None;
+                e.overview.files = Files::Analyzing;
                 self.task = Some(cx.spawn_background(|info_file| {
                     msg::<Self>(Action::Analyzed(analyze(&|| info_file.is_cancelled())))
                 }));
@@ -410,11 +421,11 @@ impl Page for CleanupPage {
                     t.cancel();
                 }
                 self.phase = Phase::NotAnalyzed;
+                e.overview.files = Files::NotAnalyzed;
             }
             Action::Analyzed(h) => {
-                let bytes = h.iter().map(Finding::bytes).sum();
-                e.announcement = Some(tr!("cleanup.analyzed", size = size(bytes)));
-                self.receive(h);
+                self.receive(h, e);
+                e.announcement = Some(tr!("cleanup.analyzed", size = size(self.total(e.advanced))));
             }
             Action::Open(zone, on) => {
                 if on {
@@ -455,7 +466,7 @@ impl Page for CleanupPage {
                 let mut job = Job::default();
                 for (h, selected_pieces) in self.selected_pieces(section) {
                     if !h.zone.system {
-                        job.own.extend(selected_pieces.into_iter().map(|p| (h.zone.browser, p.clone())));
+                        job.own.extend(selected_pieces.into_iter().map(|p| (h.zone.app, p.clone())));
                         continue;
                     }
                     let whole = selected_pieces.len() == h.pieces.len()
@@ -470,7 +481,7 @@ impl Page for CleanupPage {
                 if job.own.is_empty() && job.requests.is_empty() {
                     return;
                 }
-                let open = WindowsBrowsers.open(&cleanup::involved(&job.own));
+                let open = WindowsApps.open(&cleanup::involved(&job.own));
                 if open.is_empty() {
                     Self::run(job, Vec::new(), e, cx);
                 } else {
@@ -499,7 +510,7 @@ impl Page for CleanupPage {
                     _ if stuck => e.show(Notice {
                         severity: Severity::Information,
                         title: tr!("cleanup.nothingDeleted"),
-                        message: tr!("browsers.cancelled").into(),
+                        message: tr!("apps.cancelled").into(),
                     }),
                     _ => {}
                 }
@@ -513,7 +524,7 @@ impl Page for CleanupPage {
                 }
             }
             Action::Finished(notice, h) => {
-                self.receive(h);
+                self.receive(h, e);
                 e.busy = false;
                 e.show(notice);
             }
@@ -551,6 +562,20 @@ impl Page for CleanupPage {
         buttons
     }
 
+    fn refresh(&mut self, e: &mut Environment, cx: &Cc) -> bool {
+        if !matches!(self.phase, Phase::Analyzing) {
+            self.update(Action::Analyze, e, cx);
+        }
+        true
+    }
+
+    fn notice(&self, page_view: &str, e: &Environment) -> Option<String> {
+        let section = section_of(page_view);
+        let shown = self.visible_zones(section, e.advanced, &e.query);
+        let chosen = self.selected_pieces(section);
+        hidden_by_search(chosen.iter().filter(|(h, _)| !shown.iter().any(|s| s.zone.id == h.zone.id)).count())
+    }
+
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         match self.phase {
             Phase::NotAnalyzed => {
@@ -571,7 +596,13 @@ impl Page for CleanupPage {
         if zones.is_empty() {
             return message(if e.needle().is_empty() { tr!("cleanup.none") } else { tr!("common.noMatch") });
         }
-        zones.into_iter().map(|h| keyed(h.zone.id, e.enlarged(|| self.card(h, e, cx)))).collect()
+        let title = match section_of(page_view) {
+            Section::Files => tr!("cleanup.total", size = size(zones.iter().map(|h| h.bytes()).sum())),
+            Section::Traces => with_count(tr!("traces.found"), zones.len()),
+        };
+        let mut list = vec![keyed("total", ui::group_title(title).margin(Thickness::new(0.0, 20.0, 0.0, 4.0)))];
+        list.extend(zones.into_iter().map(|h| keyed(h.zone.id, e.enlarged(|| self.card(h, e, cx)))));
+        list
     }
 
     fn review(&self, e: &Environment, cx: &Vc) -> Option<Review> {
@@ -579,7 +610,9 @@ impl Page for CleanupPage {
             return Some(self.ask_about_browsers(w, e, cx));
         }
         let section = self.reviewing?;
-        let selected_pieces = self.selected_pieces(section);
+        let mut selected_pieces = self.selected_pieces(section);
+        // Same order as in the page.
+        selected_pieces.sort_by_key(|(h, _)| std::cmp::Reverse(h.bytes()));
         let bytes: u64 = selected_pieces.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
         let mut body: Vec<View> =
             vec![ui::notice(Severity::Warning, tr!("cleanup.noUndo"), tr!("cleanup.noUndoDetail"), None).into()];
@@ -596,13 +629,13 @@ impl Page for CleanupPage {
             };
             if p.iter().any(|p| p.target == Target::WholeZone) {
                 title.push_str(&format!(" ({})", tr!("cleanup.unknownSize").to_lowercase()));
-            } else if weight > 0 {
+            } else if weight > 0 || section == Section::Files {
                 title.push_str(&format!(" ({})", size(weight)));
             }
             fact(&title, tr!(&h.zone.text_key("consequence")))
         }));
         let button =
             if bytes > 0 { tr!("cleanup.deleteSize", size = size(bytes)) } else { tr!("cleanup.delete").to_string() };
-        Some(dialog::<Self>(tr!("cleanup.reviewTitle"), &button, body, Action::Decide, cx))
+        Some(dialog::<Self>(tr!("cleanup.reviewTitle"), &button, false, body, Action::Decide, cx))
     }
 }

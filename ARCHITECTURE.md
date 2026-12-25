@@ -20,11 +20,15 @@ Dependencies always point towards `core`. Since that crate has no dependencies, 
 
 Whatever deletes with no way back is not a reversible area: it goes through `cleanup`.
 
-## Browsers
+## What pages share
 
-A cleanup zone with a `browser` cannot be cleaned while that browser is open. The page asks first (close, skip or cancel), and `cleanup::clean` checks each browser again just before deleting: one that was opened in between is left out.
+Pages do not know each other. Each one publishes what it reads in `Overview` (`src/request.rs`): the summary page draws it, and the others use it to offer enabling again what this application disabled.
 
-- `browsers.rs` closes them as a user would. It only ends the process if the user marked the box to force it.
+## Open applications
+
+A cleanup zone with an `app` (a browser, Discord or Visual Studio Code) cannot be cleaned while it is open. The page asks first (close, skip or cancel), and `cleanup::clean` checks each one again just before deleting: one that was opened in between is left out.
+
+- `apps.rs` closes them as a user would. It only ends the process if the user marked the box to force it.
 - `browser_history.rs` deletes files in Chrome, Edge and Brave. Firefox keeps history and bookmarks in the same database, so it is edited with the SQLite that comes with Windows, over a temporary copy to go back to if the bookmarks do not match.
 
 ## Language
@@ -58,4 +62,4 @@ Only the small arrow next to “Cleanup” in the menu keeps its size. `ui::Layo
 
 ## Tests
 
-`cargo test --workspace` needs no elevation and only touches keys, tasks and folders of its own. `cargo run --example admin_check` checks real services and needs an administrator console. The tests that close browsers are ignored by default and use a fake one: see `crates/windows/tests/browsers.rs`.
+`cargo test --workspace` needs no elevation and only touches keys, tasks and folders of its own. `cargo run --example admin_check` checks real services and needs an administrator console. The tests that close applications are ignored by default and use a fake one: see `crates/windows/tests/apps.rs`.

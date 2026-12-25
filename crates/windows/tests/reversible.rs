@@ -195,11 +195,17 @@ fn a_startup_program_is_disabled_removed_and_comes_back_identical() {
 
     apply(&h, &startup, Mode::Disable, "1", std::slice::from_ref(&two));
     assert_eq!(list().iter().filter(|e| !e.active).map(|e| e.name.as_str()).collect::<Vec<_>>(), ["Two"]);
+    // Disabled elsewhere, there is nothing in the history to undo: it can still be allowed.
+    apply(&h, &startup, Mode::Enable, "11", std::slice::from_ref(&two));
+    assert!(list().iter().all(|e| e.active));
+    assert_eq!(h.read().unwrap()[0].mode, Mode::Enable);
+    engine::undo(&references(&h)[..1], &|sid| system(sid), &h).unwrap();
+    assert_eq!(list().iter().filter(|e| !e.active).count(), 1, "undoing it disables it again");
     let program = id("program.exe");
     apply(&h, &startup, Mode::Remove, "2", &[one.clone(), two.clone(), program.clone()]);
     assert_eq!(list().iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["Three", "program.exe"]);
     let e = h.read().unwrap();
-    assert!(e.iter().any(|e| e.id == two && e.removed && e.name == "Two"));
+    assert!(e.iter().any(|e| e.id == two && e.mode == Mode::Remove && e.name == "Two"));
     assert_eq!(e.iter().find(|e| e.id == program).unwrap().situation, Situation::Failed, "it is not a shortcut");
 
     // From newest to oldest, as the window does.
@@ -268,7 +274,7 @@ fn leftovers_are_removed_and_come_back_identical() {
     let ids: Vec<_> = area.search(&sid, &machine).into_iter().map(|r| r.id).collect();
     let h = History::for_tests(false, &format!("{BASE}\\leftovers-history-{}", std::process::id()));
     apply(&h, &area, Mode::Remove, "1", &ids);
-    assert!(h.read().unwrap().iter().all(|e| e.situation == Situation::Applied && e.removed));
+    assert!(h.read().unwrap().iter().all(|e| e.situation == Situation::Applied && e.mode == Mode::Remove));
     assert!(names().is_empty());
     assert!(CURRENT_USER.open(key(r"Un\Alive")).is_ok() && CURRENT_USER.open(key(r"Paths\cmd.exe")).is_ok());
     assert_eq!(dll.values().unwrap().count(), 1);
@@ -340,6 +346,7 @@ fn preferences_are_remembered() {
         theme: Some(Theme::Dark),
         text_size: 150,
         always_show_details: true,
+        advanced: true,
     };
     store.save(&chosen).unwrap();
     assert_eq!(store.load(), chosen);

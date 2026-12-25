@@ -11,7 +11,7 @@ use cleaner_core::registry::Registry;
 use cleaner_core::startup::Startup;
 use cleaner_windows::{History, RegistryMailbox, Runas, current_sid, is_admin, system};
 
-pub use cleaner_windows::{UserPreferences, WindowsBrowsers, WindowsCleaner, windows_language};
+pub use cleaner_windows::{UserPreferences, WindowsApps, WindowsCleaner, windows_language};
 
 pub static CATALOG: Catalog = Catalog::WINDOWS;
 pub static STARTUP: Startup = Startup::WINDOWS;

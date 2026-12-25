@@ -5,14 +5,14 @@
 //! * what is in use, or was touched recently where that matters, is skipped;
 //! * exactly what was shown gets deleted, not what appeared afterwards.
 
-mod browsers;
+mod apps;
 mod zones;
 
 use crate::change::{from_hex, to_hex};
 use crate::ports::Cleaner;
 use std::path::{Path, PathBuf};
 
-pub use browsers::{Browser, Chosen, clean, involved};
+pub use apps::{App, Chosen, clean, involved};
 pub use zones::ZONES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,7 +44,7 @@ pub enum Origin {
     Folders(&'static [(Base, &'static str, Filter)]),
     RecycleBin,
     /// What a browser remembers about the pages visited, in each of its profiles.
-    BrowserHistory(Browser),
+    BrowserHistory(App),
     /// Keys of the user's registry that only hold history, and the translation key of their name.
     Keys(&'static [(&'static str, &'static str)]),
 }
@@ -60,8 +60,8 @@ pub struct Zone {
     pub system: bool,
     /// What was modified less than a day ago is skipped.
     pub skip_recent: bool,
-    /// Its files are in use while this browser is open.
-    pub browser: Option<Browser>,
+    /// Its files are in use while this application is open.
+    pub app: Option<App>,
     pub source: Origin,
 }
 
@@ -79,7 +79,7 @@ pub enum Target {
     },
     RegKey(&'static str),
     BrowserHistory {
-        browser: Browser,
+        browser: App,
         profile: PathBuf,
     },
     /// Folder that can only be read when elevated: it is cleaned whole, without knowing its contents.

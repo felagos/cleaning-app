@@ -1,9 +1,9 @@
 //! Registry cleanup page: search, choose, review and remove.
 
-use super::{CLEANUP, Cc, Page, PageView, Review, dialog, msg};
+use super::{CLEANUP, Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
 use crate::machine::{self, REGISTRY};
 use crate::request::Environment;
-use crate::ui::{Card, Control, Vc, button, fact, message, mode_selector, paragraph, small, with_count};
+use crate::ui::{Card, Control, Vc, button, fact, group_title, message, mode_selector, paragraph, small, with_count};
 use cleaner_core::area::Mode;
 use cleaner_core::registry::{Leftover, LeftoverKind};
 use cleaner_i18n::{message as words, tr};
@@ -26,6 +26,10 @@ pub struct RegistryPage {
     searching: bool,
     selected_ids: HashSet<String>,
     reviewing: bool,
+}
+
+fn matches_query(r: &Leftover, q: &str) -> bool {
+    q.is_empty() || r.name.to_lowercase().contains(q) || r.missing.to_lowercase().contains(q)
 }
 
 fn search() -> Action {
@@ -68,11 +72,13 @@ impl RegistryPage {
         let account = tr!("registry.entries", count = total);
         let title = tr!(&s.text_key("title"));
         let card = Card {
-            check: CheckBox::new()
-                .is_checked(mark)
-                .is_enabled(!e.busy)
-                .automation_name(format!("{}, {account}", tr!("common.select", name = title)))
-                .on_click(cx.callback(move |()| msg::<Self>(Action::SelectSection(s, mark != Some(true))))),
+            check: Some(
+                CheckBox::new()
+                    .is_checked(mark)
+                    .is_enabled(!e.busy)
+                    .automation_name(format!("{}, {account}", tr!("common.select", name = title)))
+                    .on_click(cx.callback(move |()| msg::<Self>(Action::SelectSection(s, mark != Some(true))))),
+            ),
             name: title,
             explanation: tr!(&s.text_key("what")),
             status: &account,
@@ -114,7 +120,8 @@ impl Page for RegistryPage {
             description: "registry.description",
             glyph: "\u{E74C}",
             group: Some(&CLEANUP),
-            at_the_end: false,
+            advanced: true,
+            ..Default::default()
         }]
     }
 
@@ -177,6 +184,18 @@ impl Page for RegistryPage {
         ]
     }
 
+    fn refresh(&mut self, e: &mut Environment, cx: &Cc) -> bool {
+        if e.advanced && !self.searching {
+            self.update(Action::Search, e, cx);
+        }
+        true
+    }
+
+    fn notice(&self, _: &str, e: &Environment) -> Option<String> {
+        let q = e.needle();
+        hidden_by_search(self.chosen().iter().filter(|r| !matches_query(r, &q)).count())
+    }
+
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         if !e.advanced {
             return message(tr!("registry.advancedOnly"));
@@ -197,18 +216,15 @@ impl Page for RegistryPage {
             return message(tr!("registry.none"));
         }
         let q = e.needle();
-        let mut list = Vec::new();
+        let found = group_title(tr!("registry.found", count = leftovers.len()));
+        let mut list = vec![keyed("found", found.margin(Thickness::new(0.0, 20.0, 0.0, 4.0)))];
         for s in LeftoverKind::ALL {
-            let group: Vec<_> = leftovers
-                .iter()
-                .filter(|r| r.kind == s)
-                .filter(|r| q.is_empty() || r.name.to_lowercase().contains(&q) || r.missing.to_lowercase().contains(&q))
-                .collect();
+            let group: Vec<_> = leftovers.iter().filter(|r| r.kind == s).filter(|r| matches_query(r, &q)).collect();
             if !group.is_empty() {
                 list.push(keyed(s.key(), e.enlarged(|| self.card(s, &group, e, cx))));
             }
         }
-        if list.is_empty() {
+        if list.len() == 1 {
             return message(tr!("common.noMatch"));
         }
         list
@@ -224,6 +240,6 @@ impl Page for RegistryPage {
             fact(&r.name, tr!("registry.reviewItem", kind = tr!(&r.kind.text_key("title")), path = r.missing))
         }));
         let button = tr!("registry.removeButton", count = chosen.len());
-        Some(dialog::<Self>(tr!("registry.reviewTitle"), &button, body, Action::Decide, cx))
+        Some(dialog::<Self>(tr!("registry.reviewTitle"), &button, true, body, Action::Decide, cx))
     }
 }

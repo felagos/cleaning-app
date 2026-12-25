@@ -1,5 +1,6 @@
 use crate::error::not_found;
 use crate::registry::value;
+use cleaner_core::area::Mode;
 use cleaner_core::cleanup::Balance;
 use cleaner_core::engine::{Entry, Outcome, Situation};
 use cleaner_core::message::Message;
@@ -44,13 +45,20 @@ fn failure(key: &str, e: &Error) -> Message {
     Message::new(key).then(Message::raw(e.message()))
 }
 
+/// Stored words. Version 0.1.0 only knows the first two, and takes the third for the first.
+const MODES: [(Mode, &str); 3] = [(Mode::Disable, "desactivar"), (Mode::Remove, "quitar"), (Mode::Enable, "activar")];
+
+fn mode_from(text: &str) -> Mode {
+    MODES.iter().find(|(_, t)| *t == text).map_or(Mode::Disable, |(m, _)| *m)
+}
+
 fn entry(k: &Key, operation: &str, id: &str) -> Entry {
     let text = |n: &str| k.get_string(n).unwrap_or_default();
     Entry {
         operation: operation.into(),
         id: id.into(),
         name: text("Nombre"),
-        removed: text("Accion") == "quitar",
+        mode: mode_from(&text("Accion")),
         situation: Situation::from_text(&text("Situacion")),
         date: k.get_u64("Fecha").unwrap_or_default(),
         sid: text("Sid"),
@@ -91,7 +99,7 @@ impl HistoryStore for History {
             k.set_u64("Fecha", e.date)?;
             k.set_string("Sid", &e.sid)?;
             k.set_string("Nombre", &e.name)?;
-            k.set_string("Accion", if e.removed { "quitar" } else { "desactivar" })?;
+            k.set_string("Accion", MODES.iter().find(|(m, _)| *m == e.mode).map_or("", |(_, t)| t))?;
             if !e.backups.is_empty() {
                 k.set_multi_string("Copia", &e.backups.iter().map(String::as_str).collect::<Vec<_>>())?;
             }
