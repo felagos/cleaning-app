@@ -77,7 +77,6 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 **Antes de publicar la landing (`site/`)**
 
 - El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. No funciona hasta que el repositorio sea público y exista esa versión, con un instalador firmado y posterior a `bf09417`.
-- Añadir el texto de la licencia OFL de la fuente Figtree junto a `site/assets/fonts/`.
 - Elegir dónde se aloja y, con el dominio, añadir la dirección canónica, `hreflang` y la imagen para compartir.
 - Repetir las capturas si cambia la interfaz.
 
