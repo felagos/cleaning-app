@@ -21,7 +21,7 @@ pub struct Memory(Rc<Contents>);
 #[derive(Default)]
 struct Contents {
     keys: RefCell<BTreeMap<RegKey, BTreeMap<String, RegValue>>>,
-    /// Writing to this key fails with an access error.
+    /// Writing to this key, or deleting it, fails with an access error.
     protected: RefCell<Option<String>>,
     services: RefCell<BTreeMap<String, ServiceState>>,
     tasks: RefCell<BTreeMap<String, bool>>,
@@ -123,8 +123,20 @@ impl Registry for Memory {
     fn delete(&self, root: Root, key: &str) -> SysResult<()> {
         let (machine, own) = at(root, key);
         let inside = format!("{own}\\");
-        self.0.keys.borrow_mut().retain(|(e, k), _| *e != machine || (*k != own && !k.starts_with(&inside)));
-        Ok(())
+        let is_inside = |k: &str| k == own || k.starts_with(&inside);
+        let Some(protected) = self.0.protected.borrow().clone().filter(|p| is_inside(p)) else {
+            self.0.keys.borrow_mut().retain(|(e, k), _| *e != machine || !is_inside(k));
+            return Ok(());
+        };
+        // Like Windows: it deletes what it can and leaves the rest halfway.
+        self.0.keys.borrow_mut().retain(|(e, k), values| {
+            if *e != machine || !is_inside(k) || k.starts_with(&protected) {
+                return true;
+            }
+            values.clear();
+            protected.starts_with(&format!("{k}\\"))
+        });
+        Err(SystemError { cause: Cause::Denied, code: 5, message: Message::raw("Denied.") })
     }
 }
 

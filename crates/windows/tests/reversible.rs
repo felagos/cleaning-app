@@ -1,11 +1,11 @@
 //! The engine with the real adapters, on keys, tasks and folders owned by each test.
 
-use cleaner_core::area::{Mode, ReversibleArea};
+use cleaner_core::area::{Mode, Proposal, ReversibleArea};
 use cleaner_core::catalog::{Catalog, CatalogItem, Category, Data, Mechanism, Risk, Rule};
-use cleaner_core::change::{Backup, Root};
+use cleaner_core::change::{Action, Backup, Root, Step};
 use cleaner_core::engine::{self, Situation};
 use cleaner_core::message::Message;
-use cleaner_core::ports::HistoryStore as _;
+use cleaner_core::ports::{HistoryStore as _, System};
 use cleaner_core::preferences::{Language, Preferences, Theme};
 use cleaner_core::registry::{Places, Registry, Target};
 use cleaner_core::startup::{Sources, Startup};
@@ -95,6 +95,103 @@ fn the_registry_goes_back_exactly_to_how_it_was() {
     assert_eq!(k.get_type("Text").unwrap(), Type::ExpandString);
     assert!(k.get_value("WasMissing").is_err(), "the value that did not exist must disappear");
     assert!(CURRENT_USER.open(format!(r"{}\New", z.0)).is_err(), "the created keys must disappear");
+}
+
+/// A key that Windows does not let anyone delete, until the end of the test.
+struct Locked(String);
+
+impl Locked {
+    fn new(path: String) -> Self {
+        CURRENT_USER.create(&path).unwrap();
+        // Everyone: deleting it is denied, and the rest is allowed.
+        set_permissions(&path, "D:(D;;SD;;;WD)(A;;KA;;;WD)");
+        Self(path)
+    }
+}
+
+impl Drop for Locked {
+    fn drop(&mut self) {
+        set_permissions(&self.0, "D:(A;;KA;;;WD)");
+    }
+}
+
+fn set_permissions(key: &str, sddl: &str) {
+    use windows::Win32::Foundation::{HLOCAL, LocalFree};
+    use windows::Win32::Security::Authorization::{
+        ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+    };
+    use windows::Win32::Security::{DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR};
+    use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, REG_SAM_FLAGS};
+    use windows::Win32::System::Registry::{RegCloseKey, RegOpenKeyExW, RegSetKeySecurity};
+    use windows::core::HSTRING;
+    const WRITE_DAC: REG_SAM_FLAGS = REG_SAM_FLAGS(0x0004_0000);
+    let (mut k, mut descriptor) = (HKEY::default(), PSECURITY_DESCRIPTOR::default());
+    // SAFETY: the outputs are our own, and both are freed here.
+    unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            &HSTRING::from(sddl),
+            SDDL_REVISION_1 as _,
+            &mut descriptor,
+            None,
+        )
+        .unwrap();
+        RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(key), None, WRITE_DAC, &mut k).ok().unwrap();
+        RegSetKeySecurity(k, DACL_SECURITY_INFORMATION, descriptor).ok().unwrap();
+        let _ = RegCloseKey(k);
+        LocalFree(Some(HLOCAL(descriptor.0)));
+    }
+}
+
+#[test]
+fn a_key_windows_deletes_halfway_is_completed_again() {
+    struct WholeKey(String);
+    impl ReversibleArea for WholeKey {
+        fn command(&self) -> &'static str {
+            "--whole-key"
+        }
+        fn modes(&self) -> &'static [Mode] {
+            &[Mode::Remove]
+        }
+        fn recognizes(&self, _: &str) -> bool {
+            true
+        }
+        fn propose<'a>(
+            &'a self,
+            _: Mode,
+            _: &'a [String],
+            _: &str,
+            s: &'a System,
+        ) -> Box<dyn Iterator<Item = Proposal> + 'a> {
+            let backup = s.back_up_key(Root::User, &self.0).unwrap();
+            let steps = Ok(vec![Step { backup, action: Action::Remove }]);
+            Box::new(std::iter::once(Proposal { id: "k".into(), name: String::new(), steps }))
+        }
+    }
+
+    let z = Zone::new("halfway");
+    let path = format!("{}\\Key", z.0);
+    // Windows may start at either end: there is something to lose on both sides.
+    for sub in ["A", "Z"] {
+        CURRENT_USER.create(format!("{path}\\{sub}\\Inside")).unwrap().set_u32("V", 7).unwrap();
+    }
+    CURRENT_USER.create(&path).unwrap().set_string("Text", "x").unwrap();
+    let _locked = Locked::new(format!("{path}\\M"));
+    let sid = current_sid().unwrap();
+    let copy = || system(&sid).back_up_key(Root::User, &path).unwrap();
+    let before = copy();
+
+    assert!(system(&sid).registry.delete(Root::User, &path).is_err());
+    assert_ne!(copy(), before, "Windows must leave it halfway, or there is nothing to test");
+    for sub in ["A", "Z"] {
+        CURRENT_USER.create(format!("{path}\\{sub}\\Inside")).unwrap().set_u32("V", 7).unwrap();
+    }
+    CURRENT_USER.create(&path).unwrap().set_string("Text", "x").unwrap();
+    assert_eq!(copy(), before);
+
+    let h = z.history();
+    apply(&h, &WholeKey(path.clone()), Mode::Remove, "1", &["k".into()]);
+    assert_eq!(copy(), before, "nothing may be lost");
+    assert_eq!(h.read().unwrap()[0].situation, Situation::Failed);
 }
 
 #[test]

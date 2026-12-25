@@ -2,7 +2,7 @@
 //! It does not know which areas exist: it works with whatever they propose.
 
 use crate::area::{Mode, Proposal, ReversibleArea};
-use crate::change::{Action, Backup, RegValue, Root, Step};
+use crate::change::{Action, Backup, KeyNode, RegValue, Root, Step};
 use crate::message::Message;
 use crate::ports::{Cause, HistoryStore, SysResult, System, SystemError};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -157,10 +157,14 @@ fn apply_steps(steps: &[Step], backups: &[Backup], system: &System) -> Outcome {
         match perform(step, system) {
             Ok(n) => note = note.or(n),
             Err(e) => {
-                // The failed step made no change; it is restored in case something was left halfway.
-                let _ = restore(&backups[i..=i], system);
-                let (situation, error) = match restore(&backups[..i], system) {
+                // The failed step is restored too, in case something was left halfway. Only a key can lose
+                // data that way: with the rest, failing again just means that nothing was changed.
+                let failed_step = restore(&backups[i..=i], Existing::Complete, system);
+                let is_key = matches!(backups[i], Backup::RegKey { .. });
+                let previous_steps = restore(&backups[..i], Existing::Complete, system);
+                let (situation, error) = match previous_steps.and(if is_key { failed_step } else { Ok(None) }) {
                     Ok(_) => (Situation::Failed, e.reason()),
+                    // It stays pending, which can be undone: the backup is still needed.
                     Err(m) => (Situation::Pending, e.reason().then(Message::new("errors.notFullyRestored")).then(m)),
                 };
                 return Outcome { situation: Some(situation), error: Some(error), note: None };
@@ -212,10 +216,11 @@ pub fn undo(
             }
         };
         let backups: Option<Vec<Backup>> = entry.backups.iter().map(|l| Backup::from_text(l)).collect();
-        let done = backups
-            .filter(|c| !c.is_empty())
-            .ok_or_else(|| Message::new("errors.damagedCopy"))
-            .and_then(|c| restore(&c, &system));
+        let done = backups.filter(|c| !c.is_empty()).ok_or_else(|| Message::new("errors.damagedCopy")).and_then(|c| {
+            // The change, or a previous attempt to undo it, may have been left halfway.
+            let halfway = entry.situation == Situation::Pending || !entry.error.is_empty();
+            restore(&c, if halfway { Existing::Complete } else { Existing::Respect }, &system)
+        });
         let outcome = match done {
             Ok(note) => Outcome {
                 situation: Some(Situation::Undone),
@@ -230,8 +235,17 @@ pub fn undo(
     Ok(())
 }
 
+/// What to do with a deleted key that is there again.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Existing {
+    /// If a program created it again, its own copy is respected.
+    Respect,
+    /// It may have been deleted only in part: what is missing is added, and nothing is overwritten.
+    Complete,
+}
+
 /// Restores every part, even if one fails, and reports what happened.
-fn restore(backups: &[Backup], s: &System) -> TextResult<Note> {
+fn restore(backups: &[Backup], existing: Existing, s: &System) -> TextResult<Note> {
     let (mut errors, mut note) = (Vec::new(), None);
     for backup in backups.iter().rev() {
         let done = match backup {
@@ -243,18 +257,10 @@ fn restore(backups: &[Backup], s: &System) -> TextResult<Note> {
                 if s.services.exists(name) { Ok(None) } else { s.services.recreate(name, content).map(|()| None) }
             }
             Backup::RegKey { root, key, content } => {
-                // Same as with services.
-                if s.registry.exists(*root, key) {
+                if existing == Existing::Respect && s.registry.exists(*root, key) {
                     Ok(None)
                 } else {
-                    content
-                        .iter()
-                        .try_for_each(|h| {
-                            let destination = if h.key.is_empty() { key.clone() } else { format!("{key}\\{}", h.key) };
-                            s.registry.create(*root, &destination)?;
-                            h.values.iter().try_for_each(|(n, v)| s.registry.write(*root, &destination, n, v))
-                        })
-                        .map(|()| None)
+                    restore_key(*root, key, content, s).map(|()| None)
                 }
             }
             Backup::Shortcut { path, bytes } => s.files.restore_shortcut(path, bytes).map(|()| None),
@@ -273,6 +279,22 @@ fn restore(backups: &[Backup], s: &System) -> TextResult<Note> {
         }
     }
     if errors.is_empty() { Ok(note) } else { Err(errors.into_iter().fold(Message::default(), Message::then)) }
+}
+
+/// Creates what is missing in a key. Whatever is there stays as it is.
+fn restore_key(root: Root, key: &str, content: &[KeyNode], s: &System) -> SysResult<()> {
+    for node in content {
+        let destination = if node.key.is_empty() { key.to_string() } else { format!("{key}\\{}", node.key) };
+        if !s.registry.exists(root, &destination) {
+            s.registry.create(root, &destination)?;
+        }
+        for (name, value) in &node.values {
+            if s.registry.read(root, &destination, name)?.is_none() {
+                s.registry.write(root, &destination, name, value)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 fn restore_service(name: &str, start_type: u32, delayed: bool, running: bool, s: &System) -> SysResult<Note> {
@@ -388,6 +410,74 @@ mod tests {
         assert_eq!((e.situation, e.error.clone()), (Situation::Failed, Message::new("errors.denied")));
         assert!(!e.can_undo());
         assert_eq!(m.snapshot(), before);
+    }
+
+    /// A key with a value, a subkey that can be deleted and another that cannot.
+    fn half_locked_key() -> (Memory, Backup) {
+        let m = Memory::default();
+        for key in ["K", r"K\Free\Inside", r"K\Locked"] {
+            m.write(Root::User, key, "V", &RegValue::text(key)).unwrap();
+        }
+        m.protect(r"K\Locked");
+        let backup = m.system().back_up_key(Root::User, "K").unwrap();
+        (m, backup)
+    }
+
+    fn remove(backup: &Backup, stored: &Backup, m: &Memory) -> Outcome {
+        let step = Step { backup: backup.clone(), action: Action::Remove };
+        apply_steps(&[step], std::slice::from_ref(stored), &m.system())
+    }
+
+    #[test]
+    fn a_key_deleted_halfway_is_completed_again() {
+        let (m, backup) = half_locked_key();
+        let before = m.snapshot();
+        let outcome = remove(&backup, &backup, &m);
+        assert_eq!(m.snapshot(), before);
+        assert_eq!(outcome.situation, Some(Situation::Failed));
+    }
+
+    /// Otherwise the backup would be there but nobody could use it.
+    #[test]
+    fn a_key_that_cannot_be_completed_can_still_be_undone() {
+        let (m, backup) = half_locked_key();
+        let Backup::RegKey { root, key, mut content } = backup.clone() else { unreachable!() };
+        // Something else was there, and it cannot be written again.
+        content.push(KeyNode { key: r"Locked\Gone".into(), values: vec![] });
+        let outcome = remove(&backup, &Backup::RegKey { root, key, content }, &m);
+        assert_eq!(outcome.situation, Some(Situation::Pending));
+    }
+
+    #[test]
+    fn undoing_what_was_left_halfway_fills_in_what_is_missing() {
+        // The change stopped halfway, or a previous attempt to undo it did.
+        undo_halfway(Situation::Pending, Message::default());
+        undo_halfway(Situation::Applied, Message::new("errors.denied"));
+    }
+
+    fn undo_halfway(situation: Situation, error: Message) {
+        let (m, backup) = half_locked_key();
+        assert!(m.system().registry.delete(Root::User, "K").is_err());
+        // What another program wrote in the meantime is respected.
+        m.write(Root::User, "K", "V", &RegValue::text("newer")).unwrap();
+        let entry = Entry {
+            operation: "1".into(),
+            id: "k".into(),
+            name: String::new(),
+            mode: Mode::Remove,
+            situation,
+            date: 0,
+            sid: "S-1-0".into(),
+            backups: vec![backup.to_text()],
+            note: Message::default(),
+            error,
+        };
+        m.save(&entry).unwrap();
+        undo_all(&m);
+        assert_eq!(m.history()[0].situation, Situation::Undone);
+        let read = |key| m.system().registry.read(Root::User, key, "V").unwrap();
+        assert_eq!(read(r"K\Free\Inside"), Some(RegValue::text(r"K\Free\Inside")));
+        assert_eq!(read("K"), Some(RegValue::text("newer")));
     }
 
     /// Windows separates the stored backups with null characters: one inside would split it in two.

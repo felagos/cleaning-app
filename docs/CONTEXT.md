@@ -59,7 +59,6 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 **Por corregir, de la auditoría**
 
-- Pérdida de datos, lo primero: si Windows falla a mitad de borrar una clave del registro, `restore` (`engine.rs`) ve que la clave existe y no repone lo borrado. El cambio queda como «fallido» y no se puede deshacer. Visto en el código, sin reproducir.
 - Gravedad baja: `file_state_of` (`files.rs`) solo descarta las rutas de red que empiezan por `\\`. Pasan `//servidor/x.exe` y `//./pipe/x`, y al quitar un resto la aplicación contacta con ese servidor como administrador. Arreglo: aceptar solo rutas con letra de unidad.
 - Los nombres con caracteres nulos dentro de una clave copiada no se rechazan, y la copia no sería exacta. Solo afecta al registro del usuario.
 - La copia temporal de `places.sqlite` (`browser_history.rs`) debería crearse solo si no existe. Importa si la ventana se abre como administrador.
