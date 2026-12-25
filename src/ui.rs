@@ -122,14 +122,15 @@ const WIDEST: f64 = 1000.0;
 impl Layout {
     /// `asked` is whether the user wants the menu open. Until they say so, it depends on the room.
     pub fn new(width: f64, asked: Option<bool>) -> Self {
-        // Widths where WinUI folds and hides the menu.
-        const OPEN: f64 = 1008.0;
+        // Width where WinUI hides the menu.
         const COMPACT: f64 = 641.0;
+        // The least that is left for the page with the menu open.
+        const PAGE: f64 = 300.0;
         let folded_menu = 48.0 * scale();
         let menu_width = (280.0 * scale()).min(width - 40.0);
         let room = width / scale();
         let floating = room < COMPACT;
-        let menu_open = asked.unwrap_or(room >= OPEN);
+        let menu_open = asked.unwrap_or(width - menu_width - 2.0 * 56.0 >= PAGE * scale());
         let (margin, taken) = match (floating, menu_open) {
             (true, _) => (16.0, 0.0),
             (false, true) => (56.0, menu_width),
@@ -418,7 +419,8 @@ mod tests {
     fn a_narrow_window_folds_the_menu() {
         let menu = |w| (Layout::new(w, None).floating, Layout::new(w, None).menu_open);
         assert_eq!(menu(1120.0), (false, true));
-        assert_eq!(menu(800.0), (false, false));
+        assert_eq!(menu(800.0), (false, true));
+        assert_eq!(menu(680.0), (false, false));
         assert_eq!(menu(480.0), (true, false));
         assert!(!Layout::new(480.0, None).stacked() && Layout::new(400.0, None).stacked());
     }
