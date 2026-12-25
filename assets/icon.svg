@@ -1,21 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <title>A squeegee on a window</title>
+  <title>A window with its blind half down</title>
   <defs>
-    <linearGradient id="clean" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="36" gradientTransform="rotate(45 24 24)">
-      <stop offset="0" stop-color="#2F9BF0"/>
-      <stop offset="1" stop-color="#0062B8"/>
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5C63DB"/>
+      <stop offset="1" stop-color="#3A3F9E"/>
     </linearGradient>
-    <clipPath id="window"><rect x="3" y="3" width="42" height="42" rx="9"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFC24A"/>
+      <stop offset="1" stop-color="#F2762E"/>
+    </linearGradient>
+    <clipPath id="glass"><rect x="8" y="8" width="32" height="32" rx="4"/></clipPath>
   </defs>
-  <rect x="3" y="3" width="42" height="42" rx="9" fill="#B4CBE0"/>
-  <g clip-path="url(#window)">
-    <g transform="rotate(-45 24 24)">
-      <rect x="8" y="-12" width="32" height="32" rx="0" fill="url(#clean)"/>
-      <rect x="5" y="17" width="38" height="3.5" rx="0" fill="#FFFFFF"/>
-    </g>
-  </g>
-  <g transform="rotate(-45 24 24)">
-    <rect x="20" y="26" width="8" height="17" rx="3" fill="#12344F"/>
-    <rect x="5" y="20" width="38" height="7" rx="2" fill="#12344F"/>
+  <rect x="3" y="3" width="42" height="42" rx="9" fill="url(#frame)"/>
+  <rect x="8" y="8" width="32" height="32" rx="4" fill="url(#sky)"/>
+  <g clip-path="url(#glass)">
+    <circle cx="19" cy="40" r="8" fill="#FFF1C9"/>
+    <circle cx="33.6" cy="33" r="2.4" fill="#F1F2FF"/>
+    <rect x="8" y="8" width="32" height="5" rx="0" fill="#F1F2FF"/>
+    <rect x="8" y="15" width="32" height="5" rx="0" fill="#F1F2FF"/>
+    <rect x="8" y="22" width="32" height="5" rx="0" fill="#F1F2FF"/>
+    <rect x="32.8" y="27" width="1.6" height="5" rx="0" fill="#F1F2FF"/>
   </g>
 </svg>
