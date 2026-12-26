@@ -1,0 +1,9 @@
+{
+  "title": "Todo lo que puedes revisar",
+  "servicesTitle": "Servicios e inicio",
+  "services": "Desactiva lo que Windows ejecuta en segundo plano y los programas que se abren al iniciar sesión.",
+  "telemetry": "Limita los datos de uso y diagnóstico que Windows recopila o envía.",
+  "ai": "Bloquea Copilot, Recall y la IA de Paint, Edge y el Bloc de notas.",
+  "filesTitle": "Archivos y rastros",
+  "files": "Borra temporales, cachés e historial de navegación, por grupos o uno a uno."
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Changed your mind? Undo it",
+  "text": "Before changing anything in Windows, the app saves how it was. You can bring it back from History, one by one or all at once.",
+  "files": "Files and traces you delete cannot be recovered. The app warns you first.",
+  "demo": "Try it here. It is a demo and changes nothing on your PC.",
+  "redo": "Start again",
+  "allUndone": "Everything is back as it was."
+}

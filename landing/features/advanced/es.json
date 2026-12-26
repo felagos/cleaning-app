@@ -1,0 +1,10 @@
+{
+  "title": "Y si sabes de esto, míralo todo",
+  "text": "El modo avanzado añade el nombre técnico, el tipo de inicio, las dependencias y la ruta de cada servicio.",
+  "offlineTitle": "Funciona sin conexión",
+  "offline": "No recopila ni envía ningún dato.",
+  "openTitle": "Código abierto",
+  "open": "Con licencia GPL-3.0. Puedes comprobar lo que hace.",
+  "code": "Ver el código",
+  "capture": "El modo avanzado, con el servicio StiSvc abierto: tipo de inicio, dependencias y ruta."
+}

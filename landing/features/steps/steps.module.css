@@ -1,0 +1,15 @@
+.steps {
+  border-radius: var(--panel-radius);
+  overflow: hidden;
+  background: var(--action);
+  color: #fff;
+  display: grid;
+  grid-template-columns: minmax(0, 13fr) minmax(0, 11fr);
+  --focus: var(--amber);
+}
+
+@media (max-width: 68em) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -12,9 +12,11 @@ app/                the application; `cargo` runs from here
   crates/core/      rules, engine and ports; it does not depend on Windows
 landing/            landing page: Next.js with Bun, rendered on the server
   app/              routes: / chooses the language, and /es and /en are the page
-  components/       a folder for each one, with its .tsx and its .module.css
-  lib/              languages, links and texts
-  locales/          texts of the page only
+  composition.ts    the only wiring point: the sections and the adapters
+  features/         a folder per section, with its component, its styles and its texts
+  shared/           pieces that several sections use: button, icon, capture, download…
+  adapters/         they fulfil the ports: files of the application and request of Next.js
+  core/             rules and ports; without React, Next.js or any other package
 docs/               documents
 ```
 
@@ -72,13 +74,19 @@ Only the small arrow next to “Cleanup” in the menu keeps its size. `ui::Layo
 
 ## Landing page
 
-It takes the names and explanations of the items from `app/crates/i18n/locales`, and the version from `app/Cargo.toml`. Both are read when it is built, so building it needs the whole repository.
+It follows the same idea as the application: dependencies point towards `core`, and only `composition.ts` connects the core with the outside. It grows sideways: each section is on its own and does not know the others.
 
-Each visit is rendered on the server, which looks at two headers: the language, only at `/`, and the browser, to offer copying the link on phones instead of downloading. It uses no cookies.
+- `core` opens a `Page`: the language, whether it is a phone, the words of the application and the links of its version. A section receives that and nothing else.
+- `adapters` read what is outside. Building the page needs the whole repository, because the words and the version of the application come from `app/`.
+- Each folder in `features` and `shared` has the `.tsx`, the `.module.css` and, if it has words of its own, an `es.json` and an `en.json`. It may place the components it contains, but not change how they look: for that, they read a custom property that their container sets, such as `--icon-size`.
+- `landing/app/globals.css` only has the colors, sizes and basic tags that the whole page shares.
+- Only the components marked `"use client"` run in the browser. They receive their texts from the section, so that only those are sent.
 
-Each component has its own CSS module. It may place the components it contains, but not change how they look. If a component must change with its place, it reads a custom property that its container sets, such as `--icon-size` or `--capture-radius`. `app/globals.css` only has the colors, sizes and basic tags that the whole page shares. Only the components marked `"use client"` run in the browser.
+To add a section, create its folder in `features` and add it to `SECTIONS`, in `landing/composition.ts`. To read something new from outside, add a port in `landing/core/ports.ts` and its adapter.
 
-`bun test` fails if a text is missing in one language or is no longer used.
+Each visit is rendered on the server, which looks at two headers: the language, only at `/`, and the browser. It uses no cookies.
+
+`bun test` fails if a layer imports what it should not, if a section imports another, if a component has no styles of its own, or if a text is missing or no longer used.
 
 ## Tests
 

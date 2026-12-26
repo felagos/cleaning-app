@@ -87,7 +87,7 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 - **Botón principal:** azul con texto blanco. En el móvil copia el enlace en vez de descargar.
 - **Pasos:** tres botones numerados que cambian la captura. El activo es blanco.
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
-- **Ilustraciones:** `landing/components/icon/icon.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
+- **Ilustraciones:** `landing/shared/icon/icon.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
 
 ## Motion
 
@@ -104,7 +104,7 @@ La idea común es la persiana del icono: las ventanas de la aplicación se descu
 ### Do:
 
 - **Do** usar capturas reales, con el acento azul predeterminado de Windows.
-- **Do** tomar los nombres y explicaciones de los textos de la aplicación (`landing/lib/texts.ts`).
+- **Do** tomar los nombres y explicaciones de los textos de la aplicación (`landing/adapters/application-files.ts`).
 
 ### Don't:
 

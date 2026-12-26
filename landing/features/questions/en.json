@@ -1,0 +1,15 @@
+{
+  "title": "Frequently asked questions",
+  "fast": "Will it make my PC faster?",
+  "fastAnswer": "We don’t promise that, because we haven’t measured it. It lets you decide what runs in your Windows and free up space by deleting what you don’t need.",
+  "safe": "Can I break something?",
+  "safeAnswer": "The app does not list what Windows needs to work. At first you only see low-risk items, and what you change in Windows can be undone.",
+  "permission": "Why does it ask for administrator permission?",
+  "permissionAnswer": "Windows requires it to change services and system settings. Looking does not need it: the app only asks when you apply a change that does.",
+  "update": "What happens when Windows updates?",
+  "updateAnswer": "An update can turn something back on or add new features. Open the app, see what is active and decide again.",
+  "passwords": "Does it delete my passwords?",
+  "passwordsAnswer": "No. Deleting the history of Chrome, Edge, Brave or Firefox does not touch passwords, cookies, sessions or bookmarks.",
+  "uninstall": "What if I uninstall the app?",
+  "uninstallAnswer": "Your changes stay in Windows and their history is kept. If you want to undo them, do it first or install the app again."
+}

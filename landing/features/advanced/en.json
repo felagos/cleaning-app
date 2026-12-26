@@ -1,0 +1,10 @@
+{
+  "title": "And if you know your way around, see it all",
+  "text": "Advanced mode adds the technical name, startup type, dependencies and path of each service.",
+  "offlineTitle": "Works offline",
+  "offline": "It does not collect or send any data.",
+  "openTitle": "Open source",
+  "open": "Under the GPL-3.0 license. You can check what it does.",
+  "code": "View the code",
+  "capture": "Advanced mode with the StiSvc service open: startup type, dependencies and path."
+}

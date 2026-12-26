@@ -1,4 +1,4 @@
-import { preferredLanguage } from "@/lib/languages";
+import { preferredLanguage } from "@/core/language";
 
 /** The page is at /es and /en: here only the language is chosen. */
 export function GET(request: Request) {

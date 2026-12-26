@@ -40,7 +40,7 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 
 - Código, comentarios, pruebas y mensajes de commit, en inglés. `PRODUCT.md`, este archivo y `MEMORY.md`, en español.
 - Los documentos `.md` van en `docs/`. Solo `CLAUDE.md` queda en la raíz, donde Claude Code lo busca.
-- Ningún texto visible va escrito en el código: va en `app/crates/i18n/locales/es.json` y `en.json`. Los de la landing, en `landing/locales/`; `bun test` falla si falta o sobra alguno.
+- Ningún texto visible va escrito en el código: va en `app/crates/i18n/locales/es.json` y `en.json`. Los de la landing, en el `es.json` y el `en.json` de cada sección; `bun test` falla si falta o sobra alguno.
 - Commits en local. Se sube a GitHub solo cuando se pide.
 - Las pruebas usan datos propios. No se cierran las aplicaciones reales del usuario, no se borra su historial ni se deshacen los cambios que aplicó.
 - Lo que pide permiso de administrador o cambia el sistema se consulta antes.

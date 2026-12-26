@@ -1,0 +1,15 @@
+{
+  "title": "Preguntas frecuentes",
+  "fast": "¿Hará que mi PC vaya más rápido?",
+  "fastAnswer": "No lo prometemos, porque no lo hemos medido. Sirve para decidir qué funciona en tu Windows y para liberar espacio borrando lo que sobra.",
+  "safe": "¿Puedo estropear algo?",
+  "safeAnswer": "Lo esencial de Windows no aparece en la app. Al empezar solo ves elementos de riesgo bajo, y lo que cambies en Windows se puede deshacer.",
+  "permission": "¿Por qué pide permiso de administrador?",
+  "permissionAnswer": "Windows lo exige para cambiar servicios y ajustes del sistema. Para mirar no hace falta: la app solo lo pide cuando aplicas un cambio que lo necesita.",
+  "update": "¿Qué pasa cuando Windows se actualiza?",
+  "updateAnswer": "Una actualización puede volver a activar algo o añadir funciones nuevas. Abre la app, mira qué está activo y decide otra vez.",
+  "passwords": "¿Borra mis contraseñas?",
+  "passwordsAnswer": "No. Al borrar el historial de Chrome, Edge, Brave o Firefox no se tocan las contraseñas, las cookies, las sesiones ni los favoritos.",
+  "uninstall": "¿Y si desinstalo la app?",
+  "uninstallAnswer": "Tus cambios siguen en Windows y su historial se conserva. Si quieres deshacerlos, hazlo antes o vuelve a instalarla."
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Read first, then decide",
+  "chooseTitle": "Choose",
+  "choose": "Nothing is selected for you. Simple mode only shows what carries little risk.",
+  "readTitle": "Read what you lose",
+  "read": "Each item tells you what it is for, what will stop working and how risky it is.",
+  "reviewTitle": "Review and apply",
+  "review": "You see all the changes together and accept them with a single administrator permission.",
+  "chooseCapture": "The Services page with two items selected: Offline maps and Retail demo mode.",
+  "readCapture": "Scanners and older cameras, open: what you lose by disabling it and its risk, which is low.",
+  "reviewCapture": "The Review changes dialog, with the state of each item before and after, and the buttons Disable and Cancel."
+}
