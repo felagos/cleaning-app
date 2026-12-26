@@ -25,10 +25,11 @@ pub enum Msg {
     Loaded(Vec<Msg>),
     Finished(Notice, Vec<Msg>),
     CloseNotice,
+    /// Undo what the notice says was done.
+    UndoNotice,
     Refresh,
     Navigate(Option<String>),
     Search(String),
-    Mode(Option<usize>),
     Resize(WindowSize),
     /// The menu opened or closed, for whatever reason.
     MenuOpen(bool),
@@ -107,10 +108,6 @@ impl MainWindow {
             }
         };
         for v in self.pages.iter().flat_map(|p| p.page_views()) {
-            // A page that is already open does not disappear from under the user.
-            if v.advanced && !self.environment.advanced && self.page_view != v.key {
-                continue;
-            }
             let item: View = menu_item(v.key, tr!(v.title), v.glyph).is_selected(self.page_view == v.key).into();
             if v.at_the_end {
                 last.push(item);
@@ -170,10 +167,14 @@ impl Component for MainWindow {
                 self.environment.show(notice);
                 readings.into_iter().for_each(|m| self.update(m, cx));
                 for p in &mut self.pages {
-                    p.after_change(cx);
+                    p.after_change(&mut self.environment, cx);
                 }
             }
             Msg::CloseNotice => self.environment.notice = None,
+            Msg::UndoNotice => {
+                let undo = self.environment.notice.as_mut().map(|n| std::mem::take(&mut n.undo));
+                self.environment.undo(undo.unwrap_or_default(), cx);
+            }
             Msg::Refresh if self.environment.busy => {}
             Msg::Refresh => {
                 let page = self.pages.iter_mut().find(|p| p.page_views().iter().any(|v| v.key == self.page_view));
@@ -192,8 +193,6 @@ impl Component for MainWindow {
                 }
             }
             Msg::Search(text) => self.environment.query = text,
-            Msg::Mode(Some(i)) => self.environment.set_advanced(i == 1),
-            Msg::Mode(None) => {}
             Msg::Resize(size) => {
                 self.environment.width = size.width;
                 self.environment.height = size.height;
@@ -255,7 +254,8 @@ impl Component for MainWindow {
         });
         if let Some(a) = &e.notice {
             let close = cx.callback(|()| Msg::CloseNotice);
-            let result = ui::notice(a.severity, a.title, &a.message, Some(close));
+            let undo = (!a.undo.is_empty() && !e.busy).then(|| cx.callback(|()| Msg::UndoNotice));
+            let result = ui::notice(a.severity, a.title, &a.message, undo, Some(close));
             // A long one moves on its own: the list stays in sight.
             let result: View = if e.fixed_buttons() {
                 ScrollViewer::new().max_height(180.0 * scale()).content(result).into()
@@ -265,7 +265,7 @@ impl Component for MainWindow {
             notices.push(keyed("result", result));
         }
         if let Some(text) = open_view.notice(self.page_view, e) {
-            notices.push(keyed("page", ui::notice(Severity::Information, "", &text, None)));
+            notices.push(keyed("page", ui::notice(Severity::Information, "", &text, None, None)));
         }
         // With the menu closed, the search box is out of sight.
         if !e.query.trim().is_empty() && !layout.menu_open {

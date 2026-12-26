@@ -2,8 +2,9 @@
 //! read in [`Overview`](crate::request::Overview).
 
 use super::cleanup::{Action as Cleanup, CleanupPage};
+use super::registry::{Action as Registry, RegistryPage};
 use super::{Cc, Page, PageView, category_view, msg};
-use crate::request::{Counts, Environment, Files};
+use crate::request::{Counts, Environment, Files, Leftovers};
 use crate::ui::{Control, Vc, beside, frame, glyph, group_title, loading, message, paragraph, small};
 use crate::window::Msg;
 use cleaner_core::catalog::Category;
@@ -12,6 +13,9 @@ use windows_reactor::*;
 
 #[derive(Default)]
 pub struct SummaryPage;
+
+/// The key of the text of a button and what it does.
+type Press = (&'static str, fn() -> Msg);
 
 struct Row {
     /// View it opens.
@@ -22,7 +26,7 @@ struct Row {
     /// There is something to do.
     pending: bool,
     /// What its button does, instead of opening the view.
-    action: Option<fn() -> Cleanup>,
+    action: Option<Press>,
 }
 
 /// What stands out about a category, and whether it is worth a visit.
@@ -56,15 +60,29 @@ fn rows(e: &Environment) -> Vec<Row> {
         pending: o.startup > 0,
         action: None,
     });
-    let bytes = if let Files::Ready(all) = o.files { all[usize::from(e.advanced)] } else { 0 };
-    let (text, action) = match o.files {
-        Files::NotAnalyzed => (tr!("summary.files").into(), Some((|| Cleanup::Analyze) as fn() -> Cleanup)),
-        Files::Analyzing => (tr!("cleanup.measuring").into(), Some((|| Cleanup::Cancel) as fn() -> Cleanup)),
+    let bytes = if let Files::Ready(bytes) = o.files { bytes } else { 0 };
+    let (text, action): (String, Option<Press>) = match o.files {
+        Files::NotAnalyzed => {
+            (tr!("summary.files").into(), Some(("cleanup.analyze", || msg::<CleanupPage>(Cleanup::Analyze))))
+        }
+        Files::Analyzing => {
+            (tr!("cleanup.measuring").into(), Some(("common.cancel", || msg::<CleanupPage>(Cleanup::Cancel))))
+        }
         Files::Ready(_) if bytes == 0 => (tr!("cleanup.none").into(), None),
         Files::Ready(_) => (tr!("cleanup.total", size = size(bytes)), None),
     };
     let pending = bytes > 0 || !matches!(o.files, Files::Ready(_));
     rows.push(Row { key: "files", title: "files.title", glyph: "\u{E8B7}", text, pending, action });
+    // It takes a second, but it is never urgent.
+    let (text, action): (String, Option<Press>) = match o.leftovers {
+        Leftovers::NotSearched => {
+            (tr!("registry.start").into(), Some(("registry.search", || msg::<RegistryPage>(Registry::Search))))
+        }
+        Leftovers::Searching => (tr!("registry.searching").into(), None),
+        Leftovers::Found(0) => (tr!("registry.none").into(), None),
+        Leftovers::Found(n) => (tr!("registry.found", count = n), None),
+    };
+    rows.push(Row { key: "registry", title: "registry.title", glyph: "\u{E74C}", text, pending: false, action });
     let changes = o.undoable.len();
     rows.push(Row {
         key: "history",
@@ -85,12 +103,11 @@ fn card(row: Row, e: &Environment, cx: &Vc) -> View {
         .column_spacing(16.0)
         .children((glyph(row.glyph).vertical_alignment(VerticalAlignment::Center), texts));
     let button = match row.action {
-        Some(action) => {
-            let measuring = matches!(e.overview.files, Files::Analyzing);
-            let text = if measuring { tr!("common.cancel") } else { tr!("cleanup.analyze") };
+        Some((text, action)) => {
+            let text = tr!(text);
             Button::new()
                 .is_enabled(!e.busy)
-                .on_click(cx.callback(move |()| msg::<CleanupPage>(action())))
+                .on_click(cx.callback(move |()| action()))
                 .automation_name(format!("{text}, {title}"))
                 .content(text)
         }

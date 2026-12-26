@@ -18,6 +18,14 @@ pub struct Notice {
     pub severity: Severity,
     pub title: &'static str,
     pub message: String,
+    /// History references of what was just done, to undo it from the notice.
+    pub undo: Vec<String>,
+}
+
+impl Notice {
+    pub fn new(severity: Severity, title: &'static str, message: impl Into<String>) -> Self {
+        Self { severity, title, message: message.into(), undo: Vec::new() }
+    }
 }
 
 /// How many items of a category can still be disabled.
@@ -34,8 +42,17 @@ pub enum Files {
     #[default]
     NotAnalyzed,
     Analyzing,
-    /// How many bytes can be deleted, in the simple mode and in the advanced one.
-    Ready([u64; 2]),
+    /// How many bytes can be deleted.
+    Ready(u64),
+}
+
+/// Broken entries of the registry.
+#[derive(Default)]
+pub enum Leftovers {
+    #[default]
+    NotSearched,
+    Searching,
+    Found(usize),
 }
 
 /// What each page last read, for the others.
@@ -48,6 +65,7 @@ pub struct Overview {
     /// Programs that open when signing in.
     pub startup: usize,
     pub files: Files,
+    pub leftovers: Leftovers,
     /// History reference of the last change to each item, among those that can be undone.
     pub undoable: HashMap<String, (Mode, String)>,
 }
@@ -78,7 +96,6 @@ pub struct Stop {
 /// Window state that pages can see and change.
 #[derive(Default)]
 pub struct Environment {
-    pub advanced: bool,
     pub query: String,
     pub overview: Overview,
     /// A request is in progress.
@@ -110,9 +127,7 @@ impl Environment {
     /// With what this user chose the last time.
     pub fn new((width, height): (f64, f64), loaders: Vec<fn() -> Option<Msg>>) -> Self {
         let mut this = Self { width, height, loaders, ..Default::default() };
-        let stored = UserPreferences::of_this_user().load();
-        this.follow(stored);
-        this.advanced = stored.advanced;
+        this.follow(UserPreferences::of_this_user().load());
         this
     }
 
@@ -142,16 +157,7 @@ impl Environment {
         // The one on the screen may be in the previous language.
         self.notice = None;
         if let Err(m) = UserPreferences::of_this_user().save(&p) {
-            self.show(Notice { severity: Severity::Error, title: tr!("settings.notSaved"), message: message(&m) });
-        }
-    }
-
-    pub fn set_advanced(&mut self, on: bool) {
-        self.advanced = on;
-        if self.preferences.advanced != on {
-            self.preferences.advanced = on;
-            // If it cannot be remembered, it still works until closing.
-            let _ = UserPreferences::of_this_user().save(&self.preferences);
+            self.show(Notice::new(Severity::Error, tr!("settings.notSaved"), message(&m)));
         }
     }
 
@@ -266,16 +272,12 @@ enum Task {
 fn notice_for(done: Result<(), Failure>, refs: &[String], task: Task) -> Notice {
     match done {
         Ok(()) => summary(&machine::history(), refs, task),
-        Err(Failure::Rejected) => Notice {
-            severity: Severity::Information,
-            title: tr!("notice.nothingChanged"),
-            message: tr!("notice.permissionNeeded").into(),
-        },
-        Err(Failure::Other(m)) => Notice {
-            severity: Severity::Error,
-            title: tr!("notice.failed"),
-            message: message(&m.then(Message::new("notice.seeHistory"))),
-        },
+        Err(Failure::Rejected) => {
+            Notice::new(Severity::Information, tr!("notice.nothingChanged"), tr!("notice.permissionNeeded"))
+        }
+        Err(Failure::Other(m)) => {
+            Notice::new(Severity::Error, tr!("notice.failed"), message(&m.then(Message::new("notice.seeHistory"))))
+        }
     }
 }
 
@@ -284,14 +286,15 @@ fn summary(entries: &Result<Vec<Entry>, Message>, refs: &[String], task: Task) -
     let undo = task == Task::Undo;
     let entries = match entries {
         Ok(e) => e,
-        Err(m) => {
-            return Notice { severity: Severity::Error, title: tr!("notice.notChecked"), message: message(m) };
-        }
+        Err(m) => return Notice::new(Severity::Error, tr!("notice.notChecked"), message(m)),
     };
-    let (mut succeeded_count, mut lines) = (0, Vec::new());
+    let (mut succeeded_count, mut lines, mut can_undo) = (0, Vec::new(), Vec::new());
     for e in entries.iter().filter(|e| refs.contains(&e.reference())) {
         let succeeded = e.situation == if undo { Situation::Undone } else { Situation::Applied };
         succeeded_count += usize::from(succeeded);
+        if succeeded && e.can_undo() {
+            can_undo.push(e.reference());
+        }
         let detail = if succeeded { &e.note } else { &e.error };
         if !succeeded || !detail.is_empty() {
             lines.push(format!("{}: {}", name_of(e), message(detail)));
@@ -312,5 +315,32 @@ fn summary(entries: &Result<Vec<Entry>, Message>, refs: &[String], task: Task) -
         (0, true) => (Severity::Success, tr!("notice.undone")),
         _ => (Severity::Warning, tr!("notice.incomplete")),
     };
-    Notice { severity, title, message: lines.join("\n") }
+    Notice { undo: can_undo, ..Notice::new(severity, title, lines.join("\n")) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_notice_undoes_only_what_was_done() {
+        let entry = |id: &str, situation| Entry {
+            operation: "1".into(),
+            id: id.into(),
+            name: id.into(),
+            mode: Mode::Remove,
+            situation,
+            date: 0,
+            sid: String::new(),
+            backups: Vec::new(),
+            note: Message::default(),
+            error: Message::default(),
+        };
+        let entries =
+            Ok(vec![entry("a", Situation::Applied), entry("b", Situation::Failed), entry("c", Situation::Applied)]);
+        let refs = ["1/a".to_string(), "1/b".into()];
+        assert_eq!(summary(&entries, &refs, Task::Remove).undo, ["1/a"], "neither what failed nor other changes");
+        let undone = Ok(vec![entry("a", Situation::Undone)]);
+        assert!(summary(&undone, &refs[..1], Task::Undo).undo.is_empty());
+    }
 }

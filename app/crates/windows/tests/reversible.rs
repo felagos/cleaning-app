@@ -443,7 +443,6 @@ fn preferences_are_remembered() {
         theme: Some(Theme::Dark),
         text_size: 150,
         always_show_details: true,
-        advanced: true,
     };
     store.save(&chosen).unwrap();
     assert_eq!(store.load(), chosen);

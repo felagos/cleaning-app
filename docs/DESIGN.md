@@ -61,7 +61,7 @@ La landing habitual de la categoría, hecha a fondo. Lo único espectacular es l
 - **Azul de acción** (#0b62d6): botones, segunda línea del titular y panel de los pasos.
 - **Azul pálido** (#dcebff): portada y cierre.
 - **Ámbar** (#ffd27a): solo el panel de deshacer.
-- **Tinta** (#1d2a44): texto y panel del modo avanzado. **Tinta suave** (#475674): texto secundario.
+- **Tinta** (#1d2a44): texto y panel de los detalles técnicos. **Tinta suave** (#475674): texto secundario.
 - El índigo, el ámbar y el naranja del icono (#3a3f9e, #ffc24a, #f2762e) solo aparecen en las ilustraciones.
 
 ## Typography

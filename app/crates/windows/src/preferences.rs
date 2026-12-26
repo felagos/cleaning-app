@@ -27,7 +27,6 @@ impl UserPreferences {
             &text("Theme"),
             number("TextSize"),
             number("AlwaysShowDetails") == 1,
-            number("AdvancedMode") == 1,
         )
     }
 
@@ -37,8 +36,7 @@ impl UserPreferences {
             k.set_string("Language", p.language.map_or("", Language::code))?;
             k.set_string("Theme", p.theme.map_or("", Theme::code))?;
             k.set_u32("TextSize", p.text_size)?;
-            k.set_u32("AlwaysShowDetails", p.always_show_details.into())?;
-            k.set_u32("AdvancedMode", p.advanced.into())
+            k.set_u32("AlwaysShowDetails", p.always_show_details.into())
         };
         write().map_err(|e: windows::core::Error| Message::raw(e.message()))
     }

@@ -1,7 +1,7 @@
 //! Pieces shared by the pages. All the text goes through here, so that it grows as each user chose.
 
 use crate::request::{Environment, Work};
-use crate::window::{MainWindow, Msg};
+use crate::window::MainWindow;
 use cleaner_i18n::tr;
 use std::cell::Cell;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -237,16 +237,6 @@ pub fn choices(list: ComboBox) -> View {
     Grid::new().children((list.horizontal_alignment(HorizontalAlignment::Stretch), arrow)).into()
 }
 
-pub fn mode_selector(advanced: bool, cx: &Vc) -> Control {
-    let modes = [tr!("common.simpleMode"), tr!("common.advancedMode")];
-    let list = ComboBox::new()
-        .automation_name(tr!("common.mode"))
-        .items_source(modes)
-        .selected_index(usize::from(advanced))
-        .on_selection_changed(cx.callback(Msg::Mode));
-    Control::new(choices(list), modes[1], 60.0)
-}
-
 /// What goes before the name of a card.
 pub enum Mark {
     Check(CheckBox),
@@ -350,7 +340,13 @@ pub enum Severity {
 
 /// The WinUI one cannot enlarge its text. The shape and the name of the icon tell the severity
 /// apart, not only its color.
-pub fn notice(severity: Severity, title: &str, message: &str, close: Option<Callback<()>>) -> Border {
+pub fn notice(
+    severity: Severity,
+    title: &str,
+    message: &str,
+    undo: Option<Callback<()>>,
+    close: Option<Callback<()>>,
+) -> Border {
     let (icon, name, color) = match severity {
         Severity::Information => ("\u{E946}", tr!("notice.information"), ThemeBrush::AccentText),
         Severity::Success => ("\u{E930}", tr!("notice.success"), ThemeBrush::AccentText),
@@ -364,6 +360,13 @@ pub fn notice(severity: Severity, title: &str, message: &str, close: Option<Call
     if !message.is_empty() {
         texts.push(paragraph(message).is_text_selection_enabled(true).into());
     }
+    texts.extend(undo.map(|on_click| {
+        Button::new()
+            .margin(Thickness::new(0.0, 8.0, 0.0, 0.0))
+            .on_click(on_click)
+            .content(paragraph(tr!("history.undo")))
+            .into()
+    }));
     let mut children: Vec<View> = vec![
         glyph(icon).foreground(color).automation_name(name).margin(Thickness::new(0.0, 2.0, 0.0, 0.0)).into(),
         StackPanel::new().grid_column(1).children(texts).into(),
@@ -418,7 +421,7 @@ pub fn message(text: &str) -> Vec<KeyedView> {
 }
 
 pub fn failure(title: &str, text: &str) -> Vec<KeyedView> {
-    vec![keyed("failure", notice(Severity::Error, title, text, None).margin(Thickness::xy(0.0, 16.0)))]
+    vec![keyed("failure", notice(Severity::Error, title, text, None, None).margin(Thickness::xy(0.0, 16.0)))]
 }
 
 #[cfg(test)]

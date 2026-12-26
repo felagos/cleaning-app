@@ -5,8 +5,8 @@ use super::{Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
 use crate::machine::{self, CATALOG};
 use crate::request::{Counts, Environment};
 use crate::ui::{
-    Card, Control, Mark, Vc, button, enable_button, fact, failure, group_title, loading, message, mode_selector,
-    paragraph, small, with_count,
+    Card, Control, Mark, Vc, button, enable_button, fact, failure, group_title, loading, message, paragraph, small,
+    with_count,
 };
 use crate::window::Msg;
 use cleaner_core::area::Mode;
@@ -86,10 +86,6 @@ fn can_be_disabled(l: &Reading) -> bool {
     matches!(l.status, Status::Active | Status::Stopped)
 }
 
-fn shown_in_mode(l: &Reading, e: &Environment) -> bool {
-    e.advanced || l.item.risk == Risk::Low
-}
-
 fn count<'a>(readings: impl Iterator<Item = &'a Reading>) -> Counts {
     let mut n = Counts::default();
     for l in readings {
@@ -122,24 +118,28 @@ impl CatalogPage {
         let q = e.needle();
         let contains_query = |t: &str| t.to_lowercase().contains(&q);
         l.item.category.key() == page_view
-            && shown_in_mode(l, e)
             && (q.is_empty()
                 || contains_query(tr!(&l.item.text_key("name")))
                 || contains_query(tr!(&l.item.text_key("what")))
-                || (e.advanced && l.technical.iter().any(|(_, v)| contains_query(&words(v)))))
+                || l.technical.iter().any(|(_, v)| contains_query(&words(v))))
     }
 
     fn card(&self, l: &Reading, environment: &Environment, cx: &Vc) -> View {
         let id = l.item.id;
         let name = tr!(&l.item.text_key("name"));
         let selected = self.selected_ids.contains(id);
+        // Said without opening it: everyone sees them, not only who knows what they are.
+        let status = match l.item.risk {
+            Risk::Medium if can_be_disabled(l) => tr!("services.mediumStatus", status = tr!(l.text)),
+            _ => tr!(l.text).into(),
+        };
         let card = Card {
             mark: if can_be_disabled(l) {
                 Mark::Check(
                     CheckBox::new()
                         .is_checked(selected)
                         .is_enabled(!environment.busy)
-                        .automation_name(format!("{}, {}", tr!("common.select", name = name), tr!(l.text)))
+                        .automation_name(format!("{}, {status}", tr!("common.select", name = name)))
                         .on_is_checked_changed(
                             cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, v == Some(true)))),
                         ),
@@ -149,7 +149,7 @@ impl CatalogPage {
             },
             name,
             explanation: tr!(&l.item.text_key("what")),
-            status: tr!(l.text),
+            status: &status,
         };
         let risk = match l.item.risk {
             Risk::Low => tr!("services.riskLow"),
@@ -158,9 +158,7 @@ impl CatalogPage {
         let off = l.status == Status::Disabled;
         let lose = if off { tr!("services.whatYouMiss") } else { tr!("services.whatYouLose") };
         let mut detail = vec![fact(lose, tr!(&l.item.text_key("lose"))), fact(tr!("services.risk"), risk)];
-        if environment.advanced {
-            detail.extend(l.technical.iter().map(|(t, v)| fact(tr!(t), words(v))));
-        }
+        detail.extend(l.technical.iter().map(|(t, v)| fact(tr!(t), words(v))));
         // The button is off until the change is read: undoing twice would do nothing.
         match environment.overview.disabled_here(id) {
             _ if can_be_disabled(l) => {}
@@ -233,10 +231,8 @@ impl Page for CatalogPage {
         let is_ready = matches!(self.contents, Contents::Ready(_));
         let can_read = !e.busy && !matches!(self.contents, Contents::Loading);
         let total = self.selected_ids.len();
-        let mut buttons = vec![
-            mode_selector(e.advanced, cx),
-            button(tr!("services.readAgain"), can_read, ButtonStyle::Default, cx.callback(|()| Msg::Refresh)),
-        ];
+        let mut buttons =
+            vec![button(tr!("services.readAgain"), can_read, ButtonStyle::Default, cx.callback(|()| Msg::Refresh))];
         if total > 0 {
             let clear = cx.callback(|()| msg::<Self>(Action::ClearSelection));
             buttons.push(button(tr!("cleanup.clearSelection"), !e.busy, ButtonStyle::Default, clear));
@@ -268,11 +264,7 @@ impl Page for CatalogPage {
         if !elsewhere.is_empty() {
             parts.push(tr!("services.elsewhere", pages = elsewhere.join(", ")));
         }
-        let hidden = chosen().filter(here).filter(|l| !shown_in_mode(l, e)).count();
-        if hidden > 0 {
-            parts.push(tr!("services.hidden", count = hidden));
-        }
-        let filtered = chosen().filter(here).filter(|l| shown_in_mode(l, e) && !self.visible(l, page_view, e));
+        let filtered = chosen().filter(here).filter(|l| !self.visible(l, page_view, e));
         parts.extend(hidden_by_search(filtered.count()));
         (!parts.is_empty()).then(|| parts.join(" "))
     }
@@ -301,13 +293,7 @@ impl Page for CatalogPage {
             list.extend(group.into_iter().map(|l| keyed(l.item.id, e.enlarged(|| self.card(l, e, cx)))));
         }
         if list.is_empty() {
-            let text = match (e.needle().is_empty(), e.advanced) {
-                (false, false) => "services.noMatchSimple",
-                (false, true) => "common.noMatch",
-                (true, false) => "services.noneLow",
-                (true, true) => "services.none",
-            };
-            return message(tr!(text));
+            return message(if e.needle().is_empty() { tr!("services.none") } else { tr!("common.noMatch") });
         }
         list
     }
@@ -322,12 +308,15 @@ impl Page for CatalogPage {
                 Mechanism::Settings { .. } => tr!("status.blocked"),
                 _ => tr!("status.disabled"),
             };
-            let change = tr!(
+            let mut change = tr!(
                 "services.reviewItem",
                 now = tr!(l.text).to_lowercase(),
                 after = after.to_lowercase(),
                 lose = tr!(&l.item.text_key("lose")),
             );
+            if l.item.risk == Risk::Medium {
+                change = format!("{change} {}", tr!("services.mediumReview"));
+            }
             fact(tr!(&l.item.text_key("name")), change)
         }));
         let button = tr!("services.disableButton", count = self.selected_ids.len());

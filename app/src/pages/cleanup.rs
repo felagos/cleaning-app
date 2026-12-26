@@ -3,9 +3,7 @@
 use super::{CLEANUP, Cc, Page, PageView, Review, choice_dialog, dialog, hidden_by_search, msg, room_in_dialog};
 use crate::machine::{self, WindowsApps, WindowsCleaner};
 use crate::request::{Environment, Files, Notice, Stop, Work};
-use crate::ui::{
-    self, Card, Control, Mark, Severity, Vc, button, fact, message, mode_selector, paragraph, small, with_count,
-};
+use crate::ui::{self, Card, Control, Mark, Severity, Vc, button, fact, message, paragraph, small, with_count};
 use cleaner_core::cleanup::{
     self, App, Balance, Chosen, CleanupRequest, Finding, Moment, Piece, Progress, Section, Stage, Target,
 };
@@ -212,7 +210,7 @@ fn clean(job: &Job, mut left_out: Vec<App>, progress: &Progress) -> Notice {
         message.push(' ');
         message.push_str(&tr!("apps.omitted", count = left_out.len(), names = names(&left_out)));
     }
-    Notice { severity, title, message }
+    Notice::new(severity, title, message)
 }
 
 const VIEWS: [(Section, &str); 2] = [(Section::Files, "files"), (Section::Traces, "traces")];
@@ -231,9 +229,9 @@ impl CleanupPage {
         self.selected_by_zone.clear();
     }
 
-    /// Bytes of the files on offer in this mode.
-    fn total(&self, advanced: bool) -> u64 {
-        self.visible_zones(Section::Files, advanced, "").iter().map(|h| h.bytes()).sum()
+    /// Bytes of the files on offer.
+    fn total(&self) -> u64 {
+        self.visible_zones(Section::Files, "").iter().map(|h| h.bytes()).sum()
     }
 
     fn receive(&mut self, findings: Vec<Finding>, e: &mut Environment) {
@@ -241,7 +239,7 @@ impl CleanupPage {
         self.findings = findings;
         self.task = None;
         self.phase = Phase::Ready;
-        e.overview.files = Files::Ready([false, true].map(|m| self.total(m)));
+        e.overview.files = Files::Ready(self.total());
     }
 
     fn run(&mut self, job: Job, left_out: Vec<App>, e: &mut Environment, cx: &Cc) {
@@ -312,8 +310,7 @@ impl CleanupPage {
             .collect()
     }
 
-    /// Zones shown. Whatever is chosen is always visible, even if the simple mode would hide it.
-    fn visible_zones(&self, section: Section, advanced: bool, query: &str) -> Vec<&Finding> {
+    fn visible_zones(&self, section: Section, query: &str) -> Vec<&Finding> {
         let q = query.trim().to_lowercase();
         let mut v: Vec<_> = self
             .findings
@@ -321,7 +318,6 @@ impl CleanupPage {
             .filter(|h| {
                 let z = h.zone;
                 z.section == section
-                    && (advanced || !z.advanced || self.selected_by_zone.get(z.id).is_some_and(|m| !m.is_empty()))
                     && (q.is_empty()
                         || tr!(&z.text_key("name")).to_lowercase().contains(&q)
                         || tr!(&z.text_key("what")).to_lowercase().contains(&q)
@@ -504,7 +500,7 @@ impl Page for CleanupPage {
             }
             Action::Analyzed(h) => {
                 self.receive(h, e);
-                e.announcement = Some(tr!("cleanup.analyzed", size = size(self.total(e.advanced))));
+                e.announcement = Some(tr!("cleanup.analyzed", size = size(self.total())));
             }
             Action::Open(zone, on) => {
                 if on {
@@ -526,7 +522,7 @@ impl Page for CleanupPage {
                 let zones: Vec<_> = self
                     .findings
                     .iter()
-                    .filter(|h| h.zone.section == section && h.zone.regenerates && !h.zone.advanced)
+                    .filter(|h| h.zone.section == section && h.zone.regenerates && !h.zone.apart)
                     .map(|h| h.zone.id)
                     .collect();
                 for z in zones {
@@ -586,11 +582,9 @@ impl Page for CleanupPage {
                         self.run(job, open, e, cx);
                     }
                     // Some may have closed already, so it is worth saying that nothing else happened.
-                    _ if stuck => e.show(Notice {
-                        severity: Severity::Information,
-                        title: tr!("cleanup.nothingDeleted"),
-                        message: tr!("apps.cancelled").into(),
-                    }),
+                    _ if stuck => {
+                        e.show(Notice::new(Severity::Information, tr!("cleanup.nothingDeleted"), tr!("apps.cancelled")))
+                    }
                     _ => {}
                 }
             }
@@ -625,22 +619,20 @@ impl Page for CleanupPage {
 
     fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
         let section = section_of(page_view);
-        let mode = mode_selector(e.advanced, cx);
         let action = |text: &str, enabled, style, action: fn(Section) -> Action| {
             button(text, enabled, style, cx.callback(move |()| msg::<Self>(action(section))))
         };
         if matches!(self.phase, Phase::Analyzing) {
-            return vec![mode, action(tr!("common.cancel"), true, ButtonStyle::Default, |_| Action::Cancel)];
+            return vec![action(tr!("common.cancel"), true, ButtonStyle::Default, |_| Action::Cancel)];
         }
         if !matches!(self.phase, Phase::Ready) {
-            return vec![mode, action(tr!("cleanup.analyze"), !e.busy, ButtonStyle::Accent, |_| Action::Analyze)];
+            return vec![action(tr!("cleanup.analyze"), !e.busy, ButtonStyle::Accent, |_| Action::Analyze)];
         }
         let selected_pieces = self.selected_pieces(section);
-        let mut buttons =
-            vec![mode, action(tr!("cleanup.analyzeAgain"), !e.busy, ButtonStyle::Default, |_| Action::Analyze)];
+        let mut buttons = vec![action(tr!("cleanup.analyzeAgain"), !e.busy, ButtonStyle::Default, |_| Action::Analyze)];
         if !selected_pieces.is_empty() {
             buttons.push(action(tr!("cleanup.clearSelection"), !e.busy, ButtonStyle::Default, Action::Remove));
-        } else if self.visible_zones(section, e.advanced, "").iter().any(|h| h.zone.regenerates && !h.zone.advanced) {
+        } else if self.visible_zones(section, "").iter().any(|h| h.zone.regenerates && !h.zone.apart) {
             let text = tr!("cleanup.selectRegenerable");
             buttons.push(action(text, !e.busy, ButtonStyle::Default, Action::SelectRegenerable));
         }
@@ -663,7 +655,7 @@ impl Page for CleanupPage {
 
     fn notice(&self, page_view: &str, e: &Environment) -> Option<String> {
         let section = section_of(page_view);
-        let shown = self.visible_zones(section, e.advanced, &e.query);
+        let shown = self.visible_zones(section, &e.query);
         let chosen = self.selected_pieces(section);
         hidden_by_search(chosen.iter().filter(|(h, _)| !shown.iter().any(|s| s.zone.id == h.zone.id)).count())
     }
@@ -684,7 +676,7 @@ impl Page for CleanupPage {
             }
             Phase::Ready => {}
         }
-        let zones = self.visible_zones(section_of(page_view), e.advanced, &e.query);
+        let zones = self.visible_zones(section_of(page_view), &e.query);
         if zones.is_empty() {
             return message(if e.needle().is_empty() { tr!("cleanup.none") } else { tr!("common.noMatch") });
         }
@@ -707,7 +699,7 @@ impl Page for CleanupPage {
         selected_pieces.sort_by_key(|(h, _)| std::cmp::Reverse(h.bytes()));
         let bytes: u64 = selected_pieces.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
         let mut body: Vec<View> =
-            vec![ui::notice(Severity::Warning, tr!("cleanup.noUndo"), tr!("cleanup.noUndoDetail"), None).into()];
+            vec![ui::notice(Severity::Warning, tr!("cleanup.noUndo"), tr!("cleanup.noUndoDetail"), None, None).into()];
         if selected_pieces.iter().any(|(h, _)| h.zone.system) {
             body.push(paragraph(tr!("cleanup.systemPermission")).into());
         }

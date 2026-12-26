@@ -24,7 +24,7 @@ pub struct Reading {
     pub status: Status,
     /// Translation key of the status in words.
     pub text: &'static str,
-    /// Key of the title and value, for the advanced mode.
+    /// Key of the title and value, for the details.
     pub technical: Vec<(&'static str, Message)>,
 }
 

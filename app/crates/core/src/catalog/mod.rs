@@ -33,9 +33,9 @@ impl Category {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Risk {
-    /// Few people will miss it. The simple mode shows nothing else.
+    /// Few people will miss it.
     Low,
-    /// It may affect features many people use. Advanced mode only.
+    /// It may affect features many people use. The list and the review say so.
     Medium,
 }
 

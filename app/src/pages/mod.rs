@@ -49,8 +49,6 @@ pub struct PageView {
     pub group: Option<&'static Group>,
     /// Apart from the rest, at the bottom of the menu.
     pub at_the_end: bool,
-    /// The menu only offers it in the advanced mode.
-    pub advanced: bool,
 }
 
 pub type Cc<'a> = ComponentContext<'a, MainWindow>;
@@ -90,7 +88,7 @@ pub trait Page: Default + 'static {
     fn wait_for_data(&mut self) {}
 
     /// A change from any page has finished.
-    fn after_change(&mut self, _cx: &Cc) {}
+    fn after_change(&mut self, _e: &mut Environment, _cx: &Cc) {}
 }
 
 pub fn msg<P: Page>(action: P::Action) -> Msg {
@@ -109,7 +107,7 @@ pub trait DynPage {
     fn review(&self, e: &Environment, cx: &Vc) -> Option<Review>;
     fn loader(&self) -> fn() -> Option<Msg>;
     fn wait_for_data(&mut self);
-    fn after_change(&mut self, cx: &Cc);
+    fn after_change(&mut self, e: &mut Environment, cx: &Cc);
 }
 
 impl<P: Page> DynPage for P {
@@ -145,8 +143,8 @@ impl<P: Page> DynPage for P {
     fn wait_for_data(&mut self) {
         Page::wait_for_data(self);
     }
-    fn after_change(&mut self, cx: &Cc) {
-        Page::after_change(self, cx);
+    fn after_change(&mut self, e: &mut Environment, cx: &Cc) {
+        Page::after_change(self, e, cx);
     }
 }
 

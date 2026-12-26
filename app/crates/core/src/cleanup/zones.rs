@@ -8,7 +8,7 @@ const DEFAULT_ZONE: Zone = Zone {
     id: "",
     section: Section::Files,
     regenerates: true,
-    advanced: false,
+    apart: false,
     system: false,
     skip_recent: false,
     app: None,
@@ -131,21 +131,21 @@ pub static ZONES: &[Zone] = &[
     },
     Zone {
         id: "windows-logs",
-        advanced: true,
+        apart: true,
         system: true,
         source: Origin::Folders(&[(Windows, r"Logs\CBS", Named("cbspersist_", ""))]),
         ..DEFAULT_ZONE
     },
     Zone {
         id: "npm",
-        advanced: true,
+        apart: true,
         source: Origin::Folders(&[(Local, r"npm-cache\_cacache", Everything), (Local, r"npm-cache\_logs", Everything)]),
         ..DEFAULT_ZONE
     },
-    Zone { id: "pip", advanced: true, source: Origin::Folders(&[(Local, r"pip\Cache", Everything)]), ..DEFAULT_ZONE },
+    Zone { id: "pip", apart: true, source: Origin::Folders(&[(Local, r"pip\Cache", Everything)]), ..DEFAULT_ZONE },
     Zone {
         id: "cargo",
-        advanced: true,
+        apart: true,
         source: Origin::Folders(&[
             (Profile, r".cargo\registry\cache", Everything),
             (Profile, r".cargo\registry\src", Everything),
@@ -154,14 +154,14 @@ pub static ZONES: &[Zone] = &[
     },
     Zone {
         id: "gradle",
-        advanced: true,
+        apart: true,
         source: Origin::Folders(&[(Profile, r".gradle\caches", Everything)]),
         ..DEFAULT_ZONE
     },
     Zone {
         id: "maven",
         regenerates: false,
-        advanced: true,
+        apart: true,
         source: Origin::Folders(&[(Profile, r".m2\repository", Everything)]),
         ..DEFAULT_ZONE
     },

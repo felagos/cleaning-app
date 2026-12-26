@@ -7,8 +7,8 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | Fecha | Decisión | Motivo o alternativa descartada |
 |---|---|---|
 | 24/12/2026 | Solo se listan servicios propios de Windows | Los de otros programas los usa quien los instaló |
-| 24/12/2026 | Dos públicos: usuarios avanzados y personas sin conocimientos técnicos | De ahí los dos modos |
-| 24/12/2026 | Modo sencillo y modo avanzado. Cambian los elementos y el detalle | El sencillo solo muestra riesgo bajo |
+| 24/12/2026 | Dos públicos: usuarios avanzados y personas sin conocimientos técnicos | Cada elemento se explica con palabras corrientes, y debajo van sus datos técnicos |
+| 24/12/2026 | Modo sencillo y modo avanzado | Sustituido el 25/12/2026: hay un solo modo |
 | 24/12/2026 | Seleccionar, revisar y aplicar todo con un solo permiso | Evita un aviso de Windows por cada cambio |
 | 24/12/2026 | Solo se muestra lo desactivable | Lo esencial de Windows no aparece, para no tentar |
 | 24/12/2026 | Compromisos: reversible, cada cambio explicado, sin red ni telemetría | Se ofreció adaptar las recomendaciones al equipo y no se eligió: no prometerlo |
@@ -42,7 +42,9 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | La página de deshacer se sigue llamando «Historial» | Se propusieron «Cambios» y «Deshacer», porque coincide con el historial del navegador |
 | 25/12/2026 | La acción principal destaca si hay vuelta atrás; al borrar destaca «Cancelar» | |
 | 25/12/2026 | Se puede volver a activar cualquier programa de inicio, y lo demás solo si lo desactivó la app | En lo ajeno no se sabe cómo estaba antes |
-| 25/12/2026 | Registro solo aparece en el modo avanzado, y la app recuerda el modo | |
+| 25/12/2026 | Un solo modo: se ve todo, también Registro, y el riesgo medio se lee en la lista y en la revisión | El selector escondía Registro y parte de los elementos. Los botones que seleccionan varios siguen dejando fuera el riesgo medio y las cachés de desarrollo |
+| 25/12/2026 | Registro no se amplía a ActiveX, extensiones, fuentes ni firewall, como hacen CCleaner y otros | Es donde un error estropea programas. Tampoco hay niveles de gravedad ni limpieza automática |
+| 25/12/2026 | El aviso de un cambio terminado permite deshacerlo | Antes había que buscarlo en Historial |
 
 ## Icono
 

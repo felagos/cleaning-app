@@ -75,7 +75,7 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 **Por decidir**
 
-- Ver todo lo que arranca con Windows (servicios automáticos y tareas programadas), con opción de activar y desactivar. Falta elegir: ampliar «Inicio» o crear otra página; qué hacer con lo que es de Windows; y si se pueden cambiar los servicios de otros programas, que hoy no se tocan. Se recomendó ampliar «Inicio», mostrar lo de Windows sin poder cambiarlo y permitir lo ajeno solo en el modo avanzado.
+- Ver todo lo que arranca con Windows (servicios automáticos y tareas programadas), con opción de activar y desactivar. Falta elegir: ampliar «Inicio» o crear otra página; qué hacer con lo que es de Windows; y si se pueden cambiar los servicios de otros programas, que hoy no se tocan. Se recomendó ampliar «Inicio», mostrar lo de Windows sin poder cambiarlo y avisar del riesgo en lo ajeno.
 - Nombre definitivo, versiones de Windows compatibles y cómo se publican las actualizaciones sin usar la red.
 - Hacer público el repositorio. Es privado, y la GPL obliga a ofrecer el código a quien reciba el programa.
 - Revisar las condiciones de Windows App Runtime, que va dentro del instalador, antes de publicarlo.

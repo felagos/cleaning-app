@@ -57,7 +57,8 @@ pub struct Zone {
     pub section: Section,
     /// Windows or the programs create it again on their own. If false, it must be chosen by hand.
     pub regenerates: bool,
-    pub advanced: bool,
+    /// The button that selects what regenerates leaves it out: it has to be chosen on purpose.
+    pub apart: bool,
     /// It is in Windows folders and requires administrator rights.
     pub system: bool,
     /// What was modified less than a day ago is skipped.
