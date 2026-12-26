@@ -8,6 +8,21 @@
   margin-top: 2rem;
   display: grid;
   gap: 0.5rem;
+  isolation: isolate;
+}
+
+.list li {
+  position: relative;
+}
+
+/* Behind the words of all the steps, so that it does not cover them when it passes. */
+.card {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 16px;
+  background: #fff;
+  transform-origin: top;
 }
 
 .step {
@@ -22,7 +37,7 @@
   border-radius: 16px;
   transition:
     background 0.2s,
-    color 0.2s,
+    color 0.25s,
     var(--press);
 }
 
@@ -35,7 +50,7 @@
 }
 
 .step[aria-pressed="true"] {
-  background: #fff;
+  background: none;
   color: var(--ink);
 }
 
@@ -88,22 +103,24 @@
   --capture-shadow: none;
 }
 
-/* Each capture comes down like a blind over the last one, which waits below until it is covered. */
+/* Each capture is a blind in front of the last one. Going forward, it comes down; going back, it goes up. */
 .shot {
   position: absolute;
   inset: 0;
   visibility: hidden;
-  clip-path: inset(0 0 100% 0);
+  box-shadow: 0 0.5rem 2.5rem rgb(29 42 68 / 0.45);
   transition:
-    clip-path 0s 0.6s,
+    transform 0.6s cubic-bezier(0.32, 0.72, 0, 1),
     visibility 0s 0.6s;
 }
 
 .shot.current {
-  z-index: 1;
   visibility: visible;
-  clip-path: inset(0);
-  transition: clip-path 0.45s var(--ease);
+  transition-delay: 0s;
+}
+
+.shot.raised {
+  transform: translateY(-100%);
 }
 
 /* The window enters from the left edge. If it does not fit, it shows from where its text starts. */
@@ -170,18 +187,26 @@
   }
 }
 
+/* The same order, but fading instead of moving. */
 @media (prefers-reduced-motion: reduce) {
-  .shot {
-    clip-path: none;
-    opacity: 0;
-    transition:
-      opacity 0s 0.6s,
-      visibility 0s 0.6s;
+  .card {
+    animation: appear 0.2s;
   }
 
-  .shot.current {
-    clip-path: none;
-    opacity: 1;
-    transition: opacity 0.2s;
+  .shot {
+    transition:
+      opacity 0.2s,
+      visibility 0s 0.2s;
+  }
+
+  .shot.raised {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }

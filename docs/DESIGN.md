@@ -91,9 +91,10 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 
 ## Motion
 
-La idea común es la persiana del icono: las ventanas de la aplicación se descubren de arriba abajo.
+La idea común es la persiana del icono.
 
-- **Ventanas:** la de la portada entra una vez. En los pasos, la captura nueva baja sobre la anterior en 0,45 s, y la anterior sigue opaca hasta quedar tapada.
+- **Portada:** la ventana de la aplicación se descubre una vez, al cargar.
+- **Pasos:** al avanzar, la captura nueva baja entera por delante de la anterior; al retroceder, sube y la deja ver. La tarjeta blanca se desliza hasta el paso elegido. Duran 0,6 y 0,5 s con la misma curva, `cubic-bezier(0.32, 0.72, 0, 1)`.
 - **Confirmaciones:** la fila deshecha se ilumina en ámbar, y «Deshacer todo» recorre las filas cada 60 ms. El aviso de copiado ocupa el sitio de la nota para no mover la página.
 - **Respuestas:** se despliegan en 0,3 s y se cierran en 0,2 s.
 - **Botones:** al pulsarlos se encogen un 2 % en 0,16 s, todos igual (`--press`).

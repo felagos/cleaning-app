@@ -1,13 +1,35 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import styles from "./steps-viewer.module.css";
 
 type Step = { id: string; title: string; detail: string; capture: ReactNode };
 
+/** The card and the captures move together. The styles have the same curve. */
+const SLIDE = { duration: 500, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
+
 /** Each step shows its capture. */
 export function StepsViewer({ title, steps }: { title: string; steps: Step[] }) {
   const [current, setCurrent] = useState(0);
+  const card = useRef<HTMLSpanElement>(null);
+  const before = useRef<DOMRect>(undefined);
+
+  function choose(step: number) {
+    if (step === current) return;
+    // Where it is seen now, even if it was still moving.
+    before.current = card.current?.getBoundingClientRect();
+    setCurrent(step);
+  }
+
+  // The card is already in its new step: it is moved back to where it was, and slides from there.
+  useLayoutEffect(() => {
+    const from = before.current;
+    if (!card.current || !from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = card.current.getBoundingClientRect();
+    const start = `translateY(${from.top - to.top}px) scaleY(${from.height / to.height})`;
+    card.current.animate([{ transform: start }, { transform: "none" }], SLIDE);
+  }, [current]);
+
   return (
     <>
       <div className={styles.words}>
@@ -15,7 +37,8 @@ export function StepsViewer({ title, steps }: { title: string; steps: Step[] }) 
         <ol className={styles.list}>
           {steps.map((step, i) => (
             <li key={step.id}>
-              <button type="button" className={styles.step} aria-pressed={i === current} onClick={() => setCurrent(i)}>
+              {i === current && <span ref={card} className={styles.card} />}
+              <button type="button" className={styles.step} aria-pressed={i === current} onClick={() => choose(i)}>
                 <span className={styles.number}>{i + 1}</span>
                 <span>
                   <strong>{step.title}</strong>
@@ -31,7 +54,9 @@ export function StepsViewer({ title, steps }: { title: string; steps: Step[] }) 
           {steps.map((step, i) => (
             <div
               key={step.id}
-              className={i === current ? `${styles.shot} ${styles.current}` : styles.shot}
+              className={[styles.shot, i === current && styles.current, i > current && styles.raised]
+                .filter(Boolean)
+                .join(" ")}
               data-shot={step.id}
             >
               <div className={styles.window}>{step.capture}</div>
