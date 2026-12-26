@@ -38,6 +38,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 24/12/2026 | El botón del menú lo abre fijo junto a la página, no flotando | En ventanas estrechas sí flota: no cabe |
 | 25/12/2026 | Página «Resumen» al abrir | Se descartó destacar lo recomendable dentro de Servicios |
 | 25/12/2026 | El menú arranca abierto siempre que quepa | |
+| 25/12/2026 | Limpieza va justo debajo de Resumen | Antes iba después de Inicio |
 | 25/12/2026 | La página de deshacer se sigue llamando «Historial» | Se propusieron «Cambios» y «Deshacer», porque coincide con el historial del navegador |
 | 25/12/2026 | La acción principal destaca si hay vuelta atrás; al borrar destaca «Cancelar» | |
 | 25/12/2026 | Se puede volver a activar cualquier programa de inicio, y lo demás solo si lo desactivó la app | En lo ajeno no se sabe cómo estaba antes |

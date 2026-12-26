@@ -19,10 +19,10 @@ use windows_reactor::*;
 pub fn all_pages() -> Vec<Box<dyn DynPage>> {
     vec![
         Box::new(summary::SummaryPage),
-        Box::new(catalog::CatalogPage::default()),
-        Box::new(startup::StartupPage::default()),
         Box::new(cleanup::CleanupPage::default()),
         Box::new(registry::RegistryPage::default()),
+        Box::new(catalog::CatalogPage::default()),
+        Box::new(startup::StartupPage::default()),
         Box::new(history::HistoryPage::default()),
         Box::new(settings::SettingsPage),
     ]
