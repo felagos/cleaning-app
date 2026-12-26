@@ -96,10 +96,11 @@ La idea común es la persiana del icono.
 - **Portada:** la ventana de la aplicación se descubre una vez, al cargar.
 - **Pasos:** al avanzar, la captura nueva baja entera por delante de la anterior; al retroceder, sube y la deja ver. La tarjeta blanca se desliza hasta el paso elegido. Duran 0,6 y 0,5 s con la misma curva, `cubic-bezier(0.32, 0.72, 0, 1)`.
 - **Funciones:** al pasar el ratón, cada ilustración representa lo que hace la app: el engranaje se apaga, el dato vuelve al sobre, la cara se duerme y el papel cae en la papelera. El texto no se mueve.
+- **Secciones:** al llegar con el scroll, cada una sube 72 px en 0,9 s y aparece en 0,6 s, una sola vez. La portada y lo que ya se ve al cargar no se ocultan nunca. Lo hace `landing/app/[lang]/reveal.tsx`; sin él se ve todo.
 - **Confirmaciones:** la fila deshecha se ilumina en ámbar, y «Deshacer todo» recorre las filas cada 60 ms. El aviso de copiado ocupa el sitio de la nota para no mover la página.
 - **Respuestas:** se despliegan en 0,3 s y se cierran en 0,2 s.
 - **Botones:** al pulsarlos se encogen un 2 % en 0,16 s, todos igual (`--press`).
-- **Movimiento reducido:** nada se desplaza ni cambia de tamaño, pero quedan los fundidos y los colores.
+- **Movimiento reducido:** nada se desplaza ni cambia de tamaño, pero quedan los fundidos y los colores. Las secciones se ven desde el principio.
 
 ## Do's and Don'ts
 
@@ -111,5 +112,5 @@ La idea común es la persiana del icono.
 ### Don't:
 
 - **Don't** prometer velocidad ni mostrar cifras, testimonios o insignias que no existan.
-- **Don't** animar las secciones al bajar, los iconos en bucle ni los pasos solos.
+- **Don't** animar los iconos en bucle ni los pasos solos, ni retrasar más el texto de las secciones: ahora se lee en 0,25 s.
 - **Don't** cargar analítica, cookies ni nada de otros servidores.

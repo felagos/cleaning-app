@@ -2,3 +2,18 @@
 :where(.page) > section {
   margin: var(--gap) var(--edge) 0;
 }
+
+/* Each section rises into place once it is well inside the screen: at the edge nobody would see it. The text
+   can be read long before the movement ends. `reveal.tsx` marks the ones that wait, so without it all are visible. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .page [data-reveal="waiting"] {
+    opacity: 0;
+    transform: translateY(72px);
+  }
+
+  .page [data-reveal="shown"] {
+    transition:
+      opacity 0.6s ease-out,
+      transform 0.9s var(--slide);
+  }
+}

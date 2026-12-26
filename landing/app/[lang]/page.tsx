@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Footer, Header, pageIn, SECTIONS } from "@/composition";
 import { isLanguage } from "@/core/language";
 import styles from "./page.module.css";
+import { Reveal } from "./reveal";
 
 export default async function Page({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -15,6 +16,7 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
           <Section key={i} page={page} />
         ))}
       </main>
+      <Reveal of="content" />
       <Footer page={page} />
     </>
   );
