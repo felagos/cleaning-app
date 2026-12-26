@@ -1,12 +1,12 @@
 {
   "title": "Primero lo lees, luego decides",
   "chooseTitle": "Elige",
-  "choose": "Nada viene marcado. El modo sencillo solo muestra lo que tiene poco riesgo.",
+  "choose": "Nada viene marcado. Un botón selecciona solo lo activo de riesgo bajo.",
   "readTitle": "Lee qué pierdes",
   "read": "Cada elemento dice para qué sirve, qué dejará de funcionar y qué riesgo tiene.",
   "reviewTitle": "Revisa y aplica",
   "review": "Ves todos los cambios juntos y los aceptas con un solo permiso de administrador.",
-  "chooseCapture": "La página Servicios con dos elementos marcados: Mapas sin conexión y Modo de demostración en tiendas.",
-  "readCapture": "Escáneres y cámaras antiguas, abierto: qué pierdes al desactivarlo y su riesgo, que es bajo.",
+  "chooseCapture": "La página Servicios con dos elementos marcados: «Escáneres y cámaras antiguas» y «Seguimiento de accesos directos».",
+  "readCapture": "Escáneres y cámaras antiguas, abierto: qué pierdes al desactivarlo, su riesgo, que es bajo, y sus datos técnicos.",
   "reviewCapture": "El cuadro Revisar cambios, con el estado de cada elemento antes y después, y los botones Desactivar y Cancelar."
 }
