@@ -3,7 +3,7 @@
   "servicesTitle": "Services and startup",
   "services": "Disable what Windows runs in the background and the programs that open when you sign in.",
   "telemetry": "Limit the usage and diagnostic data that Windows collects or sends.",
-  "ai": "Block Copilot, Recall and the AI in Paint, Edge and Notepad.",
+  "ai": "Block Recall and the AI in Paint, Edge and Notepad.",
   "filesTitle": "Files and traces",
   "files": "Delete temporary files, caches and browsing history, in groups or one by one."
 }
