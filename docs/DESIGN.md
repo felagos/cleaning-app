@@ -84,7 +84,7 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 
 ## Components
 
-- **Botón principal:** azul con texto blanco. En el móvil copia el enlace en vez de descargar.
+- **Botón principal:** azul con texto blanco. En el móvil copia el enlace en vez de descargar. Debajo queda un enlace discreto al instalador.
 - **Pasos:** tres botones numerados que cambian la captura. El activo es blanco.
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
 - **Ilustraciones:** `landing/shared/icon/icon.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.

@@ -5,6 +5,14 @@
   box-shadow: 0 1rem 2.5rem rgb(92 58 0 / 0.2);
 }
 
+/* It looks like a heading, but it belongs to the window it imitates and not to the page. */
+.title {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
 .history ul {
   margin: 1rem 0;
 }

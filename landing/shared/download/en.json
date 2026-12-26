@@ -3,6 +3,8 @@
   "needs": "For 64-bit Windows 11. In English and Spanish.",
   "copy": "Copy link for your PC",
   "copyNote": "The app is installed on a PC with Windows 11. Copy the link and open it there.",
+  "free": "Free, for 64-bit Windows 11.",
+  "installer": "Download the installer",
   "copied": "Link copied. Open it on your PC.",
   "notCopied": "Could not copy it. Type this address on your PC:"
 }

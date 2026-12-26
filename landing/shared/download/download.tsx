@@ -10,18 +10,18 @@ const texts: Translations<typeof es> = { es, en };
 
 type Props = SectionProps & { wide?: boolean };
 
-/** The installer is of no use on a phone: there, it offers copying the address of the page. */
+/** The installer is of no use on a phone: there, it offers copying the address of the page first. The link to the
+ *  installer stays because search engines read the page as a phone does. */
 export function Download({ page, wide = false }: Props) {
   const t = texts[page.language];
   if (page.onPhone) {
     return (
-      <CopyLink
-        label={t.copy}
-        note={t.copyNote}
-        copied={t.copied}
-        failed={t.notCopied}
-        wide={wide}
-      />
+      <div>
+        <CopyLink label={t.copy} note={t.copyNote} copied={t.copied} failed={t.notCopied} wide={wide} />
+        <p className={styles.installer}>
+          {t.free} <a href={page.release.download}>{t.installer}</a>
+        </p>
+      </div>
     );
   }
   return (

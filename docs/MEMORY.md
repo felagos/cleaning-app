@@ -84,7 +84,9 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | Fecha | Decisión | Motivo o alternativa descartada |
 |---|---|---|
 | 25/12/2026 | Portada habitual de la categoría, con la estructura de Sweepy | Se descartaron un álbum de cromos y una fachada con persianas |
-| 25/12/2026 | Convence primero a personas sin conocimientos técnicos y la acción es descargar | En el móvil, el botón copia el enlace: allí no se puede instalar |
+| 25/12/2026 | Convence primero a personas sin conocimientos técnicos y la acción es descargar | En el móvil, el botón copia el enlace: allí no se puede instalar. Debajo hay un enlace al instalador porque Google lee la versión móvil |
+| 25/12/2026 | El título, la entradilla y los encabezados nombran Windows 11, la telemetría, Copilot y Recall | El titular, «Un Windows más limpio», no dice qué hace la app. No se escribe «sin telemetría»: la app la limita |
+| 25/12/2026 | Una sola página de error en los dos idiomas, con `globalNotFound`, experimental en Next.js | La dirección no dice el idioma. Con `not-found.tsx`, `/fr` llegaba vacía sin JavaScript |
 | 25/12/2026 | Página estática generada con Python | Sustituida |
 | 25/12/2026 | Next.js con Bun, generada en el servidor en cada visita. La carpeta pasa de `site/` a `landing/` | El servidor elige el idioma y reconoce los móviles antes de enviar la página. A cambio, necesita un servidor encendido |
 | 25/12/2026 | Dependencias con versión exacta y solo las imprescindibles | Sin Tailwind ni bibliotecas de traducción o animación |

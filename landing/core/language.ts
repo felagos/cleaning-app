@@ -8,6 +8,9 @@ export type Translations<T> = Record<Language, T>;
 /** How each language calls itself. */
 export const LANGUAGE_NAMES: Record<Language, string> = { es: "Español", en: "English" };
 
+/** How social networks and messaging name each language. */
+export const LOCALES: Record<Language, string> = { es: "es_ES", en: "en_US" };
+
 export function isLanguage(text: string): text is Language {
   return (LANGUAGES as readonly string[]).includes(text);
 }

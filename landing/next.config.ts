@@ -11,8 +11,11 @@ if (!version) throw new Error("The version is not in app/Cargo.toml");
 const config: NextConfig = {
   // Without these two, `next dev` writes an AGENTS.md here: the documents of the project go in docs.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  // `global-not-found.tsx` answers for what is not a page: with the language in the address, there is no other layout.
+  experimental: { agentUpgrade: false, globalNotFound: true },
   env: { APP_VERSION: version },
+  // What takes the place of the language without being one goes there too, or it would arrive empty without JavaScript.
+  rewrites: async () => [{ source: "/:other((?!(?:es|en)$)[^/]+)", destination: "/not/found" }],
   outputFileTracingRoot: repository,
   poweredByHeader: false,
   turbopack: { root: repository },

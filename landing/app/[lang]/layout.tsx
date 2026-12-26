@@ -1,15 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import { pageIn } from "@/composition";
-import { isLanguage, type Translations } from "@/core/language";
+import { isLanguage, LOCALES, otherThan, type Translations } from "@/core/language";
+import { figtree } from "../fonts/figtree";
 import en from "./en.json";
 import es from "./es.json";
 import "../globals.css";
 
 const texts: Translations<typeof es> = { es, en };
-
-const figtree = localFont({ src: "../fonts/figtree-latin.woff2", weight: "300 900", variable: "--font" });
 
 export const viewport: Viewport = { themeColor: "#fbfcff" };
 
@@ -20,7 +18,19 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const { application } = await pageIn(lang);
   const title = t.title.replace("{name}", application.name);
   const description = t.description;
-  return { title, description, openGraph: { title, description }, icons: "/icon.svg" };
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      siteName: application.name,
+      locale: LOCALES[lang],
+      alternateLocale: LOCALES[otherThan(lang)],
+      title,
+      description,
+    },
+    icons: "/icon.svg",
+  };
 }
 
 export default async function Layout({ children, params }: LayoutProps<"/[lang]">) {

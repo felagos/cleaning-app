@@ -16,6 +16,7 @@ import type { Section } from "@/shared/section";
 
 export { Footer } from "@/features/footer/footer";
 export { Header } from "@/features/header/header";
+export { NotFound } from "@/features/not-found/not-found";
 
 /** In the order in which they are read. */
 export const SECTIONS: readonly Section[] = [Hero, Functions, Steps, Items, Undo, Advanced, Questions, Close];

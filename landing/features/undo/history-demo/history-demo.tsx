@@ -34,7 +34,7 @@ export function HistoryDemo({ title, items, words }: Props) {
 
   return (
     <div className={styles.history}>
-      <h3>{title}</h3>
+      <p className={styles.title}>{title}</p>
       <ul>
         {items.map((item) => (
           <li
