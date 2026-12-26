@@ -5,7 +5,7 @@ import styles from "./steps-viewer.module.css";
 
 type Step = { id: string; title: string; detail: string; capture: ReactNode };
 
-/** The card and the captures move together. The styles have the same curve. */
+/** The card and the captures move together. The curve is `--slide`, that of the styles. */
 const SLIDE = { duration: 500, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 
 /** Each step shows its capture. */

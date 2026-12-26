@@ -1,4 +1,49 @@
-/* What surrounds it chooses the size. */
+/* What surrounds it chooses the size, and sets --icon-acts to 1 for it to act out what the application does. */
 .icon {
   width: var(--icon-size, 4rem);
+}
+
+.icon * {
+  transition:
+    transform 0.6s var(--slide),
+    opacity 0.35s;
+}
+
+/* The power button is pressed, and the gear turns until it stops. After a quarter of a turn, it looks the same. */
+.gear {
+  transform: rotate(calc(var(--icon-acts, 0) * 90deg));
+  transform-origin: 42px 46px;
+}
+
+.icon .gear {
+  transition-duration: 0.9s;
+}
+
+.power {
+  transform: scale(calc(1 - var(--icon-acts, 0) * 0.16));
+  transform-origin: 74px 72px;
+}
+
+/* The data goes back into the envelope. */
+.arrow {
+  opacity: calc(1 - var(--icon-acts, 0));
+  transform: translate(calc(var(--icon-acts, 0) * -30px), calc(var(--icon-acts, 0) * 26px))
+    scale(calc(1 - var(--icon-acts, 0) * 0.6));
+  transform-origin: 76px 24px;
+}
+
+/* It falls asleep. */
+.face {
+  transform: rotate(calc(var(--icon-acts, 0) * -6deg));
+  transform-origin: 30px 84px;
+}
+
+.eye {
+  transform: scaleY(calc(1 - var(--icon-acts, 0) * 0.7));
+  transform-origin: 50px 43px;
+}
+
+/* The paper falls into the bin. */
+.paper {
+  transform: translateY(calc(var(--icon-acts, 0) * 26px));
 }

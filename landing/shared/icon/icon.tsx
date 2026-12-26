@@ -4,17 +4,19 @@ import styles from "./icon.module.css";
 const icons = {
   ai: (
     <>
-      <path d="M14 20h72v46H48L30 84V66H14z" fill="#F1F2FF" stroke="#23265F" strokeWidth="4" strokeLinejoin="round"/>
-      <circle cx="38" cy="42" r="6" fill="#23265F"/>
-      <circle cx="62" cy="42" r="6" fill="#23265F"/>
-      <path d="M40 54q10 7 20 0" fill="none" stroke="#23265F" strokeWidth="4" strokeLinecap="round"/>
+      <g className={styles.face}>
+        <path d="M14 20h72v46H48L30 84V66H14z" fill="#F1F2FF" stroke="#23265F" strokeWidth="4" strokeLinejoin="round"/>
+        <circle className={styles.eye} cx="38" cy="42" r="6" fill="#23265F"/>
+        <circle className={styles.eye} cx="62" cy="42" r="6" fill="#23265F"/>
+        <path d="M40 54q10 7 20 0" fill="none" stroke="#23265F" strokeWidth="4" strokeLinecap="round"/>
+      </g>
     </>
   ),
   files: (
     <>
+      <path className={styles.paper} d="M30 28L36 8l16 12 14-10 6 18z" fill="#F1F2FF" stroke="#23265F" strokeWidth="4" strokeLinejoin="round"/>
       <path d="M22 30h56l-6 58H28z" fill="#3A3F9E" stroke="#23265F" strokeWidth="4" strokeLinejoin="round"/>
       <path d="M40 42l2 34M60 42l-2 34" stroke="#F1F2FF" strokeWidth="4"/>
-      <path d="M30 28L36 8l16 12 14-10 6 18z" fill="#F1F2FF" stroke="#23265F" strokeWidth="4" strokeLinejoin="round"/>
       <path d="M14 30h72" stroke="#23265F" strokeWidth="6" strokeLinecap="round"/>
     </>
   ),
@@ -36,17 +38,21 @@ const icons = {
   ),
   services: (
     <>
-      <path d="M34.9 22.0L35.0 11.7L49.0 11.7L49.1 22.0L53.9 24.0L61.3 16.8L71.2 26.7L64.0 34.1L66.0 38.9L76.3 39.0L76.3 53.0L66.0 53.1L64.0 57.9L71.2 65.3L61.3 75.2L53.9 68.0L49.1 70.0L49.0 80.3L35.0 80.3L34.9 70.0L30.1 68.0L22.7 75.2L12.8 65.3L20.0 57.9L18.0 53.1L7.7 53.0L7.7 39.0L18.0 38.9L20.0 34.1L12.8 26.7L22.7 16.8L30.1 24.0z" fill="#3A3F9E" stroke="#23265F" strokeWidth="4" strokeLinejoin="round"/>
-      <circle cx="42" cy="46" r="11" fill="#F1F2FF" stroke="#23265F" strokeWidth="4"/>
-      <circle cx="74" cy="72" r="20" fill="#F2762E" stroke="#23265F" strokeWidth="4"/>
-      <path d="M66.5 67a10 10 0 1 0 15 0M74 60v11" fill="none" stroke="#F1F2FF" strokeWidth="5" strokeLinecap="round"/>
+      <g className={styles.gear}>
+        <path d="M34.9 22.0L35.0 11.7L49.0 11.7L49.1 22.0L53.9 24.0L61.3 16.8L71.2 26.7L64.0 34.1L66.0 38.9L76.3 39.0L76.3 53.0L66.0 53.1L64.0 57.9L71.2 65.3L61.3 75.2L53.9 68.0L49.1 70.0L49.0 80.3L35.0 80.3L34.9 70.0L30.1 68.0L22.7 75.2L12.8 65.3L20.0 57.9L18.0 53.1L7.7 53.0L7.7 39.0L18.0 38.9L20.0 34.1L12.8 26.7L22.7 16.8L30.1 24.0z" fill="#3A3F9E" stroke="#23265F" strokeWidth="4" strokeLinejoin="round"/>
+        <circle cx="42" cy="46" r="11" fill="#F1F2FF" stroke="#23265F" strokeWidth="4"/>
+      </g>
+      <g className={styles.power}>
+        <circle cx="74" cy="72" r="20" fill="#F2762E" stroke="#23265F" strokeWidth="4"/>
+        <path d="M66.5 67a10 10 0 1 0 15 0M74 60v11" fill="none" stroke="#F1F2FF" strokeWidth="5" strokeLinecap="round"/>
+      </g>
     </>
   ),
   telemetry: (
     <>
       <rect x="10" y="30" width="66" height="48" rx="4" fill="#F1F2FF" stroke="#23265F" strokeWidth="4"/>
       <path d="M12 33l31 25 31-25" fill="none" stroke="#23265F" strokeWidth="4"/>
-      <path d="M62 24h26M78 12l12 12-12 12" fill="none" stroke="#F2762E" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/>
+      <path className={styles.arrow} d="M62 24h26M78 12l12 12-12 12" fill="none" stroke="#F2762E" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/>
     </>
   ),
   voice: (
