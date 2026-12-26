@@ -28,7 +28,8 @@ La aplicación está en `app/` y su landing, en `landing/`, hecha con Next.js y 
 | `make installer` | Instalador en `app/target/installer/`. Necesita Inno Setup |
 | `make install` | Crea el instalador e instala la aplicación. Pide permiso de administrador |
 | `make landing-dev` | Landing en `localhost:3000`, que se actualiza al editarla. Necesita Bun |
-| `make landing` | Compila la landing. Después, `bun run start` en `landing/` la sirve |
+| `make landing` | Compila la landing |
+| `make landing-start` | La compila y la sirve en `localhost:3001`, o en otro puerto con `PORT=8080`. Es la versión que hay que medir con Lighthouse |
 | `bun test` y `bun run typecheck` | Pruebas y tipos de la landing |
 | `cargo test --workspace` | Pruebas. No necesitan permisos ni tocan nada ajeno |
 | `python app/assets/generate_icon.py` | Icono e imágenes del instalador, si cambia el dibujo. Necesita Pillow |

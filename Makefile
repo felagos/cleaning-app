@@ -1,11 +1,15 @@
 # make            executable at app/target/release/limpiador-windows.exe
 # make installer  installer at app/target/installer/ (needs Inno Setup)
 # make install    builds the installer and installs the application on this machine
-# make landing    builds the landing page (needs Bun); then, "bun run start" in landing serves it
+# make landing    builds the landing page (needs Bun)
+# make landing-start  builds it and serves the result at localhost:3001; another port with PORT=8080
 # make landing-dev  landing page at localhost:3000, updated as it is edited
 
 .DEFAULT_GOAL := exe
-.PHONY: exe installer install landing landing-dev
+.PHONY: exe installer install landing landing-start landing-dev
+
+# Not the one of landing-dev, so that both can be open.
+PORT ?= 3001
 
 exe:
 	cd app && cargo build --release --locked --bin limpiador-windows
@@ -19,6 +23,9 @@ install: exe
 
 landing:
 	cd landing && bun install --frozen-lockfile && bun run build
+
+landing-start: landing
+	cd landing && bun run start -H localhost -p $(PORT)
 
 landing-dev:
 	cd landing && bun install --frozen-lockfile && bun run dev
