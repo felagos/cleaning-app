@@ -18,13 +18,15 @@
   color: var(--soft);
   text-decoration: none;
   transition:
+    background 0.2s,
     color 0.2s,
     var(--press);
 }
 
+/* Halfway to the look of the current one, which is what it will be. */
 .languages a:hover {
-  color: var(--action-dark);
-  text-decoration: underline;
+  background: rgb(255 255 255 / 0.55);
+  color: var(--ink);
 }
 
 .languages a:active {
