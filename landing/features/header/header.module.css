@@ -14,10 +14,11 @@
 }
 
 .header {
+  --apart: clamp(1.25rem, 2.25vw, 2rem);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 2rem;
+  gap: 0.5rem var(--apart);
   padding: 1.25rem var(--edge);
   font-size: 1rem;
   font-weight: 700;
@@ -25,18 +26,16 @@
 
 .sections {
   display: flex;
-  gap: 2rem;
+  gap: var(--apart);
   margin-left: 1rem;
 }
 
-.sections a,
-.language {
+.sections a {
   padding: 0.6rem 0;
   text-decoration: none;
 }
 
-.sections a:hover,
-.language:hover {
+.sections a:hover {
   color: var(--action);
 }
 
@@ -56,7 +55,9 @@
 
 @media (max-width: 43.75em) {
   .header {
-    gap: 0.5rem 1rem;
+    gap: 0.5rem 0.75rem;
+    --brand-text: 1rem;
+    --brand-gap: 0.5rem;
   }
 
   .download {

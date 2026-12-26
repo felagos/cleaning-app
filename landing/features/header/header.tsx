@@ -1,6 +1,7 @@
-import { LANGUAGE_NAMES, otherThan, type Translations } from "@/core/language";
+import type { Translations } from "@/core/language";
 import { Brand } from "@/shared/brand/brand";
 import { Button } from "@/shared/button/button";
+import { LanguageSwitch } from "@/shared/language-switch/language-switch";
 import type { SectionProps } from "@/shared/section";
 import en from "./en.json";
 import es from "./es.json";
@@ -10,7 +11,6 @@ const texts: Translations<typeof es> = { es, en };
 
 export function Header({ page }: SectionProps) {
   const t = texts[page.language];
-  const other = otherThan(page.language);
   return (
     <>
       <a className={styles.skip} href="#content">
@@ -23,9 +23,9 @@ export function Header({ page }: SectionProps) {
           <a href="#steps">{t.steps}</a>
           <a href="#questions">{t.questions}</a>
         </nav>
-        <a className={styles.language} href={`/${other}`} lang={other} hrefLang={other}>
-          {LANGUAGE_NAMES[other]}
-        </a>
+        <div className={styles.language}>
+          <LanguageSwitch language={page.language} short />
+        </div>
         <span className={styles.download}>
           <Button href="#download" small>
             {t.download}

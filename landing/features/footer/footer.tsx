@@ -1,5 +1,6 @@
-import { LANGUAGE_NAMES, otherThan, type Translations } from "@/core/language";
+import type { Translations } from "@/core/language";
 import { Brand } from "@/shared/brand/brand";
+import { LanguageSwitch } from "@/shared/language-switch/language-switch";
 import type { SectionProps } from "@/shared/section";
 import en from "./en.json";
 import es from "./es.json";
@@ -9,7 +10,6 @@ const texts: Translations<typeof es> = { es, en };
 
 export function Footer({ page }: SectionProps) {
   const t = texts[page.language];
-  const other = otherThan(page.language);
   return (
     <footer className={styles.footer}>
       <Brand name={page.application.name} size={30} />
@@ -21,9 +21,7 @@ export function Footer({ page }: SectionProps) {
           <a href={page.release.license}>{t.license}</a>
         </li>
         <li>
-          <a href={`/${other}`} lang={other} hrefLang={other}>
-            {LANGUAGE_NAMES[other]}
-          </a>
+          <LanguageSwitch language={page.language} />
         </li>
         <li>
           <a href="#top">{t.top}</a>
