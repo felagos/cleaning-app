@@ -28,7 +28,10 @@ export default async function Layout({ children, params }: LayoutProps<"/[lang]"
   if (!isLanguage(lang)) notFound();
   return (
     <html lang={lang} className={figtree.variable} data-scroll-behavior="smooth">
-      <body id="top">{children}</body>
+      {/* Extensions such as Grammarly add attributes here before React loads. It only covers this tag. */}
+      <body id="top" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }
