@@ -4,7 +4,7 @@ Punto de partida para quien retome el proyecto, sea una persona o un asistente. 
 
 ## Qué es
 
-«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.2.0, licencia GPL-3.0.
+«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.3.0, licencia GPL-3.0.
 
 ## Dónde está cada cosa
 

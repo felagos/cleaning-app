@@ -79,6 +79,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | La barra avanza por elementos y no por GB | El tiempo depende de cuántos archivos hay: 4.000 de 2 KB tardan casi lo mismo que 4.000 de 64 KB, y 4 archivos con 256 MB, 19 ms |
 | 25/12/2026 | Lo que se borra como administrador no dice cuánto va ni se puede detener | Lo hace otro proceso, que solo avisa al terminar |
 | 25/12/2026 | Versión 0.2.0 | Hay funciones nuevas y sigue siendo compatible. Para la 1.0 faltan decisiones |
+| 25/12/2026 | Versión 0.3.0 | Añade el progreso del borrado. También distingue los instaladores con las correcciones de seguridad de los 0.2.0 que no las tienen |
 | 25/12/2026 | GPL-3.0, solo esa versión, a nombre de Felipe Lagos | Con MIT se podría distribuir una copia cerrada sin enseñar los cambios |
 | 25/12/2026 | «Acerca de» no enlaza al código | El repositorio es privado y el enlace no funcionaría |
 
