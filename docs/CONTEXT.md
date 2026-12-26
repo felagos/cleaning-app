@@ -94,6 +94,5 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - La limpieza como administrador con las protecciones nuevas, y el borrado en memorias USB, que usa otro método.
 - Borrar el historial de Chrome, Edge y Brave reales, y cerrar esas aplicaciones, Discord o VS Code. Se probó con programas falsos y con un perfil de prueba de Firefox.
 - «Volver a activar» con permiso de administrador, y con aplicaciones de Microsoft Store.
-- `make install` completo. Se probó con un instalador simulado.
 - El instalador en un equipo sin Windows App Runtime.
 - Narrador y temas de contraste alto, revisados por una persona.

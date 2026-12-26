@@ -5,9 +5,14 @@ param([switch]$Install)
 
 $ErrorActionPreference = 'Stop'
 
+# Some versions of make are of 32 bits and open a PowerShell of 32 bits, where ProgramFiles is the folder of those
+# programs and Get-Process does not say the path of the others.
+$programFiles = $env:ProgramW6432
+
 # Its file cannot be replaced while it is in use. Copies opened from other folders do not matter.
-$installed = Join-Path $env:ProgramFiles 'WindowsCleaner\limpiador-windows.exe'
-if ($Install -and (Get-Process limpiador-windows -ErrorAction SilentlyContinue | Where-Object Path -eq $installed)) {
+$installed = Join-Path $programFiles 'WindowsCleaner\limpiador-windows.exe'
+$open = Get-CimInstance Win32_Process -Filter "Name='limpiador-windows.exe'" | Where-Object ExecutablePath -eq $installed
+if ($Install -and $open) {
     Write-Host 'The installed application is open. Close it and try again.'
     exit 1
 }
@@ -22,7 +27,7 @@ $runtimeUrl = "https://aka.ms/windowsappsdk/2.7/$runtimeVersion/windowsappruntim
 $runtimeHash = '868f590fb7c3d714f00de4131b2c2b7108147fe3f52e4c6cb00a343918305f4f'
 
 $compiler = @((Get-Command iscc -ErrorAction SilentlyContinue).Source)
-foreach ($folder in "$env:LOCALAPPDATA\Programs", ${env:ProgramFiles(x86)}, $env:ProgramFiles) {
+foreach ($folder in "$env:LOCALAPPDATA\Programs", ${env:ProgramFiles(x86)}, $programFiles) {
     foreach ($version in 7, 6) { $compiler += "$folder\Inno Setup $version\ISCC.exe" }
 }
 $compiler = $compiler | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
