@@ -86,6 +86,7 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 
 - **Botón principal:** azul con texto blanco. En el móvil copia el enlace en vez de descargar. Debajo queda un enlace discreto al instalador.
 - **Pasos:** tres botones numerados que cambian la captura. El activo es blanco.
+- **Pasos con el scroll:** es el momento principal de la página. En escritorio, el panel se queda quieto y la rueda baja las capturas como la persiana, con una pausa en cada paso; Av Pág avanza uno. La tarjeta no sigue a la rueda, porque a medio camino taparía el texto. En pantallas estrechas o bajas, con movimiento reducido o sin JavaScript, los pasos solo se pulsan.
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
 - **Selector de idioma:** todos los idiomas en el mismo orden, con el actual sobre blanco y sin enlace. En la cabecera del móvil, «ES» y «EN». Sin banderas.
 - **Ilustraciones:** `landing/shared/icon/icon.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
@@ -113,5 +114,6 @@ La idea común es la persiana del icono.
 ### Don't:
 
 - **Don't** prometer velocidad ni mostrar cifras, testimonios o insignias que no existan.
+- **Don't** ligar otra sección al scroll: con dos, ninguna destaca y la página se alarga.
 - **Don't** animar los iconos en bucle ni los pasos solos, ni retrasar más el texto de las secciones: ahora se lee en 0,25 s.
 - **Don't** cargar analítica, cookies ni nada de otros servidores.

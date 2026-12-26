@@ -123,6 +123,13 @@
   transform: translateY(-100%);
 }
 
+/* The scroll moves them, with no time of their own. What does not fit is cut, or it would hang from the blind. */
+.frame[data-follows] .shot {
+  overflow: clip;
+  transform: translateY(calc((var(--down) - 1) * 100%));
+  transition: none;
+}
+
 /* The window enters from the left edge. If it does not fit, it shows from where its text starts. */
 .window {
   position: absolute;

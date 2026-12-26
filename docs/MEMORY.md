@@ -95,6 +95,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | Cada componente de la landing tiene su propio módulo de CSS | Antes había una sola hoja de estilos para toda la página |
 | 25/12/2026 | La landing sigue la arquitectura hexagonal de la app y crece por secciones independientes | Cada una lleva su componente, su CSS y sus textos. Una prueba impide que se crucen las capas |
 | 25/12/2026 | Animaciones solo donde algo cambia o confirma una acción, con la persiana como idea común | Se descartaron los iconos en bucle y los pasos que avanzan solos |
+| 25/12/2026 | La rueda baja la persiana en los pasos, y solo ahí | Los pasos 2 y 3 no se veían sin pulsar. La página se alarga un 29 % en escritorio. Se hizo con el método de la skill scroll-craft, pero sin su motor: son casi 1.300 líneas para un solo efecto |
 | 25/12/2026 | Las secciones aparecen al bajar, con una duración fija | Antes se había descartado. Ligado al scroll con `view()` tapaba menos texto, pero duraba 0,25 s junto al borde inferior y no se notaba |
 | 25/12/2026 | Las explicaciones salen de los textos de la app; el resto, de los textos de cada sección | Las pruebas de la app fallan con textos que ella no usa |
 | 25/12/2026 | Capturas reales, con el texto al 150 % y el acento pasado a azul | El azul es el predeterminado de Windows. Se hicieron con una copia que guarda sus preferencias aparte |

@@ -1,4 +1,4 @@
-.steps {
+.panel {
   border-radius: var(--panel-radius);
   overflow: hidden;
   background: var(--action);
@@ -9,7 +9,22 @@
 }
 
 @media (max-width: 68em) {
-  .steps {
+  .panel {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Where the panel fits whole, the section is taller than it: the panel stays while the section passes, and the
+   scroll lowers the captures. Each step takes what a press of Page Down moves. Without this, they are only pressed. */
+@media screen and (min-width: 68.01em) and (min-height: 38em) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .steps {
+    --panel: 42rem;
+    height: calc(var(--panel) + 2 * 87.5svh);
+  }
+
+  .panel {
+    position: sticky;
+    top: calc((100svh - var(--panel)) / 2);
+    height: var(--panel);
   }
 }

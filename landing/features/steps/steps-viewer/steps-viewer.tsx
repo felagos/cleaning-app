@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lowered, stepAt } from "./blind";
 import styles from "./steps-viewer.module.css";
 
 type Step = { id: string; title: string; detail: string; capture: ReactNode };
@@ -8,18 +9,77 @@ type Step = { id: string; title: string; detail: string; capture: ReactNode };
 /** The card and the captures move together. The curve is `--slide`, that of the styles. */
 const SLIDE = { duration: 500, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 
-/** Each step shows its capture. */
+/** Where the panel of the steps is, compared with its section. */
+type Way = { start: number; length: number };
+
+/** Each step shows its capture. If the section is taller than its panel, the scroll goes through them too. */
 export function StepsViewer({ title, steps }: { title: string; steps: Step[] }) {
   const [current, setCurrent] = useState(0);
   const card = useRef<HTMLSpanElement>(null);
   const before = useRef<DOMRect>(undefined);
+  const words = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const shown = useRef(0);
+  const way = useRef<Way>({ start: 0, length: 0 });
 
-  function choose(step: number) {
-    if (step === current) return;
+  function show(step: number) {
+    if (step === shown.current) return;
     // Where it is seen now, even if it was still moving.
     before.current = card.current?.getBoundingClientRect();
+    shown.current = step;
     setCurrent(step);
   }
+
+  function choose(step: number) {
+    const section = words.current?.closest("section");
+    const { start, length } = way.current;
+    if (!section || !length) return show(step);
+    // The scroll is what decides the step, so it is taken to the one that was pressed.
+    const progress = step / (steps.length - 1);
+    scrollBy({ top: section.getBoundingClientRect().top - start + progress * length });
+  }
+
+  useEffect(() => {
+    const panel = words.current?.parentElement;
+    const section = words.current?.closest("section");
+    const box = frame.current;
+    if (!panel || !section || !box) return;
+    const shots = [...box.children] as HTMLElement[];
+
+    function follow() {
+      const { start, length } = way.current;
+      if (!section || !length) return;
+      const progress = (start - section.getBoundingClientRect().top) / length;
+      const down = shots.map((_, i) => lowered(progress, i, shots.length));
+      shots.forEach((shot, i) => {
+        shot.style.setProperty("--down", `${down[i]}`);
+        const covered = down[i + 1] === 1;
+        shot.style.visibility = down[i] && !covered ? "visible" : "hidden";
+      });
+      show(stepAt(progress, shots.length));
+    }
+
+    // The styles decide if the panel stays, and here it is only measured.
+    function measure() {
+      if (!panel || !section || !box) return;
+      const length = section.offsetHeight - panel.offsetHeight;
+      way.current = length > 1 ? { start: parseFloat(getComputedStyle(panel).top), length } : { start: 0, length: 0 };
+      box.toggleAttribute("data-follows", length > 1);
+      // A screen reader announces the capture that was asked for, not all that the scroll goes past.
+      box.ariaLive = length > 1 ? "off" : "polite";
+      if (length > 1) return follow();
+      for (const shot of shots) shot.removeAttribute("style");
+    }
+
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(section);
+    sizes.observe(panel);
+    addEventListener("scroll", follow, { passive: true });
+    return () => {
+      sizes.disconnect();
+      removeEventListener("scroll", follow);
+    };
+  }, []);
 
   // The card is already in its new step: it is moved back to where it was, and slides from there.
   useLayoutEffect(() => {
@@ -32,7 +92,7 @@ export function StepsViewer({ title, steps }: { title: string; steps: Step[] }) 
 
   return (
     <>
-      <div className={styles.words}>
+      <div className={styles.words} ref={words}>
         <h2>{title}</h2>
         <ol className={styles.list}>
           {steps.map((step, i) => (
@@ -49,8 +109,8 @@ export function StepsViewer({ title, steps }: { title: string; steps: Step[] }) 
           ))}
         </ol>
       </div>
-      <div className={styles.side} aria-live="polite">
-        <div className={styles.frame}>
+      <div className={styles.side}>
+        <div className={styles.frame} ref={frame} aria-live="polite">
           {steps.map((step, i) => (
             <div
               key={step.id}

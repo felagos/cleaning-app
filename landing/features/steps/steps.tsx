@@ -13,14 +13,16 @@ export function Steps({ page }: SectionProps) {
   const capture = (name: CaptureName, alt: string) => <Capture name={name} language={page.language} alt={alt} />;
   return (
     <section className={styles.steps} id="steps">
-      <StepsViewer
-        title={t.title}
-        steps={[
-          { id: "choose", title: t.chooseTitle, detail: t.choose, capture: capture("sel", t.chooseCapture) },
-          { id: "read", title: t.readTitle, detail: t.read, capture: capture("det", t.readCapture) },
-          { id: "review", title: t.reviewTitle, detail: t.review, capture: capture("rev", t.reviewCapture) },
-        ]}
-      />
+      <div className={styles.panel}>
+        <StepsViewer
+          title={t.title}
+          steps={[
+            { id: "choose", title: t.chooseTitle, detail: t.choose, capture: capture("sel", t.chooseCapture) },
+            { id: "read", title: t.readTitle, detail: t.read, capture: capture("det", t.readCapture) },
+            { id: "review", title: t.reviewTitle, detail: t.review, capture: capture("rev", t.reviewCapture) },
+          ]}
+        />
+      </div>
     </section>
   );
 }
