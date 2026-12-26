@@ -2,15 +2,18 @@
 
 use super::{CLEANUP, Cc, Page, PageView, Review, choice_dialog, dialog, hidden_by_search, msg, room_in_dialog};
 use crate::machine::{self, WindowsApps, WindowsCleaner};
-use crate::request::{Environment, Files, Notice};
+use crate::request::{Environment, Files, Notice, Stop, Work};
 use crate::ui::{
     self, Card, Control, Mark, Severity, Vc, button, fact, message, mode_selector, paragraph, small, with_count,
 };
-use cleaner_core::cleanup::{self, App, Balance, Chosen, CleanupRequest, Finding, Piece, Section, Target};
+use cleaner_core::cleanup::{
+    self, App, Balance, Chosen, CleanupRequest, Finding, Moment, Piece, Progress, Section, Stage, Target,
+};
 use cleaner_core::engine::new_operation;
 use cleaner_core::ports::{Apps as _, Failure};
 use cleaner_i18n::{message as words, size, tr};
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::time::Duration;
 use windows_reactor::*;
 
@@ -29,6 +32,10 @@ pub enum Action {
     Review(Section),
     Decide(ContentDialogResult),
     Finished(Notice, Vec<Finding>),
+    /// Look at how the deletion is going.
+    Look,
+    /// Leave what is not deleted yet.
+    Stop,
     /// The question about the browsers can be answered.
     Ready,
     /// Mark to close by force the browsers that did not close.
@@ -40,8 +47,8 @@ pub enum Action {
 }
 
 /// What was accepted to be deleted.
-#[derive(Default)]
 pub struct Job {
+    section: Section,
     own: Vec<Chosen>,
     requests: Vec<CleanupRequest>,
 }
@@ -65,6 +72,50 @@ impl Waiting {
     }
 }
 
+/// A deletion in progress.
+struct Deletion {
+    section: Section,
+    progress: Arc<Progress>,
+    /// The last stage that was announced.
+    stage: Stage,
+    /// Each one asks for the next: the deletion does not depend on them.
+    timer: ComponentTimer,
+}
+
+/// The time between looks: the bar moves smoothly and drawing costs nothing next to deleting.
+fn look_again(cx: &Cc) -> ComponentTimer {
+    cx.set_timeout(Duration::from_millis(100), msg::<CleanupPage>(Action::Look))
+}
+
+/// How a deletion is going, in words.
+fn describe(section: Section, now: &Moment, stopping: bool) -> Work {
+    let title = match (now.stage, section) {
+        (Stage::Checking, _) => tr!("cleanup.checking"),
+        _ if stopping => tr!("cleanup.stopping"),
+        (_, Section::Files) => tr!("files.deleting"),
+        (_, Section::Traces) => tr!("traces.deleting"),
+    };
+    let started = now.stage == Stage::Own && now.total > 0;
+    let detail = match now.stage {
+        Stage::System => tr!("cleanup.systemDetail").to_string(),
+        Stage::Checking => tr!("cleanup.checkingDetail").to_string(),
+        Stage::Own if !started => String::new(),
+        Stage::Own => {
+            let mut parts = vec![tr!("cleanup.progress", done = now.done, count = now.total)];
+            parts.extend((now.freed > 0).then(|| tr!("cleanup.freedSoFar", size = size(now.freed))));
+            parts.extend(now.zone.map(|z| tr!("cleanup.now", name = tr!(&z.text_key("name")))));
+            parts.join(" ")
+        }
+    };
+    Work {
+        title: title.into(),
+        detail,
+        share: started.then(|| now.done as f64 / now.total as f64),
+        // The elevated process cannot be stopped from here.
+        stop: started.then_some(Stop { action: || msg::<CleanupPage>(Action::Stop), asked: stopping }),
+    }
+}
+
 #[derive(Default)]
 enum Phase {
     #[default]
@@ -83,6 +134,7 @@ pub struct CleanupPage {
     expanded: HashSet<&'static str>,
     reviewing: Option<Section>,
     waiting: Option<Waiting>,
+    deletion: Option<Deletion>,
 }
 
 /// Name of a piece. Those that are not files have it in the translations.
@@ -118,7 +170,7 @@ fn names(list: &[App]) -> String {
 
 /// Deletes the user's files in this process and asks the elevated one for the system's. `left_out` are
 /// the browsers the user chose to skip.
-fn clean(job: &Job, mut left_out: Vec<App>) -> Notice {
+fn clean(job: &Job, mut left_out: Vec<App>, progress: &Progress) -> Notice {
     let requests = &job.requests;
     let mut total = Balance::default();
     let mut problem = None;
@@ -133,10 +185,13 @@ fn clean(job: &Job, mut left_out: Vec<App>) -> Notice {
         }
     }
     // One may have been opened again after asking.
-    let (own, reopened) = cleanup::clean(&job.own, &WindowsCleaner::for_this_machine(), &WindowsApps);
+    let (own, reopened) = cleanup::clean(&job.own, &WindowsCleaner::for_this_machine(), &WindowsApps, progress);
     total.add_up(own);
     left_out.extend(reopened);
+    let now = progress.now();
+    let stopped = progress.is_stopped() && now.done < now.total;
     let (severity, title) = match (&problem, total.skipped) {
+        _ if stopped => (Severity::Information, tr!("cleanup.stopped")),
         (None, 0) if total.deleted == 0 && !left_out.is_empty() => {
             (Severity::Information, tr!("cleanup.nothingDeleted"))
         }
@@ -147,6 +202,9 @@ fn clean(job: &Job, mut left_out: Vec<App>) -> Notice {
         (None, _) => (Severity::Success, tr!("cleanup.finished")),
     };
     let mut message = describe_balance(total);
+    if stopped {
+        message = format!("{message} {}", tr!("cleanup.stoppedDetail"));
+    }
     if let Some(p) = problem {
         message = format!("{p} {message}");
     }
@@ -186,12 +244,33 @@ impl CleanupPage {
         e.overview.files = Files::Ready([false, true].map(|m| self.total(m)));
     }
 
-    fn run(job: Job, left_out: Vec<App>, e: &mut Environment, cx: &Cc) {
-        e.start_working();
+    fn run(&mut self, job: Job, left_out: Vec<App>, e: &mut Environment, cx: &Cc) {
+        let progress = Arc::new(Progress::default());
+        let stage = if job.requests.is_empty() { Stage::Own } else { Stage::System };
+        progress.enter(stage);
+        e.busy = true;
+        e.notice = None;
+        e.working = describe(job.section, &progress.now(), false);
+        e.announcement = Some(format!("{}. {}", e.working.title, e.working.detail));
+        self.deletion =
+            Some(Deletion { section: job.section, progress: progress.clone(), stage, timer: look_again(cx) });
         let _ = cx.spawn_background(move |_| {
-            let notice = clean(&job, left_out);
+            let notice = clean(&job, left_out, &progress);
+            progress.enter(Stage::Checking);
             msg::<Self>(Action::Finished(notice, analyze(&|| false)))
         });
+    }
+
+    /// Updates what the notice says.
+    fn look(&mut self, e: &mut Environment) {
+        let Some(d) = &mut self.deletion else { return };
+        let now = d.progress.now();
+        e.working = describe(d.section, &now, d.progress.is_stopped());
+        // Only each stage: saying every advance would not let anything else be heard.
+        if now.stage != d.stage {
+            d.stage = now.stage;
+            e.announcement = Some(e.working.title.clone());
+        }
     }
 
     fn close_browsers(job: Job, open: Vec<App>, force: bool, e: &mut Environment, cx: &Cc) {
@@ -463,10 +542,10 @@ impl Page for CleanupPage {
                 if result != ContentDialogResult::Primary || e.busy {
                     return;
                 }
-                let mut job = Job::default();
+                let mut job = Job { section, own: Vec::new(), requests: Vec::new() };
                 for (h, selected_pieces) in self.selected_pieces(section) {
                     if !h.zone.system {
-                        job.own.extend(selected_pieces.into_iter().map(|p| (h.zone.app, p.clone())));
+                        job.own.extend(selected_pieces.into_iter().map(|p| Chosen { zone: h.zone, piece: p.clone() }));
                         continue;
                     }
                     let whole = selected_pieces.len() == h.pieces.len()
@@ -483,7 +562,7 @@ impl Page for CleanupPage {
                 }
                 let open = WindowsApps.open(&cleanup::involved(&job.own));
                 if open.is_empty() {
-                    Self::run(job, Vec::new(), e, cx);
+                    self.run(job, Vec::new(), e, cx);
                 } else {
                     self.waiting = Some(Waiting::new(job, open, false, cx));
                 }
@@ -503,8 +582,8 @@ impl Page for CleanupPage {
                 match result {
                     ContentDialogResult::Primary => Self::close_browsers(job, open, force, e, cx),
                     ContentDialogResult::Secondary => {
-                        job.own.retain(|(b, _)| b.is_none_or(|b| !open.contains(&b)));
-                        Self::run(job, open, e, cx);
+                        job.own.retain(|c| c.zone.app.is_none_or(|b| !open.contains(&b)));
+                        self.run(job, open, e, cx);
                     }
                     // Some may have closed already, so it is worth saying that nothing else happened.
                     _ if stuck => e.show(Notice {
@@ -518,12 +597,25 @@ impl Page for CleanupPage {
             Action::Closed(job, still_open) => {
                 e.busy = false;
                 if still_open.is_empty() {
-                    Self::run(job, Vec::new(), e, cx);
+                    self.run(job, Vec::new(), e, cx);
                 } else {
                     self.waiting = Some(Waiting::new(job, still_open, true, cx));
                 }
             }
+            Action::Look => {
+                self.look(e);
+                if let Some(d) = &mut self.deletion {
+                    d.timer = look_again(cx);
+                }
+            }
+            Action::Stop => {
+                if let Some(d) = &self.deletion {
+                    d.progress.stop();
+                }
+                self.look(e);
+            }
             Action::Finished(notice, h) => {
+                self.deletion = None;
                 self.receive(h, e);
                 e.busy = false;
                 e.show(notice);
@@ -637,5 +729,25 @@ impl Page for CleanupPage {
         let button =
             if bytes > 0 { tr!("cleanup.deleteSize", size = size(bytes)) } else { tr!("cleanup.delete").to_string() };
         Some(dialog::<Self>(tr!("cleanup.reviewTitle"), &button, false, body, Action::Decide, cx))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_notice_says_how_much_is_done_and_when_it_can_be_stopped() {
+        let at = |stage, done| Moment { stage, done, total: 40, freed: 2048, zone: cleanup::find("temp") };
+        let work = describe(Section::Files, &at(Stage::Own, 10), false);
+        assert_eq!(work.share, Some(0.25));
+        assert!(work.detail.contains("10") && work.detail.contains("40") && work.detail.contains("2 KB"));
+        assert!(work.stop.is_some_and(|s| !s.asked));
+        assert!(describe(Section::Files, &at(Stage::Own, 10), true).stop.is_some_and(|s| s.asked));
+        // The elevated process says nothing until it ends, and measuring again has no known length.
+        for stage in [Stage::System, Stage::Checking] {
+            let work = describe(Section::Traces, &at(stage, 40), false);
+            assert!(work.share.is_none() && work.stop.is_none() && !work.detail.is_empty());
+        }
     }
 }

@@ -554,7 +554,7 @@ mod tests {
             fn analyze(&self, _: &'static crate::cleanup::Zone, _: &dyn Fn() -> bool) -> crate::cleanup::Finding {
                 unreachable!()
             }
-            fn delete(&self, _: &[crate::cleanup::Piece]) -> crate::cleanup::Balance {
+            fn delete(&self, _: &[crate::cleanup::Piece], _: &crate::cleanup::Progress) -> crate::cleanup::Balance {
                 unreachable!()
             }
         }

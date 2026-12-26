@@ -35,6 +35,10 @@ Whatever deletes with no way back is not a reversible area: it goes through `cle
 
 Pages do not know each other. Each one publishes what it reads in `Overview` (`app/src/request.rs`): the summary page draws it, and the others use it to offer enabling again what this application disabled.
 
+## Progress of a cleanup
+
+`cleanup::Progress` is shared by the thread that deletes and the window. The `Cleaner` adds each file to it and looks at `is_stopped` before the next one; the window reads `now()` every 100 ms. It counts files, not bytes, because that is what the time depends on. The elevated process cannot share it: that stage has no percentage and cannot be stopped.
+
 ## Open applications
 
 A cleanup zone with an `app` (a browser, Discord or Visual Studio Code) cannot be cleaned while it is open. The page asks first (close, skip or cancel), and `cleanup::clean` checks each one again just before deleting: one that was opened in between is left out.

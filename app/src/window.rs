@@ -248,10 +248,11 @@ impl Component for MainWindow {
         let layout = e.layout();
         let (open_view, page_view) = self.open_view();
         let mut notices = Vec::new();
-        if e.busy {
-            let detail = tr!(e.working.1);
-            notices.push(keyed("busy", ui::notice(Severity::Information, tr!(e.working.0), detail, None)));
-        }
+        let working = e.busy.then(|| {
+            let stop = e.working.stop.as_ref().map(|s| s.action);
+            let stop = stop.map(|action| cx.callback(move |()| action()));
+            ui::working(&e.working, stop, layout.stacked())
+        });
         if let Some(a) = &e.notice {
             let close = cx.callback(|()| Msg::CloseNotice);
             let result = ui::notice(a.severity, a.title, &a.message, Some(close));
@@ -289,18 +290,25 @@ impl Component for MainWindow {
             StackPanel::new().spacing(4.0).keyed_children(notices),
         ));
         let list = column().spacing(4.0).keyed_children(open_view.list(self.page_view, e, cx));
+        // What is being done stays in sight, even where the buttons move with the list.
+        let gap = if e.fixed_buttons() { 0.0 } else { 8.0 };
+        let working = working.map(|w| w.margin(margin(gap, 8.0)));
         // Each view starts from its top.
         let key = page_view.key;
         let page = if e.fixed_buttons() {
-            let list = ScrollViewer::new().grid_row(2).content(list.margin(margin(0.0, 32.0)));
-            Grid::new().rows([GridLength::Auto, GridLength::Auto, GridLength::STAR]).keyed_children(vec![
-                keyed("above", above.margin(margin(4.0, 4.0))),
-                keyed("line", Border::new().grid_row(1).height(1.0).background(ThemeBrush::CardStroke)),
-                keyed(format!("list-{key}"), list),
-            ])
+            let list = ScrollViewer::new().grid_row(3).content(list.margin(margin(0.0, 32.0)));
+            let mut rows = vec![keyed("above", above.margin(margin(4.0, 4.0)))];
+            rows.extend(working.map(|w| keyed("working", w.grid_row(1))));
+            rows.push(keyed("line", Border::new().grid_row(2).height(1.0).background(ThemeBrush::CardStroke)));
+            rows.push(keyed(format!("list-{key}"), list));
+            Grid::new()
+                .rows([GridLength::Auto, GridLength::Auto, GridLength::Auto, GridLength::STAR])
+                .keyed_children(rows)
         } else {
             let all = StackPanel::new().margin(margin(4.0, 32.0)).children((above, list));
-            Grid::new().keyed_children(vec![keyed(format!("page-{key}"), ScrollViewer::new().content(all))])
+            let mut rows: Vec<_> = working.map(|w| keyed("working", w)).into_iter().collect();
+            rows.push(keyed(format!("page-{key}"), ScrollViewer::new().grid_row(1).content(all)));
+            Grid::new().rows([GridLength::Auto, GridLength::STAR]).keyed_children(rows)
         };
         let dialog = self.pages.iter().find_map(|p| p.review(&self.environment, cx));
         // A dialog without a title of its own has no name for a screen reader.

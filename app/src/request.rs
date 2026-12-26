@@ -59,6 +59,22 @@ impl Overview {
     }
 }
 
+/// What is being done, for the notice that says so.
+#[derive(Default)]
+pub struct Work {
+    pub title: String,
+    pub detail: String,
+    /// How much is done, from 0 to 1. Without it, the bar only shows that something is moving.
+    pub share: Option<f64>,
+    pub stop: Option<Stop>,
+}
+
+pub struct Stop {
+    pub action: fn() -> Msg,
+    /// It was already pressed.
+    pub asked: bool,
+}
+
 /// Window state that pages can see and change.
 #[derive(Default)]
 pub struct Environment {
@@ -67,8 +83,7 @@ pub struct Environment {
     pub overview: Overview,
     /// A request is in progress.
     pub busy: bool,
-    /// Keys of the title and the explanation of what is being done.
-    pub working: (&'static str, &'static str),
+    pub working: Work,
     pub notice: Option<Notice>,
     /// Said by screen readers after the current message, without moving the focus.
     pub announcement: Option<String>,
@@ -190,7 +205,7 @@ impl Environment {
     /// Nothing else can be asked until it ends. It takes translation keys.
     pub fn start(&mut self, title: &'static str, detail: &'static str) {
         self.busy = true;
-        self.working = (title, detail);
+        self.working = Work { title: tr!(title).into(), detail: tr!(detail).into(), ..Default::default() };
         self.notice = None;
         self.announcement = Some(format!("{}. {}", tr!(title), tr!(detail)));
     }

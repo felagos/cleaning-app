@@ -1,7 +1,7 @@
 //! What the core needs from outside.
 
 use crate::change::{KeyNode, RegValue, Root};
-use crate::cleanup::{App, Balance, Finding, Piece, Zone};
+use crate::cleanup::{App, Balance, Finding, Piece, Progress, Zone};
 use crate::engine::{Entry, Outcome};
 use crate::message::Message;
 use std::path::{Path, PathBuf};
@@ -164,7 +164,8 @@ pub trait Elevator {
 /// Measures and deletes files and traces. There is no way back.
 pub trait Cleaner: Sync {
     fn analyze(&self, zone: &'static Zone, cancelled: &dyn Fn() -> bool) -> Finding;
-    fn delete(&self, pieces: &[Piece]) -> Balance;
+    /// Says how it goes, and leaves the rest as it is if it is asked to stop.
+    fn delete(&self, pieces: &[Piece], progress: &Progress) -> Balance;
 }
 
 /// The browsers of the user, as programs that may be running.

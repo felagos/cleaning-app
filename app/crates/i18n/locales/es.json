@@ -181,14 +181,27 @@
   },
   "files": {
     "title": "Archivos",
+    "deleting": "Borrando archivos",
     "description": "Archivos que ocupan espacio y puedes borrar. Lo que borres no se puede recuperar."
   },
   "traces": {
     "title": "Rastros",
+    "deleting": "Borrando rastros",
     "description": "Listas de lo que has abierto y buscado. Borrarlas protege tu privacidad, pero no libera espacio ni se puede deshacer.",
     "found": "Rastros encontrados"
   },
   "cleanup": {
+    "stop": "Detener",
+    "stopping": "Deteniendo",
+    "stopped": "Limpieza detenida",
+    "stoppedDetail": "Lo que faltaba sigue como estaba.",
+    "progress_one": "{{done}} de {{count}} elemento.",
+    "progress_other": "{{done}} de {{count}} elementos.",
+    "freedSoFar": "{{size}} liberados.",
+    "now": "Ahora: {{name}}.",
+    "systemDetail": "Acepta el permiso de administrador si Windows lo pide. No se puede saber cuánto falta en sus carpetas.",
+    "checking": "Comprobando el resultado",
+    "checkingDetail": "Se vuelven a medir las carpetas para mostrar lo que queda.",
     "freed_one": "Se han liberado {{size}} ({{count}} elemento).",
     "freed_other": "Se han liberado {{size}} ({{count}} elementos).",
     "deleted_one": "Se ha borrado {{count}} elemento.",

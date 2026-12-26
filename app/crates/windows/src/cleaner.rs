@@ -5,7 +5,7 @@ use crate::elevation::is_admin;
 use crate::removal::{delete_path, refuse_untrusted_links, without_links};
 use cleaner_core::cleanup::Base::{Local, LocalLow, Profile, ProgramData, Roaming, Windows};
 use cleaner_core::cleanup::Filter::{Everything, Named};
-use cleaner_core::cleanup::{App, Balance, Base, Filter, Finding, Origin, Piece, Target, Zone};
+use cleaner_core::cleanup::{App, Balance, Base, Filter, Finding, Origin, Piece, Progress, Target, Zone};
 use cleaner_core::ports::Cleaner;
 use std::ffi::OsString;
 use std::fs::{self, Metadata};
@@ -37,12 +37,12 @@ impl Cleaner for WindowsCleaner {
         analyze_zone(zone, &self.0, cancelled)
     }
 
-    fn delete(&self, pieces: &[Piece]) -> Balance {
+    fn delete(&self, pieces: &[Piece], progress: &Progress) -> Balance {
         // The window is not elevated, unless someone opens it as administrator on purpose.
         if is_admin() && !refuse_untrusted_links() {
             return Balance { skipped: pieces.iter().map(|p| p.items.max(1)).sum(), ..Default::default() };
         }
-        delete(pieces)
+        delete(pieces, progress)
     }
 }
 
@@ -313,12 +313,12 @@ fn analyze_zone(zone: &'static Zone, bases: &Bases, cancelled: &dyn Fn() -> bool
     Finding { zone, pieces }
 }
 
-fn delete_piece(piece: &Piece) -> Balance {
+fn delete_piece(piece: &Piece, progress: &Progress) -> Balance {
     let done = match &piece.target {
-        Target::FilePath(r) => delete_path(r),
+        Target::FilePath(r) => delete_path(r, progress),
         // Without its info file it would vanish from the Recycle Bin: that goes after the data.
-        Target::RecycleBin { data_file, info_file } => delete_path(data_file).map(|()| {
-            let _ = delete_path(info_file);
+        Target::RecycleBin { data_file, info_file } => delete_path(data_file, progress).map(|()| {
+            let _ = delete_path(info_file, &Progress::default());
         }),
         Target::RegKey(key) => CURRENT_USER.remove_tree(key).map_err(io::Error::from),
         Target::BrowserHistory { browser, profile } => return browser_history::delete(*browser, profile),
@@ -336,17 +336,21 @@ fn delete_piece(piece: &Piece) -> Balance {
             Balance {
                 bytes: piece.bytes.saturating_sub(remaining.bytes),
                 deleted: piece.items.saturating_sub(remaining.items),
-                skipped: remaining.items.max(1),
+                // What was not reached is not something that could not be deleted.
+                skipped: if progress.is_stopped() { 0 } else { remaining.items.max(1) },
             }
         }
     }
 }
 
 /// Deletes what is given, which must come from an analysis. There is no way back.
-pub fn delete(pieces: &[Piece]) -> Balance {
+pub fn delete(pieces: &[Piece], progress: &Progress) -> Balance {
     let mut total = Balance::default();
-    for p in pieces {
-        total.add_up(delete_piece(p));
+    for p in pieces.iter().take_while(|_| !progress.is_stopped()) {
+        progress.start_piece(p.items);
+        let balance = delete_piece(p, progress);
+        progress.finish_piece(balance.bytes);
+        total.add_up(balance);
     }
     total
 }
@@ -416,7 +420,7 @@ mod tests {
         let foreign = c.file(r"Documents\important.txt", 50);
         let h = analyze_in("shaders", &c);
         assert_eq!(h.pieces.iter().map(|p| p.bytes).collect::<Vec<_>>(), [5000, 100]);
-        assert_eq!(delete(&h.pieces[..1]), Balance { bytes: 5000, deleted: 1, skipped: 0 });
+        assert_eq!(delete(&h.pieces[..1], &Progress::default()), Balance { bytes: 5000, deleted: 1, skipped: 0 });
         assert!(!large.exists() && !large.parent().unwrap().exists());
         assert!(small.exists() && foreign.exists());
         assert!(c.0.join("D3DSCache").exists(), "the cache folder itself is kept");
@@ -432,7 +436,7 @@ mod tests {
         c.link(r"D3DSCache\normal\inside", &outside);
         let h = analyze_in("shaders", &c);
         assert_eq!(h.bytes(), 10, "what is behind the link does not count");
-        assert_eq!(delete(&h.pieces).skipped, 0);
+        assert_eq!(delete(&h.pieces, &Progress::default()).skipped, 0);
         assert!(treasure.exists(), "the target of the link is left alone");
         assert_eq!(fs::read_dir(c.0.join("D3DSCache")).unwrap().count(), 0);
     }
@@ -458,7 +462,7 @@ mod tests {
         assert_eq!(h.pieces.len(), 2);
         fs::remove_dir_all(c.0.join("Minidump")).unwrap();
         c.link("Minidump", &c.0.join("Outside"));
-        let b = delete(&h.pieces);
+        let b = delete(&h.pieces, &Progress::default());
         assert!(file.exists() && inside.exists(), "nothing outside the zone is touched");
         assert_eq!((b.bytes, b.deleted), (0, 0));
         assert_eq!(fs::read_dir(c.0.join("Outside")).unwrap().count(), 2, "nothing is renamed either");
@@ -473,7 +477,7 @@ mod tests {
         assert_eq!(h.pieces.len(), 1);
         fs::remove_dir_all(c.0.join(r"Microsoft\Windows\WER")).unwrap();
         c.link(r"Microsoft\Windows\WER", &c.0.join("Outside"));
-        assert_eq!(delete(&h.pieces).deleted, 0);
+        assert_eq!(delete(&h.pieces, &Progress::default()).deleted, 0);
         assert!(outside.exists());
     }
 
@@ -485,12 +489,12 @@ mod tests {
         let open_system = c.file(r"D3DSCache\app\sub\open.bin", 10);
         let handle = fs::OpenOptions::new().read(true).share_mode(0).open(&open_system).unwrap();
         let h = analyze_in("shaders", &c);
-        let b = delete(&h.pieces);
+        let b = delete(&h.pieces, &Progress::default());
         assert_eq!((b.bytes, b.deleted), (0, 0));
         assert!(b.skipped > 0);
         assert!(other.exists() && open_system.exists(), "it must not be left halfway or renamed");
         drop(handle);
-        assert_eq!(delete(&h.pieces).skipped, 0);
+        assert_eq!(delete(&h.pieces, &Progress::default()).skipped, 0);
         assert!(!other.exists());
     }
 
@@ -541,10 +545,45 @@ mod tests {
         let p = analyze_recycle_bin(&c.0, &|| false);
         assert_eq!(p.len(), 1);
         assert_eq!((p[0].name.as_str(), p[0].location.as_str(), p[0].bytes), ("beach ñ.jpg", "C:\\Photos", 700));
-        assert_eq!(delete_piece(&p[0]).bytes, 700);
+        assert_eq!(delete_piece(&p[0], &Progress::default()).bytes, 700);
         assert!(!i.exists() && !r.exists() && orphan.exists());
         assert_eq!(original_path(&[9; 40]), None);
         assert_eq!(original_path(&[]), None);
+    }
+
+    #[test]
+    fn says_how_it_goes_file_by_file() {
+        let c = Sandbox::new("progress");
+        c.file(r"D3DSCache\app\a.bin", 30);
+        c.file(r"D3DSCache\app\sub\b.bin", 20);
+        let (h, progress) = (analyze_in("shaders", &c), Progress::default());
+        progress.start_piece(h.pieces[0].items);
+        delete_piece(&h.pieces[0], &progress);
+        let now = progress.now();
+        assert_eq!((now.done, now.freed), (2, 50), "folders are not counted when analyzing either");
+    }
+
+    #[test]
+    fn stopping_halfway_keeps_the_name_and_what_is_left() {
+        let c = Sandbox::new("stopped");
+        let folder = c.0.join(r"D3DSCache\app");
+        for i in 0..400 {
+            c.file(&format!(r"D3DSCache\app\{i}.bin"), 10);
+        }
+        c.file(r"D3DSCache\last.bin", 1);
+        let (h, progress) = (analyze_in("shaders", &c), Progress::default());
+        let b = std::thread::scope(|s| {
+            let deleting = s.spawn(|| delete(&h.pieces, &progress));
+            while progress.now().done < 5 && !deleting.is_finished() {
+                std::hint::spin_loop();
+            }
+            progress.stop();
+            deleting.join().unwrap()
+        });
+        let left = fs::read_dir(&folder).unwrap().count() as u64;
+        assert!(left > 0 && b.deleted >= 5, "{b:?}");
+        assert_eq!((b.deleted, b.bytes, b.skipped), (400 - left, (400 - left) * 10, 0));
+        assert!(c.0.join(r"D3DSCache\last.bin").exists(), "the next ones are not touched");
     }
 
     #[test]
@@ -554,7 +593,7 @@ mod tests {
         let mut p = File::open(&r).unwrap().metadata().unwrap().permissions();
         p.set_readonly(true);
         fs::set_permissions(&r, p).unwrap();
-        assert_eq!(delete(&analyze_in("shaders", &c).pieces).deleted, 1);
+        assert_eq!(delete(&analyze_in("shaders", &c).pieces, &Progress::default()).deleted, 1);
         assert!(!r.exists());
     }
 

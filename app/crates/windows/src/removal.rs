@@ -8,6 +8,7 @@
 //! link. Then the names read from it belong to another place, and that is why the location of each of
 //! them is checked too.
 
+use cleaner_core::cleanup::Progress;
 use std::fs::{self, File, OpenOptions};
 use std::io;
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
@@ -78,6 +79,8 @@ struct Held {
     /// Real path, in long form.
     path: String,
     is_folder: bool,
+    /// What it frees. Nothing if it is a link.
+    bytes: u64,
 }
 
 impl Held {
@@ -98,8 +101,9 @@ impl Held {
         }
         let m = file.metadata()?;
         // A link to a folder is deleted like a file: what is on the other side is left alone.
-        let is_folder = m.is_dir() && m.file_attributes() & REPARSE_POINT == 0;
-        Ok(Self { file, path: real, is_folder })
+        let is_link = m.file_attributes() & REPARSE_POINT != 0;
+        let bytes = if is_link || m.is_dir() { 0 } else { m.len() };
+        Ok(Self { file, path: real, is_folder: m.is_dir() && !is_link, bytes })
     }
 
     fn rename(&mut self, name: &str) -> io::Result<()> {
@@ -120,13 +124,20 @@ impl Held {
         Ok(())
     }
 
-    fn delete_contents(&self) -> io::Result<()> {
+    fn delete_contents(&self, progress: &Progress) -> io::Result<()> {
         for entry in fs::read_dir(&self.path)? {
+            if progress.is_stopped() {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
             let child = Self::open(&entry?.path())?;
+            let freed = (!child.is_folder).then_some(child.bytes);
             if child.is_folder {
-                child.delete_contents()?;
+                child.delete_contents(progress)?;
             }
             child.delete()?;
+            if let Some(bytes) = freed {
+                progress.deleted(bytes);
+            }
         }
         Ok(())
     }
@@ -186,14 +197,15 @@ impl Held {
 }
 
 /// Deletes a path, which must not go through any link. Folders are renamed first: Windows prevents it
-/// if anything inside is open, so a folder in use is left whole instead of halfway.
-pub fn delete_path(path: &Path) -> io::Result<()> {
+/// if anything inside is open, so a folder in use is left whole instead of halfway. If it is asked to stop, the
+/// folder keeps its name and what was not deleted yet.
+pub fn delete_path(path: &Path, progress: &Progress) -> io::Result<()> {
     static COUNTER: AtomicU32 = AtomicU32::new(0);
     let mut held = Held::open(path)?;
     if held.is_folder {
         let name = held.path.rsplit('\\').next().unwrap_or_default().to_string();
         held.rename(&format!("~limpiador-{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed)))?;
-        if let Err(e) = held.delete_contents() {
+        if let Err(e) = held.delete_contents(progress) {
             let _ = held.rename(&name);
             return Err(e);
         }

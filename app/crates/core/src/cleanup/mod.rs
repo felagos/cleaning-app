@@ -6,6 +6,7 @@
 //! * exactly what was shown gets deleted, not what appeared afterwards.
 
 mod apps;
+mod progress;
 mod zones;
 
 use crate::change::{from_hex, to_hex};
@@ -13,6 +14,7 @@ use crate::ports::Cleaner;
 use std::path::{Path, PathBuf};
 
 pub use apps::{App, Chosen, clean, involved};
+pub use progress::{Moment, Progress, Stage};
 pub use zones::ZONES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -197,7 +199,7 @@ pub fn serve(requests: &[CleanupRequest], cleaner: &dyn Cleaner) -> Balance {
                 .pieces
                 .retain(|p| matches!(&p.target, Target::FilePath(r) if paths.iter().any(|x| same_path(x, r))));
         }
-        total.add_up(cleaner.delete(&finding.pieces));
+        total.add_up(cleaner.delete(&finding.pieces, &Progress::default()));
     }
     total
 }

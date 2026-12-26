@@ -1,6 +1,6 @@
 //! Pieces shared by the pages. All the text goes through here, so that it grows as each user chose.
 
-use crate::request::Environment;
+use crate::request::{Environment, Work};
 use crate::window::{MainWindow, Msg};
 use cleaner_i18n::tr;
 use std::cell::Cell;
@@ -384,6 +384,24 @@ pub fn notice(severity: Severity, title: &str, message: &str, close: Option<Call
             .column_spacing(12.0)
             .children(children),
     )
+}
+
+/// Something is being done. The bar moves even when there is no way to know how much is left.
+pub fn working(work: &Work, stop: Option<Callback<()>>, stacked: bool) -> Border {
+    let bar = ProgressBar::new().automation_name(work.title.as_str()).margin(Thickness::xy(0.0, 6.0));
+    let bar = match work.share {
+        Some(share) => bar.is_indeterminate(false).maximum(1.0).value(share),
+        None => bar.is_indeterminate(true),
+    };
+    let text = StackPanel::new().children((
+        paragraph(&work.title).font_weight(FontWeight::SEMI_BOLD),
+        bar,
+        paragraph(&work.detail),
+    ));
+    let button = work.stop.as_ref().zip(stop).map(|(stop, on_click)| {
+        Button::new().is_enabled(!stop.asked).on_click(on_click).content(paragraph(tr!("cleanup.stop"))).into()
+    });
+    frame(beside(text, button, stacked))
 }
 
 /// Something is being read.
