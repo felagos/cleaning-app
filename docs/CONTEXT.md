@@ -79,7 +79,7 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 **Desinstalar programas**
 
-- El 26/12/2026, un proceso de la aplicación instalada siguió vivo sin ventana y sin gastar procesador, e impidió reinstalarla. Ese día se había desinstalado un programa y quitado un resto del registro. No se reproduce al cerrar durante la carga, con la pregunta abierta, durante una desinstalación, con los restos en pantalla ni tras enviar una carpeta a la Papelera. Falta probarlo tras aceptar un permiso de administrador.
+- El 26/12/2026, un proceso de la aplicación instalada siguió vivo sin ventana y sin gastar procesador, e impidió reinstalarla. Ese día se había desinstalado un programa y quitado un resto del registro. No se reproduce al cerrar durante la carga, con la pregunta abierta, durante una desinstalación, con los restos en pantalla tras enviar una carpeta a la Papelera ni tras quitar una clave con permiso de administrador. Falta probarlo mientras se quitan restos y después de un uso largo. Si se repite, conviene examinar el proceso antes de cerrarlo.
 - Buscar restos de programas que se desinstalaron antes, sin esta aplicación. Se dejó para después porque es lo que más puede equivocarse: una carpeta que no corresponde a nada instalado puede ser de un programa portátil.
 - `cargo run --example programs [nombre]` enseña lo que se ofrecería para cada programa, sin cambiar nada. Sirve para buscar falsos positivos al cambiar las reglas.
 
