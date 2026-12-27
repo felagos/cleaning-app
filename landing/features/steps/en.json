@@ -6,7 +6,7 @@
   "read": "Each item tells you what it is for, what will stop working and how risky it is.",
   "reviewTitle": "Review and apply",
   "review": "You see all the changes together and accept them with a single administrator permission.",
-  "chooseCapture": "The Services page with two items selected: “Scanners and older cameras” and “Shortcut tracking”.",
-  "readCapture": "Scanners and older cameras, open: what you lose by disabling it, its risk, which is low, and its technical details.",
+  "chooseCapture": "The Services page, with “Shortcut tracking” selected and “Phone connection”, of medium risk, not selected.",
+  "readCapture": "Scanners and older cameras, open: what you lose by disabling it and its risk, which is low.",
   "reviewCapture": "The Review changes dialog, with the state of each item before and after, and the buttons Disable and Cancel."
 }

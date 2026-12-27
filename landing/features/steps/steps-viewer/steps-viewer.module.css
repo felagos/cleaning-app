@@ -25,33 +25,49 @@
   transform-origin: top;
 }
 
-.step {
-  display: flex;
-  gap: 1.1rem;
+/* It fills the step, under its words: on phones it goes away and they stay. */
+.press {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  text-align: left;
   border: 0;
   background: none;
-  color: #fff;
-  padding: 1.1rem 1.25rem;
   border-radius: 16px;
   transition:
     background 0.2s,
+    var(--press);
+}
+
+.press:hover {
+  background: #1f70dc;
+}
+
+.press:active,
+.press:active + .step {
+  transform: var(--pressed);
+}
+
+.chosen .press {
+  background: none;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  gap: 1.1rem;
+  padding: 1.1rem 1.25rem;
+  pointer-events: none;
+  transition:
     color 0.25s,
     var(--press);
 }
 
-.step:hover {
-  background: #1f70dc;
-}
-
-.step:active {
-  transform: var(--pressed);
-}
-
-.step[aria-pressed="true"] {
-  background: none;
+.chosen .step {
   color: var(--ink);
+}
+
+.close {
+  display: none;
 }
 
 .step strong {
@@ -83,7 +99,7 @@
     color 0.2s;
 }
 
-.step[aria-pressed="true"] .number {
+.chosen .number {
   background: var(--action);
   color: #fff;
 }
@@ -173,24 +189,47 @@
   }
 }
 
+/* Each step with its proof below, large enough to be read, and nothing to choose. */
 @media (max-width: 43.75em) {
-  .side {
-    margin-right: var(--inside);
-    max-height: 27rem;
-  }
-
-  .frame {
-    border-radius: 12px 12px 0 0;
-  }
-}
-
-@media (max-width: 28.75em) {
   .words {
-    padding-inline: 1.25rem;
+    padding: 2.5rem 0.75rem 0.75rem;
+    justify-self: center;
+    width: min(27rem, 100%);
+  }
+
+  .words h2 {
+    padding-inline: 0.75rem;
+  }
+
+  .list {
+    gap: 2.5rem;
   }
 
   .step {
-    padding-inline: 1rem;
+    padding: 0 0.75rem;
+    pointer-events: auto;
+  }
+
+  .chosen .step {
+    color: inherit;
+  }
+
+  .chosen .number {
+    background: #fff;
+    color: var(--action);
+  }
+
+  .close {
+    display: block;
+    margin-top: 1.25rem;
+    --capture-radius: 12px;
+    --capture-shadow: none;
+  }
+
+  .press,
+  .card,
+  .side {
+    display: none;
   }
 }
 

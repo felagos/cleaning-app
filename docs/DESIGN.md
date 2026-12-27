@@ -72,7 +72,7 @@ Figtree en todo, servida por la propia landing. 800 en títulos, 700 en botones 
 
 Los colores, tamaños y curvas compartidos están en `landing/app/globals.css`; cada componente tiene su propio CSS al lado.
 
-Ancho máximo de 100rem. Los paneles de color se alternan con secciones sin fondo. Las cinco funciones van en una fila; desde 80em, en filas de tres centradas. Cambia a una columna en 68em, la tabla se apila en 56em y las capturas pasan a las estrechas en 43.75em. Los cortes van en `em` para que respondan al tamaño del texto.
+Ancho máximo de 100rem. Los paneles de color se alternan con secciones sin fondo. Las cinco funciones van en una fila; desde 80em, en filas de tres centradas. Cambia a una columna en 68em, la tabla se apila en 56em y las capturas pasan a ser detalles en 43.75em. Los cortes van en `em` para que respondan al tamaño del texto.
 
 ## Elevation & Depth
 
@@ -85,7 +85,8 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 ## Components
 
 - **Botón principal:** azul con texto blanco. Está en la portada, después de «Deshacer» y en el cierre. En el móvil abre el menú de compartir en vez de descargar, y donde no lo hay copia el enlace. Debajo queda un enlace discreto al instalador.
-- **Pasos:** tres botones numerados que cambian la captura. El activo es blanco.
+- **Pasos:** tres botones numerados que cambian la captura. El activo es blanco. En el móvil no se pulsa nada: cada paso lleva debajo su detalle.
+- **Detalles:** en el móvil, en vez de la ventana entera, solo la parte que demuestra lo que dice el texto, casi tan ancha como el panel. Su letra no baja de unos 12 px a 360 px de ancho.
 - **Pasos con el scroll:** es el momento principal de la página. En escritorio, el panel se queda quieto y la rueda baja las capturas como la persiana, con una pausa en cada paso; Av Pág avanza uno. La tarjeta no sigue a la rueda, porque a medio camino taparía el texto. En pantallas estrechas o bajas, con movimiento reducido o sin JavaScript, los pasos solo se pulsan.
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
 - **Selector de idioma:** todos los idiomas en el mismo orden, con el actual sobre blanco y sin enlace. En la cabecera del móvil, «ES» y «EN». Sin banderas.

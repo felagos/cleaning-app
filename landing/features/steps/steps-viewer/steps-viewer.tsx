@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { lowered, stepAt } from "./blind";
 import styles from "./steps-viewer.module.css";
 
-type Step = { id: string; title: string; detail: string; capture: ReactNode };
+type Step = { id: string; title: string; detail: string; capture: ReactNode; close: ReactNode };
 
 /** The card and the captures move together. The curve is `--slide`, that of the styles. */
 const SLIDE = { duration: 500, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
@@ -12,7 +12,7 @@ const SLIDE = { duration: 500, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 /** Where the panel of the steps is, compared with its section. */
 type Way = { start: number; length: number };
 
-/** Each step shows its capture. If the section is taller than its panel, the scroll goes through them too. */
+/** Each step shows its capture. On phones, all of them have theirs below, closer, and there is nothing to press. If the section is taller than its panel, the scroll goes through them too. */
 export function StepsViewer({ title, steps }: { title: string; steps: Step[] }) {
   const [current, setCurrent] = useState(0);
   const card = useRef<HTMLSpanElement>(null);
@@ -96,15 +96,23 @@ export function StepsViewer({ title, steps }: { title: string; steps: Step[] }) 
         <h2>{title}</h2>
         <ol className={styles.list}>
           {steps.map((step, i) => (
-            <li key={step.id}>
+            <li key={step.id} className={i === current ? styles.chosen : undefined}>
               {i === current && <span ref={card} className={styles.card} />}
-              <button type="button" className={styles.step} aria-pressed={i === current} onClick={() => choose(i)}>
+              <button
+                type="button"
+                className={styles.press}
+                aria-labelledby={`step-${step.id}`}
+                aria-pressed={i === current}
+                onClick={() => choose(i)}
+              />
+              <div className={styles.step} id={`step-${step.id}`}>
                 <span className={styles.number}>{i + 1}</span>
                 <span>
                   <strong>{step.title}</strong>
                   <span className={styles.detail}>{step.detail}</span>
                 </span>
-              </button>
+              </div>
+              <div className={styles.close}>{step.close}</div>
             </li>
           ))}
         </ol>

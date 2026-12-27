@@ -113,6 +113,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | Las explicaciones salen de los textos de la app; el resto, de los textos de cada sección | Las pruebas de la app fallan con textos que ella no usa |
 | 25/12/2026 | Capturas reales, con el texto al 150 % y el acento pasado a azul | El azul es el predeterminado de Windows. Se hicieron con una copia que guarda sus preferencias aparte |
 | 26/12/2026 | La ayuda y los errores van a las incidencias de GitHub | Un correo quedaría a la vista de todos. Exige una cuenta de GitHub, y el enlace lo dice |
+| 26/12/2026 | En el móvil, las capturas son detalles de la app con el texto al 200 %, y los tres pasos se ven a la vez | La ventana entera quedaba con letra de 7 px, y al pulsar un paso la captura cambiaba fuera de la pantalla. Se descartaron un acordeón, que esconde dos pasos, y una captura fija, que ocupa media pantalla |
 | 26/12/2026 | En el móvil, el botón usa el menú de compartir y copia el enlace si no existe | Con la copia, había que pegarlo después en otra aplicación para llevarlo al PC |
 | 26/12/2026 | Una pregunta explica el aviso de Windows y enlaza la huella que publica GitHub | Escrita en la página, quedaría desactualizada en cada versión |
 | 26/12/2026 | El iPad se reconoce en el navegador, por su pantalla táctil | Safari dice al servidor que es un Mac, y ofrecía descargar el instalador |
