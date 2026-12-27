@@ -1,7 +1,7 @@
 import { LANGUAGES, type Language } from "./language";
 
 /** Where the page is published. With another domain, only this changes. */
-export const SITE = "https://cleaning-app-azure.vercel.app";
+export const SITE = "https://cleaning-app-tau-six.vercel.app";
 
 export const addressIn = (language: Language) => `${SITE}/${language}`;
 

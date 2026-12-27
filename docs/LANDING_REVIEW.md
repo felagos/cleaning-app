@@ -17,7 +17,7 @@ Hecha el 26/12/2026 sobre el commit `8c4b01c`, en `/es` y `/en`, a 1440, 800 y 3
 - [x] La versión 0.3.0 no existe en GitHub. Ya están publicadas la 0.3.0 y la 0.3.1, que es la que descarga la página.
 - [x] El repositorio era privado: fallaban la descarga, «Ver el código», «Código fuente» y «Licencia». Ya es público.
 - [ ] El instalador no está firmado.
-- [x] No hay dominio ni alojamiento. Ahora está en https://cleaning-app-azure.vercel.app.
+- [x] No hay dominio ni alojamiento. Ahora está en https://cleaning-app-tau-six.vercel.app.
 
 ## Errores
 

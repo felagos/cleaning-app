@@ -8,7 +8,7 @@ A native Windows 11 app to turn off services, telemetry and AI features, manage 
 
 It works offline and does not collect or send any data.
 
-- **Download:** [cleaning-app-azure.vercel.app](https://cleaning-app-azure.vercel.app/en) or the [latest version](https://github.com/felagos/cleaning-app/releases/latest). For Windows 11 on Intel or AMD processors. The installer is not signed yet, so Windows may warn you.
+- **Download:** [cleaning-app-tau-six.vercel.app](https://cleaning-app-tau-six.vercel.app/en) or the [latest version](https://github.com/felagos/cleaning-app/releases/latest). For Windows 11 on Intel or AMD processors. The installer is not signed yet, so Windows may warn you.
 - **Help and bug reports:** [issues](https://github.com/felagos/cleaning-app/issues).
 - **Build it:** with Rust and GNU Make, run `make` from the root. `make installer` also needs [Inno Setup](https://jrsoftware.org/isinfo.php), and `make landing`, [Bun](https://bun.sh).
 - **License:** [GPL-3.0](../LICENSE). Not affiliated with Microsoft.
@@ -19,7 +19,7 @@ Aplicación nativa para Windows 11 que desactiva servicios, telemetría y funcio
 
 Funciona sin conexión y no recopila ni envía ningún dato.
 
-- **Descarga:** [cleaning-app-azure.vercel.app](https://cleaning-app-azure.vercel.app/es) o la [última versión](https://github.com/felagos/cleaning-app/releases/latest). Para Windows 11 con procesador Intel o AMD. El instalador todavía no está firmado y Windows puede avisarte.
+- **Descarga:** [cleaning-app-tau-six.vercel.app](https://cleaning-app-tau-six.vercel.app/es) o la [última versión](https://github.com/felagos/cleaning-app/releases/latest). Para Windows 11 con procesador Intel o AMD. El instalador todavía no está firmado y Windows puede avisarte.
 - **Ayuda y errores:** [incidencias](https://github.com/felagos/cleaning-app/issues).
 - **Compilar:** con Rust y GNU Make, ejecuta `make` desde la raíz. `make installer` necesita además [Inno Setup](https://jrsoftware.org/isinfo.php), y `make landing`, [Bun](https://bun.sh).
 - **Licencia:** [GPL-3.0](../LICENSE). Sin relación con Microsoft.
