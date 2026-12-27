@@ -89,7 +89,7 @@ fn processes(b: App) -> Vec<u32> {
 }
 
 /// Main windows on the screen of those processes.
-fn windows_of(ids: &[u32]) -> Vec<HWND> {
+pub fn windows_of(ids: &[u32]) -> Vec<HWND> {
     struct Search<'a>(&'a [u32], Vec<HWND>);
     unsafe extern "system" fn add(h: HWND, data: LPARAM) -> BOOL {
         // SAFETY: it is the `Search` below, which lives during the whole enumeration.

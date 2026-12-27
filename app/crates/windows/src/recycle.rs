@@ -1,15 +1,18 @@
 //! Sends folders to the Recycle Bin, as Explorer does. Windows asks for permission by itself for those that
 //! need it, so this application never deletes them as administrator.
 
+use crate::apps::windows_of;
 use crate::com::Com;
 use crate::removal::without_links;
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
-use windows::Win32::Foundation::E_ABORT;
-use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI32, Ordering};
+use windows::Win32::Foundation::{E_ABORT, E_ACCESSDENIED};
+use windows::Win32::System::Com::{BIND_OPTS3, CLSCTX_ALL, CLSCTX_LOCAL_SERVER, CoCreateInstance, CoGetObject};
 use windows::Win32::UI::Shell::{
-    FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FOFX_ADDUNDORECORD, FOFX_RECYCLEONDELETE,
-    FOFX_SHOWELEVATIONPROMPT, FileOperation, IFileOperation, IFileOperationProgressSink,
+    COPYENGINE_E_ACCESS_DENIED_SRC, COPYENGINE_E_REQUIRES_ELEVATION, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI,
+    FOF_SILENT, FOFX_ADDUNDORECORD, FOFX_RECYCLEONDELETE, FileOperation, IFileOperation, IFileOperationProgressSink,
     IFileOperationProgressSink_Impl, IShellItem, SHCreateItemFromParsingName, TSF_DELETE_RECYCLE_IF_POSSIBLE,
 };
 use windows::core::{HRESULT, HSTRING, PCWSTR, Ref, Result, implement};
@@ -17,13 +20,17 @@ use windows::core::{HRESULT, HSTRING, PCWSTR, Ref, Result, implement};
 /// Refuses to delete what Windows would not send to the Recycle Bin, such as what does not fit in it or is on a
 /// drive that has none.
 #[implement(IFileOperationProgressSink)]
-struct OnlyToTheBin;
+struct OnlyToTheBin {
+    /// How the last deletion went.
+    result: Arc<AtomicI32>,
+}
 
 impl IFileOperationProgressSink_Impl for OnlyToTheBin_Impl {
     fn PreDeleteItem(&self, flags: u32, _: Ref<IShellItem>) -> Result<()> {
         if flags & TSF_DELETE_RECYCLE_IF_POSSIBLE.0 as u32 == 0 { Err(E_ABORT.into()) } else { Ok(()) }
     }
-    fn PostDeleteItem(&self, _: u32, _: Ref<IShellItem>, _: HRESULT, _: Ref<IShellItem>) -> Result<()> {
+    fn PostDeleteItem(&self, _: u32, _: Ref<IShellItem>, result: HRESULT, _: Ref<IShellItem>) -> Result<()> {
+        self.result.store(result.0, Ordering::Relaxed);
         Ok(())
     }
     fn StartOperations(&self) -> Result<()> {
@@ -102,39 +109,66 @@ pub fn is_plain_folder(path: &Path) -> bool {
     itself && without_links(path.into()).to_string_lossy().eq_ignore_ascii_case(&path.to_string_lossy())
 }
 
-fn send(folders: &[&PathBuf]) -> Result<()> {
+/// The file operations of Windows. As administrator they run in a process of Windows, not in this one, and it asks the
+/// user for permission.
+fn operations(as_administrator: bool) -> Result<IFileOperation> {
+    if !as_administrator {
+        // SAFETY: COM is initialized on this thread.
+        return unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL) };
+    }
+    let name = HSTRING::from(format!("Elevation:Administrator!new:{{{FileOperation:?}}}"));
+    let own = windows_of(&[std::process::id()]);
+    let mut options = BIND_OPTS3::default();
+    options.Base.Base.cbStruct = size_of::<BIND_OPTS3>() as u32;
+    options.Base.dwClassContext = CLSCTX_LOCAL_SERVER.0 as _;
+    // So that the question goes in front of the window.
+    options.hwnd = own.first().copied().unwrap_or_default();
+    // SAFETY: COM is initialized on this thread, and the options declare their size and live during the call.
+    unsafe { CoGetObject(&name, Some((&raw const options).cast())) }
+}
+
+/// Sends them without showing anything. Returns how the last one went.
+fn send(folders: &[&PathBuf], as_administrator: bool) -> Result<HRESULT> {
     let _com = Com::init();
+    let operation = operations(as_administrator)?;
+    let result = Arc::new(AtomicI32::new(E_ABORT.0));
+    let sink: IFileOperationProgressSink = OnlyToTheBin { result: result.clone() }.into();
     // SAFETY: COM objects owned by this thread, and texts that live during each call.
     unsafe {
-        let operation: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
         operation.SetOperationFlags(
-            FOF_ALLOWUNDO
-                | FOF_NOCONFIRMATION
-                | FOF_NOERRORUI
-                | FOF_SILENT
-                | FOFX_ADDUNDORECORD
-                | FOFX_RECYCLEONDELETE
-                // Without it, not showing errors would also hide the request for permission.
-                | FOFX_SHOWELEVATIONPROMPT,
+            FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT | FOFX_ADDUNDORECORD | FOFX_RECYCLEONDELETE,
         )?;
-        let sink: IFileOperationProgressSink = OnlyToTheBin.into();
         operation.Advise(&sink)?;
         for folder in folders {
             let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(folder.as_os_str()), None)?;
             operation.DeleteItem(&item, None)?;
         }
-        operation.PerformOperations()
+        let done = operation.PerformOperations();
+        // That of the folder says more than that of the whole.
+        match HRESULT(result.load(Ordering::Relaxed)) {
+            E_ABORT => done.map(|()| E_ABORT),
+            of_the_folder => Ok(of_the_folder),
+        }
     }
 }
 
-/// All at once, so that Windows asks for permission only once. Returns those that are still there.
+/// Whether it failed only for lack of rights, and not because it is in use.
+fn needs_administrator(result: &Result<HRESULT>) -> bool {
+    let code = result.as_ref().map_or_else(windows::core::Error::code, |r| *r);
+    [E_ACCESSDENIED, COPYENGINE_E_REQUIRES_ELEVATION, COPYENGINE_E_ACCESS_DENIED_SRC].contains(&code)
+}
+
+/// Returns those that are still there. Windows asks for permission once, and only if some need it.
 pub fn recycle(folders: &[PathBuf]) -> Vec<PathBuf> {
-    let plain: Vec<_> = folders.iter().filter(|f| is_plain_folder(f)).collect();
-    if !plain.is_empty() {
+    let is_there = |f: &Path| std::fs::symlink_metadata(f).is_ok();
+    let plain = folders.iter().filter(|f| is_plain_folder(f));
+    // One by one, to know why each one stays.
+    let denied: Vec<_> = plain.filter(|f| needs_administrator(&send(&[f], false)) && is_there(f)).collect();
+    if !denied.is_empty() {
         // What counts is what is left, checked below.
-        let _ = send(&plain);
+        let _ = send(&denied, true);
     }
-    folders.iter().filter(|f| std::fs::symlink_metadata(f).is_ok()).cloned().collect()
+    folders.iter().filter(|f| is_there(f)).cloned().collect()
 }
 
 #[cfg(test)]

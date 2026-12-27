@@ -37,7 +37,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 26/12/2026 | Dos grupos, «Seguros» y «Posibles», con el motivo de cada resto | Revo usa tres niveles de búsqueda, que no dicen por qué aparece cada cosa |
 | 26/12/2026 | El desinstalador se abre con los permisos del usuario | Cualquier programa puede cambiar esa orden en el registro del usuario. Si necesita más permisos, los pide él. Con la ventana abierta como administrador, esos programas no se desinstalan |
 | 26/12/2026 | El proceso de administrador no sabe qué programa se desinstaló | Busca él mismo las claves que se pueden quitar y solo se fía del identificador, como en lo demás. La propuesta era pasarle los datos del programa |
-| 26/12/2026 | De las carpetas se encarga Windows, que pide permiso si hace falta | El proceso de administrador no borra por ruta. Es lo mismo que hace el Explorador |
+| 26/12/2026 | De las carpetas se encarga Windows, y solo se pide permiso si falta | El proceso de administrador no borra por ruta. Primero se intenta sin permisos; una carpeta en uso no hace que se pidan |
 | 26/12/2026 | Sin punto de restauración, desinstalación forzada por nombre ni registros descargados | Es lento y ya hay copia y Papelera; lo segundo falla con facilidad, y lo tercero necesita la red |
 
 ## Interfaz
