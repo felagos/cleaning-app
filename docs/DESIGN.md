@@ -100,6 +100,7 @@ La idea común es la persiana del icono.
 - **Funciones:** al pasar el ratón, cada ilustración representa lo que hace la app: el engranaje se apaga, el dato vuelve al sobre, la cara se duerme el papel cae en la papelera y la entrada rota sale de la lista. El texto no se mueve.
 - **Secciones:** al llegar con el scroll, cada una sube 72 px en 0,9 s y aparece en 0,6 s, una sola vez. La portada y lo que ya se ve al cargar no se ocultan nunca. Lo hace `landing/app/[lang]/reveal.tsx`; sin él se ve todo.
 - **Confirmaciones:** la fila deshecha se ilumina en ámbar, y «Deshacer todo» recorre las filas cada 60 ms. El aviso de copiado ocupa el sitio de la nota para no mover la página.
+- **Selector de idioma:** la tarjeta blanca se desliza hasta el idioma elegido en 0,4 s, con la curva de los pasos. Sale al pulsar, sin esperar a la otra página, y si se cambia de idea a medio camino, vuelve desde donde está. No se mueve al cargar. Con movimiento reducido, se funde.
 - **Respuestas:** se despliegan en 0,3 s y se cierran en 0,2 s.
 - **Botones:** al pulsarlos se encogen un 2 % en 0,16 s, todos igual (`--press`).
 - **Movimiento reducido:** nada se desplaza ni cambia de tamaño, pero quedan los fundidos y los colores. Las secciones se ven desde el principio.

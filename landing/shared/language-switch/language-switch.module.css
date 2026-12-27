@@ -1,64 +1,8 @@
 .languages {
-  display: flex;
-  gap: 2px;
   padding: 3px;
   border-radius: 12px;
   background: var(--pale);
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.25;
-}
-
-.languages > * {
-  padding: 0.5rem 0.8rem;
-  border-radius: 9px;
-}
-
-.languages a {
-  color: var(--soft);
-  text-decoration: none;
-  transition:
-    background 0.2s,
-    color 0.2s,
-    var(--press);
-}
-
-/* Halfway to the look of the current one, which is what it will be. */
-.languages a:hover {
-  background: rgb(255 255 255 / 0.55);
-  color: var(--ink);
-}
-
-.languages a:active {
-  transform: var(--pressed);
-}
-
-/* The outline is only seen with the high contrast of Windows, which removes the backgrounds. */
-.current {
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(29 42 68 / 0.18);
-  outline: 1px solid transparent;
-}
-
-.code {
-  display: none;
-}
-
-@media (max-width: 43.75em) {
-  .short > * {
-    padding-inline: 0.6rem;
-  }
-
-  .short .code {
-    display: inline;
-  }
-
-  /* Hidden only from sight: a screen reader still says the whole name. */
-  .short .name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
 }
