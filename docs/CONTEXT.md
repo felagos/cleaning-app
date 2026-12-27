@@ -83,12 +83,10 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - Revisar las condiciones de Windows App Runtime, que va dentro del instalador, antes de publicarlo.
 - Comprar el certificado para firmar; se recomendó Certum Open Source en la nube. `make installer` ya firma la aplicación, el desinstalador y el instalador si `SIGN_THUMBPRINT` tiene la huella del certificado. Necesita `signtool`, del SDK de Windows, y tener abierta la sesión de SimplySign Desktop. Sin esa variable, el instalador sale sin firma.
 
-**Antes de publicar la landing (`landing/`)**
+**Landing (`landing/`)**
 
 - El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. La 0.3.1 ya está publicada, sin firma. No funciona hasta que el repositorio sea público. Tampoco «Ayuda y errores» ni la huella del instalador.
-- Elegir dónde se aloja. Necesita un servidor con Bun o Node encendido: no sirve un alojamiento de solo archivos, como GitHub Pages. Para compilarla hace falta el repositorio completo. Y, con el dominio, añadir la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir, ya preparada en `landing/public/img/share-{es,en}.png`.
-- Si el alojamiento guarda copias de las páginas, separar las de móvil y escritorio: el botón cambia. Next.js no deja añadir `User-Agent` a `Vary`.
-- Activar HSTS en el alojamiento, cuando haya HTTPS. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
+- Está en Vercel: https://cleaning-app-azure.vercel.app. Con otro dominio, se cambia `landing/core/site.ts`, de donde salen la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir. Vercel ya envía HSTS y no guarda copias de las páginas; si algún día las guardara, habría que separar las de móvil y escritorio, porque el botón cambia. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
 - Repetir las capturas si cambia la interfaz.
 - Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 130 MB de `shared/download`.
 - Lo que queda de la revisión está en [LANDING_REVIEW.md](LANDING_REVIEW.md).

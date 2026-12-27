@@ -17,7 +17,7 @@ Hecha el 26/12/2026 sobre el commit `58af343`, en `/es` y `/en`, a 1440, 800 y 3
 - [x] La versión 0.3.0 no existe en GitHub. Ya están publicadas la 0.3.0 y la 0.3.1, que es la que descarga la página.
 - [ ] El repositorio es privado: fallan la descarga, «Ver el código», «Código fuente» y «Licencia».
 - [ ] El instalador no está firmado.
-- [ ] No hay dominio ni alojamiento.
+- [x] No hay dominio ni alojamiento. Ahora está en https://cleaning-app-azure.vercel.app.
 
 ## Errores
 
@@ -75,7 +75,7 @@ Hecha el 26/12/2026 sobre el commit `58af343`, en `/es` y `/en`, a 1440, 800 y 3
 ### Prioridad baja
 
 - [x] **El tamaño de la descarga:** 129 MB el instalador 0.3.0 local. Tomar el dato del archivo final.
-- [ ] **Lo que depende del dominio:** `og:image`, dirección canónica, `hreflang`, `robots.txt` y `sitemap.xml`. Ya estaba previsto.
+- [x] **Lo que depende del dominio:** `og:image`, dirección canónica, `hreflang`, `robots.txt` y `sitemap.xml`. Ya estaba previsto.
 
 ## Lo que funciona bien
 
