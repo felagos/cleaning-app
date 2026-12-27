@@ -191,8 +191,21 @@ pub trait Uninstaller {
         gone: &dyn Fn() -> bool,
         stopped: &dyn Fn() -> bool,
     ) -> Result<(), Failure>;
-    /// Sends folders to the Recycle Bin. Returns those that are still in their place.
-    fn recycle(&self, folders: &[PathBuf]) -> Vec<PathBuf>;
+}
+
+/// A folder that could not be sent to the Recycle Bin.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stayed {
+    pub path: PathBuf,
+    /// It only failed for lack of rights, not because it is in use.
+    pub needs_administrator: bool,
+}
+
+/// Sends folders to the Recycle Bin, with the rights of the process that asks for it.
+pub trait Recycler {
+    /// Returns those that are still in their place.
+    fn recycle(&self, folders: &[PathBuf]) -> Vec<Stayed>;
+    fn is_there(&self, folder: &Path) -> bool;
 }
 
 /// How the elevated process hands back the result of a cleanup.

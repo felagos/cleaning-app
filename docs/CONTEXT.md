@@ -54,7 +54,7 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 - WinUI avisa de que el menú se ha cerrado antes de mostrar la ventana. `Environment::settled` ignora ese aviso; sin él, el menú arranca plegado.
 - Un cuadro de WinUI da el foco al primer control del contenido. En las preguntas sobre aplicaciones abiertas, los botones se activan un instante después para que Intro no cierre nada por error.
 - WinUI no agranda los títulos de sus cuadros, los avisos ni algunas flechas: la aplicación dibuja los suyos.
-- Si se deja que la operación de archivos de Windows pida permiso por su cuenta (`FOFX_SHOWELEVATIONPROMPT`), muestra antes otro cuadro, que se quedó esperando en la prueba. Por eso `recycle.rs` la abre ya como administrador.
+- Si se deja que la operación de archivos de Windows pida permiso por su cuenta (`FOFX_SHOWELEVATIONPROMPT`), muestra antes otro cuadro, que se quedó esperando en la prueba. Por eso las carpetas que lo necesitan las envía el proceso de administrador de la propia aplicación.
 - `windows-reactor` es una versión preliminar y está fijada: actualizarla puede cambiar la interfaz.
 - Las pruebas que cierran aplicaciones van con `--test-threads=1`: comparten el mismo programa falso.
 - El Explorador guarda los iconos en caché: puede mostrar uno antiguo aunque el archivo lleve el nuevo.

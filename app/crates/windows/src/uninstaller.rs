@@ -1,9 +1,9 @@
 //! Opens the uninstaller of a program, with the rights of the user, and finds out when it is over.
 
 use crate::com::Com;
-use crate::recycle::{is_plain_folder, recycle};
+use crate::recycle::{is_plain_folder, is_there, recycle};
 use cleaner_core::message::Message;
-use cleaner_core::ports::{Failure, Uninstaller};
+use cleaner_core::ports::{Failure, Recycler, Stayed, Uninstaller};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -131,9 +131,15 @@ impl Uninstaller for WindowsUninstaller {
         }
         Ok(())
     }
+}
 
-    fn recycle(&self, folders: &[PathBuf]) -> Vec<PathBuf> {
+impl Recycler for WindowsUninstaller {
+    fn recycle(&self, folders: &[PathBuf]) -> Vec<Stayed> {
         recycle(folders)
+    }
+
+    fn is_there(&self, folder: &Path) -> bool {
+        is_there(folder)
     }
 }
 

@@ -5,10 +5,10 @@
 
 mod search;
 
-use crate::area::{Mode, Proposal, ReversibleArea, identifier, is_identifier};
+use crate::area::{Mode, Proposal, ReversibleArea, identifier, is_identifier, one_of_each};
 use crate::change::{Action, Root, SERVICES, Step};
 use crate::message::Message;
-use crate::ports::{SysResult, System};
+use crate::ports::{SysResult, System, SystemError};
 use crate::uninstall;
 use std::path::PathBuf;
 
@@ -98,6 +98,12 @@ impl Leftover {
             Target::Service(n) => format!("servicio|{n}"),
         };
         Self { id: identifier(PREFIX, &source), kind, name, missing, target }
+    }
+
+    /// Windows ignores case in keys and paths.
+    fn is_same(&self, other: &Self) -> bool {
+        let text = |l: &Self| format!("{:?}", l.target).to_lowercase();
+        text(self) == text(other)
     }
 
     pub fn location(&self) -> Message {
@@ -209,18 +215,18 @@ impl ReversibleArea for Registry {
         sid: &str,
         system: &'a System,
     ) -> Box<dyn Iterator<Item = Proposal> + 'a> {
-        let mut leftovers = self.search(sid, system);
-        leftovers.retain(|r| ids.contains(&r.id));
-        if ids.iter().any(|id| leftovers.iter().all(|r| r.id != *id)) {
-            let mut others = uninstall::candidates(&self.places(sid, system).programs, system);
-            others.retain(|o| ids.contains(&o.id) && leftovers.iter().all(|r| r.id != o.id));
-            leftovers.append(&mut others);
+        let mut leftovers: Vec<Leftover> = Vec::new();
+        let others = uninstall::candidates(&self.places(sid, system).programs, system);
+        for r in self.search(sid, system).into_iter().chain(others).filter(|r| ids.contains(&r.id)) {
+            // Both searches may find the same thing.
+            if !leftovers.iter().any(|l| l.is_same(&r)) {
+                leftovers.push(r);
+            }
         }
-        let leftovers = leftovers.into_iter();
-        Box::new(leftovers.map(|r| Proposal {
-            steps: remove(&r.target, system).map_err(|e| e.reason()),
-            id: r.id,
-            name: r.name,
+        Box::new(one_of_each(leftovers, |r| &r.id).into_iter().map(|(r, repeated)| {
+            let steps =
+                if repeated { Err(SystemError::new("errors.sameIdentifier")) } else { remove(&r.target, system) };
+            Proposal { steps: steps.map_err(|e| e.reason()), id: r.id, name: r.name }
         }))
     }
 }

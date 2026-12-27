@@ -130,6 +130,10 @@ fn execute(
         Ok(_) => Err(Message::new("errors.noExactCopy")),
         Err(m) => Err(m),
     };
+    // The backup that is already there may be the only way back.
+    if store.open(operation, &proposal.id).is_ok() {
+        return Err(Message::new("errors.copyNotSaved"));
+    }
     let backups: Vec<Backup> = steps.iter().flatten().map(|p| p.backup.clone()).collect();
     store.save(&Entry {
         operation: operation.into(),
@@ -493,6 +497,16 @@ mod tests {
     }
 
     #[test]
+    fn a_backup_is_never_replaced() {
+        let m = Memory::default();
+        apply_to(&AREA, Mode::Disable, &m, "1", &["settings"]);
+        m.write(Root::Machine, r"A\B", "V", &RegValue::text("changed later")).unwrap();
+        let before = (m.snapshot(), m.history());
+        assert!(apply(&AREA, Mode::Disable, "1", "S-1-0", &["settings".into()], &m.system(), &m).is_err());
+        assert_eq!((m.snapshot(), m.history()), before);
+    }
+
+    #[test]
     fn a_damaged_backup_is_not_partly_restored() {
         let m = Memory::default();
         apply_to(&AREA, Mode::Disable, &m, "1", &["settings"]);
@@ -517,7 +531,7 @@ mod tests {
     #[test]
     fn a_new_area_needs_no_other_changes() {
         use crate::commands::{Command, parse_command, serve};
-        use crate::ports::{Cleaner, Mailbox};
+        use crate::ports::{Cleaner, Mailbox, Recycler, Stayed};
 
         struct Menu;
         impl ReversibleArea for Menu {
@@ -558,6 +572,14 @@ mod tests {
                 unreachable!()
             }
         }
+        impl Recycler for Nothing {
+            fn recycle(&self, _: &[std::path::PathBuf]) -> Vec<Stayed> {
+                unreachable!()
+            }
+            fn is_there(&self, _: &std::path::Path) -> bool {
+                unreachable!()
+            }
+        }
         impl Mailbox for Nothing {
             fn leave(&self, _: &str, _: crate::cleanup::Balance) -> TextResult<()> {
                 unreachable!()
@@ -573,7 +595,7 @@ mod tests {
         let before = m.snapshot();
         let request = |t: &str| {
             let command: Option<Command> = parse_command(&t.split(' ').map(Into::into).collect::<Vec<_>>(), AREAS);
-            serve(command.expect(t), &|_| m.system(), &m, &Nothing, &Nothing).unwrap();
+            serve(command.expect(t), &|_| m.system(), &m, &Nothing, &Nothing, &Nothing).unwrap();
         };
         request("--menu 1 S-1-0 menu-open");
         assert!(!m.exists(Root::User, r"Menu\Open") && m.history()[0].mode == Mode::Remove);

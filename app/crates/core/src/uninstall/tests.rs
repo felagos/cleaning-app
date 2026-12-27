@@ -24,6 +24,7 @@ fn places() -> Places {
         ]
         .map(p)
         .to_vec(),
+        protected: vec![p(on_drive!(r"Program Files"))],
         shared: vec![p(on_drive!(r"Program Files\Common Files"))],
         profile: Some(p(on_drive!(r"Users\me"))),
         windows: p(on_drive!(r"Windows")),
@@ -107,6 +108,40 @@ fn reads_how_each_program_is_removed() {
             ),
         ]
     );
+}
+
+/// The rest could be changed by any program, and opening them as administrator would give it those rights.
+#[test]
+fn only_uninstallers_nobody_else_can_change_are_protected() {
+    let m = Memory::default();
+    let entry = |root, list: &str, id: &str, command: &str| {
+        set(&m, root, &format!("{list}\\{id}"), "DisplayName", id);
+        set(&m, root, &format!("{list}\\{id}"), "UninstallString", command);
+    };
+    let good = on_drive!(r"Program Files\A\u.exe");
+    let elsewhere = [
+        on_drive!(r"ProgramData\A\u.exe"),
+        on_drive!(r"Windows\Temp\u.exe"),
+        on_drive!(r"Program Files\..\Users\me\u.exe"),
+        on_drive!(r"Program Files Other\u.exe"),
+    ];
+    for path in elsewhere.iter().chain([&good]) {
+        file(&m, path);
+    }
+    entry(Root::Machine, LIST, "good", good);
+    entry(Root::Machine, LIST, "msi", "MsiExec.exe /X{01234567-89ab-cdef-0123-456789abcdef}");
+    entry(Root::Machine, LIST, "winget", "winget uninstall x");
+    entry(Root::User, "Own", "of-the-user", good);
+    for (i, path) in elsewhere.iter().enumerate() {
+        entry(Root::Machine, LIST, &format!("other{i}"), path);
+    }
+    let mut places = places();
+    places.installed.push((Root::User, "Own".into()));
+    let programs = list(&places, &m.system());
+    assert_eq!(programs.len(), 8);
+    assert!(programs.iter().all(|p| matches!(p.removal, Removal::Command { .. })));
+    let protected: Vec<_> = programs.iter().filter(|p| p.is_protected).map(|p| p.name.as_str()).collect();
+    assert_eq!(protected, ["good", "msi"]);
 }
 
 #[test]

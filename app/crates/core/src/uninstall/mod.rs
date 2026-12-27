@@ -31,6 +31,8 @@ pub struct Places {
     pub run: Vec<(Root, String)>,
     /// Folders where programs create theirs.
     pub folders: Vec<PathBuf>,
+    /// Those of them where only an administrator can write.
+    pub protected: Vec<PathBuf>,
     /// Folders that never belong to a program, nor those that contain them.
     pub shared: Vec<PathBuf>,
     pub profile: Option<PathBuf>,
@@ -53,6 +55,7 @@ impl Places {
         let profile = s.declared_folder(&format!("{PROFILES}\\{sid}"), "ProfileImagePath");
         let data = s.declared_folder(PROFILES, "ProgramData");
         let programs = ["ProgramFilesDir", "ProgramFilesDir (x86)"].map(|v| s.declared_folder(&current, v));
+        let protected: Vec<_> = programs.into_iter().flatten().collect();
         let common = ["CommonFilesDir", "CommonFilesDir (x86)"].map(|v| s.declared_folder(&current, v));
         let own = ["Local", "LocalLow", "Roaming", r"Local\Programs"];
         let own = own.iter().filter_map(|f| Some(profile.as_ref()?.join("AppData").join(f)));
@@ -60,10 +63,14 @@ impl Places {
             installed: everywhere(&format!(r"{V}\Uninstall")),
             software: everywhere(""),
             run: everywhere(&format!(r"{V}\Run")),
-            folders: programs.into_iter().flatten().chain(data).chain(own).collect(),
+            folders: protected.iter().cloned().chain(data).chain(own).collect(),
             shared: common.into_iter().flatten().chain(s.declared_folder(PROFILES, "Public")).collect(),
+            protected,
             profile,
-            windows: PathBuf::from(s.programs.expand("%windir%")),
+            // The user can change the environment variable.
+            windows: s
+                .declared_folder(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "SystemRoot")
+                .unwrap_or_else(|| PathBuf::from(s.programs.expand("%windir%"))),
         }
     }
 }
@@ -97,6 +104,8 @@ pub struct Installed {
     /// The folder is written in its entry. Otherwise it was deduced from where its files are.
     declared: bool,
     pub removal: Removal,
+    /// Only an administrator can change what its uninstaller is, so it can be opened as administrator.
+    pub is_protected: bool,
     /// Others need it to work, such as the Visual C++ libraries.
     pub needed_by_others: bool,
     /// File with its icon and its position there, as written in its entry.
@@ -156,6 +165,11 @@ fn read(root: Root, key: String, id: &str, places: &Places, s: &System) -> Optio
     if let Some(name) = folder.as_deref().filter(|f| places.may_belong_to_a_program(f)).map(plain_name) {
         names.extend(Some(name).filter(|n| !names::is_generic(n) && !companies.contains(n)));
     }
+    let removal = if mark("NoRemove") { Removal::NotOffered } else { removal };
+    let is_protected = match &removal {
+        Removal::Command { program, .. } => root == Root::Machine && places.protects(program),
+        _ => false,
+    };
     Some(Installed {
         id: identifier("programa", &format!("{}|{key}", root.fingerprint())),
         needed_by_others: is_needed_by_others(&name),
@@ -163,7 +177,8 @@ fn read(root: Root, key: String, id: &str, places: &Places, s: &System) -> Optio
         date: text("InstallDate").and_then(|t| date(&t)),
         bytes: value("EstimatedSize").and_then(|v| v.as_number()).map_or(0, |kb| u64::from(kb) * 1024),
         visible: !mark("SystemComponent") && !update && (mark("WindowsInstaller") || text("UninstallString").is_some()),
-        removal: if mark("NoRemove") { Removal::NotOffered } else { removal },
+        removal,
+        is_protected,
         declared: is_declared,
         root,
         key,
@@ -319,8 +334,16 @@ fn is_reserved(name: &str) -> bool {
 }
 
 impl Places {
+    /// Whether only an administrator can write that file.
+    fn protects(&self, file: &Path) -> bool {
+        let is_clear = file.components().all(|c| c != Component::ParentDir);
+        // Any user can create files in the temporary folder of Windows.
+        let in_windows = is_inside(file, &self.windows) && !is_inside(file, &self.windows.join("Temp"));
+        is_clear && (in_windows || self.protected.iter().any(|p| is_inside(file, p)))
+    }
+
     /// Rules out what many share, whatever an entry says: some declare `Program Files` as their own.
-    fn may_belong_to_a_program(&self, folder: &Path) -> bool {
+    pub(crate) fn may_belong_to_a_program(&self, folder: &Path) -> bool {
         let mut components = folder.components();
         let has_drive = matches!(components.next(), Some(Component::Prefix(_)))
             && matches!(components.next(), Some(Component::RootDir));

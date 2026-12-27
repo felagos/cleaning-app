@@ -2,9 +2,8 @@
 
 use cleaner_core::area::{Mode, ReversibleArea};
 use cleaner_core::catalog::Catalog;
-use cleaner_core::change::Root;
 use cleaner_core::cleanup::{Balance, CleanupRequest};
-use cleaner_core::commands::{self, Areas, Command, code};
+use cleaner_core::commands::{self, Areas, Command, Recycled, code};
 use cleaner_core::engine::Entry;
 use cleaner_core::message::Message;
 use cleaner_core::ports::{Failure, HistoryStore as _, System, Uninstaller as _};
@@ -75,8 +74,8 @@ pub fn uninstall(p: &Installed, stopped: &dyn Fn() -> bool) -> Result<bool, Fail
     let Removal::Command { program, arguments } = &p.removal else {
         return Err(Failure::Other(Message::new("errors.notSupported")));
     };
-    // Any program can write there what to open. Without elevation, it could already do as much by itself.
-    if p.root == Root::User && is_admin() {
+    // Any program can change what the others open. Without elevation, it could already do as much by itself.
+    if is_admin() && !p.is_protected {
         return Err(Failure::Other(Message::new("errors.uninstallAsAdmin")));
     }
     for_current_user(|_, s| {
@@ -91,9 +90,12 @@ pub fn remains(p: &Installed) -> Vec<Remain> {
     for_current_user(|sid, s| uninstall::find(p, &REGISTRY, sid, s)).unwrap_or_default()
 }
 
-/// Sends folders to the Recycle Bin. Returns those that are still in their place.
-pub fn recycle(folders: &[PathBuf]) -> Vec<PathBuf> {
-    if folders.is_empty() { Vec::new() } else { WindowsUninstaller.recycle(folders) }
+/// Sends folders to the Recycle Bin. Windows asks for permission once, and only if some need it.
+pub fn recycle(folders: &[PathBuf]) -> Recycled {
+    match current_sid() {
+        Ok(sid) => commands::recycle(&Runas, &WindowsUninstaller, is_admin(), &sid, folders),
+        Err(e) => Recycled { left: folders.to_vec(), error: Some(Message::raw(e.message())) },
+    }
 }
 
 /// Date and time in words, by the clock of this machine.
@@ -114,11 +116,12 @@ pub fn serve() -> Option<i32> {
         return Some(code::NOT_ELEVATED);
     }
     // Regular users can write to some of these folders and could lead the deletion somewhere else.
-    if matches!(command, Command::Clean { .. }) && !refuse_untrusted_links() {
+    if matches!(command, Command::Clean { .. } | Command::Recycle { .. }) && !refuse_untrusted_links() {
         return Some(code::UNPROTECTED);
     }
     let cleaner = WindowsCleaner::for_this_machine();
-    let done = commands::serve(command, &|sid| system(sid), &History::of_this_machine(), &cleaner, &RegistryMailbox);
+    let history = History::of_this_machine();
+    let done = commands::serve(command, &|sid| system(sid), &history, &cleaner, &RegistryMailbox, &WindowsUninstaller);
     Some(if done.is_ok() { code::DONE } else { code::NO_HISTORY })
 }
 

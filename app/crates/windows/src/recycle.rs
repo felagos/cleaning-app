@@ -1,15 +1,18 @@
-//! Sends folders to the Recycle Bin, as Explorer does. Windows asks for permission by itself for those that
-//! need it, so this application never deletes them as administrator.
+//! Sends folders to the Recycle Bin, as Explorer does, with the rights of this process.
+//!
+//! Windows works with paths, so a folder that was checked may be somewhere else an instant later. That is why the
+//! elevated process does it itself, after `refuse_untrusted_links`, which only protects the process that asks for it.
+//! Letting a process of Windows do it as administrator would leave those links unguarded.
 
-use crate::apps::windows_of;
 use crate::com::Com;
 use crate::removal::without_links;
+use cleaner_core::ports::Stayed;
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI32, Ordering};
 use windows::Win32::Foundation::{E_ABORT, E_ACCESSDENIED};
-use windows::Win32::System::Com::{BIND_OPTS3, CLSCTX_ALL, CLSCTX_LOCAL_SERVER, CoCreateInstance, CoGetObject};
+use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
 use windows::Win32::UI::Shell::{
     COPYENGINE_E_ACCESS_DENIED_SRC, COPYENGINE_E_REQUIRES_ELEVATION, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI,
     FOF_SILENT, FOFX_ADDUNDORECORD, FOFX_RECYCLEONDELETE, FileOperation, IFileOperation, IFileOperationProgressSink,
@@ -109,28 +112,11 @@ pub fn is_plain_folder(path: &Path) -> bool {
     itself && without_links(path.into()).to_string_lossy().eq_ignore_ascii_case(&path.to_string_lossy())
 }
 
-/// The file operations of Windows. As administrator they run in a process of Windows, not in this one, and it asks the
-/// user for permission.
-fn operations(as_administrator: bool) -> Result<IFileOperation> {
-    if !as_administrator {
-        // SAFETY: COM is initialized on this thread.
-        return unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL) };
-    }
-    let name = HSTRING::from(format!("Elevation:Administrator!new:{{{FileOperation:?}}}"));
-    let own = windows_of(&[std::process::id()]);
-    let mut options = BIND_OPTS3::default();
-    options.Base.Base.cbStruct = size_of::<BIND_OPTS3>() as u32;
-    options.Base.dwClassContext = CLSCTX_LOCAL_SERVER.0 as _;
-    // So that the question goes in front of the window.
-    options.hwnd = own.first().copied().unwrap_or_default();
-    // SAFETY: COM is initialized on this thread, and the options declare their size and live during the call.
-    unsafe { CoGetObject(&name, Some((&raw const options).cast())) }
-}
-
-/// Sends them without showing anything. Returns how the last one went.
-fn send(folders: &[&PathBuf], as_administrator: bool) -> Result<HRESULT> {
+/// Sends it without showing anything. Returns how it went.
+fn send(folder: &Path) -> Result<HRESULT> {
     let _com = Com::init();
-    let operation = operations(as_administrator)?;
+    // SAFETY: COM is initialized on this thread.
+    let operation: IFileOperation = unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL)? };
     let result = Arc::new(AtomicI32::new(E_ABORT.0));
     let sink: IFileOperationProgressSink = OnlyToTheBin { result: result.clone() }.into();
     // SAFETY: COM objects owned by this thread, and texts that live during each call.
@@ -139,10 +125,8 @@ fn send(folders: &[&PathBuf], as_administrator: bool) -> Result<HRESULT> {
             FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT | FOFX_ADDUNDORECORD | FOFX_RECYCLEONDELETE,
         )?;
         operation.Advise(&sink)?;
-        for folder in folders {
-            let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(folder.as_os_str()), None)?;
-            operation.DeleteItem(&item, None)?;
-        }
+        let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(folder.as_os_str()), None)?;
+        operation.DeleteItem(&item, None)?;
         let done = operation.PerformOperations();
         // That of the folder says more than that of the whole.
         match HRESULT(result.load(Ordering::Relaxed)) {
@@ -158,17 +142,18 @@ fn needs_administrator(result: &Result<HRESULT>) -> bool {
     [E_ACCESSDENIED, COPYENGINE_E_REQUIRES_ELEVATION, COPYENGINE_E_ACCESS_DENIED_SRC].contains(&code)
 }
 
-/// Returns those that are still there. Windows asks for permission once, and only if some need it.
-pub fn recycle(folders: &[PathBuf]) -> Vec<PathBuf> {
-    let is_there = |f: &Path| std::fs::symlink_metadata(f).is_ok();
-    let plain = folders.iter().filter(|f| is_plain_folder(f));
+pub fn is_there(folder: &Path) -> bool {
+    std::fs::symlink_metadata(folder).is_ok()
+}
+
+/// Returns those that are still there. A link is never followed, not even to a folder further down.
+pub fn recycle(folders: &[PathBuf]) -> Vec<Stayed> {
     // One by one, to know why each one stays.
-    let denied: Vec<_> = plain.filter(|f| needs_administrator(&send(&[f], false)) && is_there(f)).collect();
-    if !denied.is_empty() {
-        // What counts is what is left, checked below.
-        let _ = send(&denied, true);
-    }
-    folders.iter().filter(|f| is_there(f)).cloned().collect()
+    let send_one = |f: &PathBuf| {
+        let needs_administrator = is_plain_folder(f) && needs_administrator(&send(f));
+        is_there(f).then(|| Stayed { path: f.clone(), needs_administrator })
+    };
+    folders.iter().filter_map(send_one).collect()
 }
 
 #[cfg(test)]
@@ -216,11 +201,45 @@ mod tests {
         let (used, free) = (folder("used"), folder("free"));
         let file = used.join("inside").join("file.txt");
         let open = fs::OpenOptions::new().read(true).share_mode(1).open(&file).unwrap();
-        assert_eq!(recycle(&[used.clone(), free.clone()]), std::slice::from_ref(&used));
+        let stayed = Stayed { path: used.clone(), needs_administrator: false };
+        assert_eq!(recycle(&[used.clone(), free.clone()]), [stayed]);
         assert!(file.exists());
         drop(open);
         fs::remove_dir_all(used).unwrap();
         assert!(empty_own(&free));
+    }
+
+    /// As if the folder had been replaced by a link right after checking it.
+    #[test]
+    #[ignore = "the protection covers the whole process: the next test runs it in another one"]
+    fn sends_through_a_link_in_a_protected_process() {
+        let f = folder("swapped");
+        let link = f.with_extension("link");
+        let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&f).output().unwrap();
+        let protected = crate::refuse_untrusted_links();
+        let sent = send(&link.join("inside"));
+        let kept = f.join("inside").join("file.txt").exists();
+        // What is not behind a link still goes.
+        let free = folder("protected");
+        let direct = recycle(std::slice::from_ref(&free)).is_empty() && empty_own(&free);
+        let _ = fs::remove_dir(&link);
+        let _ = fs::remove_dir_all(&f);
+        assert!(made.status.success() && protected && direct);
+        assert!(kept, "{sent:?}");
+    }
+
+    #[test]
+    fn a_link_that_appears_after_checking_is_not_followed() {
+        if crate::is_admin() {
+            eprintln!("skipped: links created by an administrator are trusted");
+            return;
+        }
+        let done = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "recycle::tests::sends_through_a_link_in_a_protected_process", "--ignored"])
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&done.stdout);
+        assert!(done.status.success() && text.contains("1 passed"), "{text}");
     }
 
     #[test]
@@ -229,7 +248,8 @@ mod tests {
         let link = f.with_extension("link");
         let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&f).output().unwrap();
         assert!(made.status.success());
-        assert_eq!(recycle(&[link.clone(), link.join("inside")]).len(), 2);
+        let stayed = recycle(&[link.clone(), link.join("inside")]);
+        assert!(stayed.len() == 2 && stayed.iter().all(|s| !s.needs_administrator));
         assert!(f.join("inside").join("file.txt").exists());
         fs::remove_dir(link).unwrap();
         fs::remove_dir_all(f).unwrap();

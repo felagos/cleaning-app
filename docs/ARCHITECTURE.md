@@ -52,8 +52,8 @@ A cleanup zone with an `app` (a browser, Discord or Visual Studio Code) cannot b
 
 - The window opens the uninstaller through `Uninstaller`, never the elevated process, and follows every process it opens, because many continue in a copy. It is over when its entry leaves the Windows list.
 - `uninstall::find` runs in the window with what was read before uninstalling. `Places::may_belong_to_a_program` rules out the folders many programs share, whatever an entry declares.
-- Registry entries belong to the `registry` area, with its `resto-…` identifiers. The elevated process looks them up in `uninstall::candidates`, so nothing that must stay may appear there.
-- Folders go through `recycle.rs`, which refuses to delete what does not fit in the Recycle Bin.
+- Registry entries belong to the `registry` area, with its `resto-…` identifiers. The elevated process looks them up in `uninstall::candidates`, so nothing that must stay may appear there. An identifier that names two things removes neither.
+- Folders go through `recycle.rs`, which refuses to delete what does not fit in the Recycle Bin. `commands::recycle` first tries with the rights of the user. Those that need more go to the elevated process (`--recycle`), which refuses the links of regular users and applies `may_belong_to_a_program` again, because any program can ask for it.
 - Icons are read after the list is on the screen. `uninstall::icon` tries the entry, Windows Installer, a program of its folder named after it and its uninstaller, in that order. Without any, the page draws a generic one.
 
 ## Language

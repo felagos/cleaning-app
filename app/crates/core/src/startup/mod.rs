@@ -3,7 +3,7 @@
 //! Disabling uses the same registry data as Task Manager (`StartupApproved`), so both always show the
 //! same thing. Removing deletes the entry, never the program.
 
-use crate::area::{Mode, Proposal, ReversibleArea, identifier, is_identifier};
+use crate::area::{Mode, Proposal, ReversibleArea, identifier, is_identifier, one_of_each};
 use crate::change::{Action, Backup, RegValue, Root, Step};
 use crate::ports::{FileState, SysResult, System, SystemError};
 use crate::programs::program_of;
@@ -159,10 +159,11 @@ impl ReversibleArea for Startup {
         sid: &str,
         system: &'a System,
     ) -> Box<dyn Iterator<Item = Proposal> + 'a> {
-        let entries = self.list(sid, system).into_iter().filter(|e| ids.contains(&e.id));
-        Box::new(entries.map(move |e| {
+        let entries = self.list(sid, system).into_iter().filter(|e| ids.contains(&e.id)).collect();
+        Box::new(one_of_each(entries, |e: &Entry| &e.id).into_iter().map(move |(e, repeated)| {
             Proposal {
                 steps: match mode {
+                    _ if repeated => Err(SystemError::new("errors.sameIdentifier")),
                     Mode::Disable => disable(&e, system),
                     Mode::Remove => remove(&e, system),
                     Mode::Enable => enable(&e, system),

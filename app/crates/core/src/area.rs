@@ -81,9 +81,28 @@ pub fn is_identifier(prefix: &str, text: &str) -> bool {
         .is_some_and(|h| h.len() == 16 && h.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
+/// The first of each identifier, and whether it also belongs to another one. As anyone can look for two texts with the
+/// same identifier, one that names several things does not say which of them the user chose.
+pub(crate) fn one_of_each<T>(items: Vec<T>, id: impl Fn(&T) -> &str) -> Vec<(T, bool)> {
+    let mut found: Vec<(T, bool)> = Vec::new();
+    for item in items {
+        match found.iter_mut().find(|(f, _)| id(f) == id(&item)) {
+            Some((_, repeated)) => *repeated = true,
+            None => found.push((item, false)),
+        }
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_identifier_of_several_things_is_noticed() {
+        let items = vec![("a", 1), ("b", 2), ("a", 3)];
+        assert_eq!(one_of_each(items, |i| i.0), [(("a", 1), true), (("b", 2), false)]);
+    }
 
     #[test]
     fn identifiers_are_stable_and_valid() {

@@ -426,14 +426,15 @@
     "shortcutTooLarge": "The shortcut is too large to save a copy.",
     "shortcutChanged": "The shortcut changed while it was being removed and was not touched.",
     "serviceCopyIncomplete": "The saved copy of the service is incomplete.",
+    "sameIdentifier": "It was not touched: another item has the same identifier, and there is no telling which one you chose.",
     "historyUnreadable": "The history could not be read.",
     "historyUnavailable": "The history could not be used.",
     "copyNotSaved": "The copy could not be saved.",
     "resultUnreadable": "The result could not be read.",
     "elevatedHistory": "The copy in the history could not be saved or read. The process stopped there.",
-    "elevatedUnprotected": "Nothing was deleted: this version of Windows does not offer the protection against redirected folders that cleaning as administrator needs. Update Windows and try again.",
+    "elevatedUnprotected": "Nothing was deleted: this version of Windows does not offer the protection against redirected folders that deleting as administrator needs. Update Windows and try again.",
     "elevatedCode": "The elevated process ended with code {{code}}.",
-    "uninstallAsAdmin": "You opened this application as administrator, and Windows does not protect the uninstall command of this program. Open it normally and try again."
+    "uninstallAsAdmin": "You opened this application as administrator, and any program could have changed the uninstaller of this one. Open it normally and try again."
   },
   "catalog": {
     "StiSvc": {

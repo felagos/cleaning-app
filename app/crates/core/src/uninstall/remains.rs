@@ -123,7 +123,7 @@ fn entry(p: &Installed) -> Leftover {
 }
 
 /// Everything in the registry that may be removed after uninstalling something. The elevated process looks up here the
-/// identifiers it is given, so it must not contain anything of Windows or of an installed program.
+/// identifiers it is given, so it must not contain anything of Windows or that has the name of an installed program.
 pub(crate) fn candidates(places: &Places, s: &System) -> Vec<Leftover> {
     let programs = every(places, s);
     let mut found: Vec<_> = programs.iter().filter(|p| p.removal == Removal::Missing).map(entry).collect();
