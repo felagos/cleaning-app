@@ -99,10 +99,7 @@ impl Sources {
     /// Paths come from keys only an administrator can change, because the elevated process uses them
     /// too.
     fn from_windows(sid: &str, s: &System) -> Self {
-        let folder = |key: &str, value: &str| {
-            let text = s.registry.read(Root::Machine, key, value).ok()??.as_text()?;
-            Some(PathBuf::from(s.programs.expand(&text)))
-        };
+        let folder = |key: &str, value: &str| s.declared_folder(key, value);
         let profile = folder(&format!("{PROFILES}\\{sid}"), "ProfileImagePath")
             .map(|r| (Root::User, r.join(r"AppData\Roaming").join(FOLDER)));
         let common = folder(PROFILES, "ProgramData").map(|r| (Root::Machine, r.join(FOLDER)));

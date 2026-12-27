@@ -12,6 +12,7 @@ use cleaner_core::ports::Failure;
 use cleaner_core::preferences::Preferences;
 use cleaner_i18n::{message, set_language, tr};
 use std::collections::HashMap;
+use std::path::PathBuf;
 use windows_reactor::{ComboBox, ElementRef, Expander, View};
 
 pub struct Notice {
@@ -91,6 +92,8 @@ pub struct Stop {
     pub action: fn() -> Msg,
     /// It was already pressed.
     pub asked: bool,
+    /// Translation key of its button.
+    pub label: &'static str,
 }
 
 /// Window state that pages can see and change.
@@ -232,6 +235,33 @@ impl Environment {
         self.request(refs, Task::Undo, machine::request_undo, cx);
     }
 
+    /// Reads everything again, after something this application did not do itself.
+    pub fn reload(&self, cx: &Cc) {
+        let loaders = self.loaders.clone();
+        let _ = cx.spawn_background(move |_| Msg::Loaded(loaders.iter().filter_map(|l| l()).collect()));
+    }
+
+    /// Sends folders to the Recycle Bin and removes registry entries, keeping a backup.
+    pub fn remove_remains(&mut self, folders: Vec<PathBuf>, ids: Vec<String>, cx: &Cc) {
+        if self.busy || folders.is_empty() && ids.is_empty() {
+            return;
+        }
+        self.start("remains.removing", "remains.removingDetail");
+        let operation = new_operation();
+        let loaders = self.loaders.clone();
+        let _ = cx.spawn_background(move |_| {
+            // Folders go first: what pointed to them is broken from then on, and that is what the entries are.
+            let left = machine::recycle(&folders);
+            let entries = (!ids.is_empty()).then(|| {
+                let refs: Vec<_> = ids.iter().map(|id| format!("{operation}/{id}")).collect();
+                let done = machine::request_change(&machine::REGISTRY, Mode::Remove, &operation, &ids);
+                notice_for(done, &refs, Task::Remove)
+            });
+            let notice = with_folders(entries, folders.len(), &left);
+            Msg::Finished(notice, loaders.iter().filter_map(|l| l()).collect())
+        });
+    }
+
     fn request(
         &mut self,
         refs: Vec<String>,
@@ -318,6 +348,32 @@ fn summary(entries: &Result<Vec<Entry>, Message>, refs: &[String], task: Task) -
     Notice { undo: can_undo, ..Notice::new(severity, title, lines.join("\n")) }
 }
 
+/// Adds to the result of the entries, if any, that of the folders.
+fn with_folders(entries: Option<Notice>, total: usize, left: &[PathBuf]) -> Notice {
+    if total == 0 {
+        return entries.unwrap_or_else(|| Notice::new(Severity::Information, tr!("notice.nothingChanged"), ""));
+    }
+    let moved = total - left.len();
+    let mut lines = Vec::new();
+    if moved > 0 {
+        lines.push(tr!("remains.moved", count = moved));
+    }
+    if !left.is_empty() {
+        lines.push(tr!("remains.notMoved", count = left.len()));
+        lines.extend(left.iter().map(|f| f.display().to_string()));
+    }
+    let all_done = left.is_empty() && entries.as_ref().is_none_or(|n| n.severity == Severity::Success);
+    let undo = entries.map(|n| {
+        lines.push(n.message);
+        n.undo
+    });
+    let (severity, title) = match (all_done, moved) {
+        (true, _) => (Severity::Success, tr!("notice.applied")),
+        _ => (Severity::Warning, tr!("notice.incomplete")),
+    };
+    Notice { undo: undo.unwrap_or_default(), ..Notice::new(severity, title, lines.join("\n")) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -342,5 +398,19 @@ mod tests {
         assert_eq!(summary(&entries, &refs, Task::Remove).undo, ["1/a"], "neither what failed nor other changes");
         let undone = Ok(vec![entry("a", Situation::Undone)]);
         assert!(summary(&undone, &refs[..1], Task::Undo).undo.is_empty());
+    }
+
+    #[test]
+    fn folders_and_entries_share_a_notice() {
+        let done = || Notice { undo: vec!["1/a".into()], ..Notice::new(Severity::Success, "", "entries") };
+        let all = with_folders(Some(done()), 2, &[]);
+        assert_eq!((all.severity, all.undo.len()), (Severity::Success, 1));
+        assert!(all.message.ends_with("entries"));
+        let some = with_folders(Some(done()), 2, &["C:\\x".into()]);
+        assert_eq!((some.severity, some.undo.len()), (Severity::Warning, 1), "the entries can still be undone");
+        let rejected = Notice::new(Severity::Information, "", "");
+        assert_eq!(with_folders(Some(rejected), 1, &[]).severity, Severity::Warning);
+        assert_eq!(with_folders(None, 1, &[]).severity, Severity::Success);
+        assert_eq!(with_folders(Some(done()), 0, &[]).message, "entries");
     }
 }

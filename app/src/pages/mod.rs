@@ -3,6 +3,7 @@
 mod catalog;
 mod cleanup;
 mod history;
+mod programs;
 mod registry;
 mod settings;
 mod startup;
@@ -21,6 +22,7 @@ pub fn all_pages() -> Vec<Box<dyn DynPage>> {
         Box::new(summary::SummaryPage),
         Box::new(cleanup::CleanupPage::default()),
         Box::new(registry::RegistryPage::default()),
+        Box::new(programs::ProgramsPage::default()),
         Box::new(catalog::CatalogPage::default()),
         Box::new(startup::StartupPage::default()),
         Box::new(history::HistoryPage::default()),

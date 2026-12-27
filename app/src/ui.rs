@@ -402,7 +402,7 @@ pub fn working(work: &Work, stop: Option<Callback<()>>, stacked: bool) -> Border
         paragraph(&work.detail),
     ));
     let button = work.stop.as_ref().zip(stop).map(|(stop, on_click)| {
-        Button::new().is_enabled(!stop.asked).on_click(on_click).content(paragraph(tr!("cleanup.stop"))).into()
+        Button::new().is_enabled(!stop.asked).on_click(on_click).content(paragraph(tr!(stop.label))).into()
     });
     frame(beside(text, button, stacked))
 }

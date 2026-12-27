@@ -28,6 +28,18 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 24/12/2026 | Los navegadores se quedan cerrados al terminar | Se descartó reabrirlos |
 | 25/12/2026 | La misma pregunta para Discord y VS Code | Antes solo decía «Ciérralas antes» |
 
+## Desinstalar programas
+
+| Fecha | Decisión | Motivo o alternativa descartada |
+|---|---|---|
+| 26/12/2026 | Página «Programas», solo con los de escritorio y de uno en uno | Se eligió así. Se descartaron las aplicaciones de Store, una cola y la desinstalación en silencio, que esconde preguntas como la de conservar los datos |
+| 26/12/2026 | Las carpetas que deja un programa van a la Papelera | Que un nombre coincida no prueba de quién es la carpeta. Lo que Windows no pueda enviar a la Papelera se queda en su sitio: nunca se borra del todo |
+| 26/12/2026 | Dos grupos, «Seguros» y «Posibles», con el motivo de cada resto | Revo usa tres niveles de búsqueda, que no dicen por qué aparece cada cosa |
+| 26/12/2026 | El desinstalador se abre con los permisos del usuario | Cualquier programa puede cambiar esa orden en el registro del usuario. Si necesita más permisos, los pide él. Con la ventana abierta como administrador, esos programas no se desinstalan |
+| 26/12/2026 | El proceso de administrador no sabe qué programa se desinstaló | Busca él mismo las claves que se pueden quitar y solo se fía del identificador, como en lo demás. La propuesta era pasarle los datos del programa |
+| 26/12/2026 | De las carpetas se encarga Windows, que pide permiso si hace falta | El proceso de administrador no borra por ruta. Es lo mismo que hace el Explorador |
+| 26/12/2026 | Sin punto de restauración, desinstalación forzada por nombre ni registros descargados | Es lento y ya hay copia y Papelera; lo segundo falla con facilidad, y lo tercero necesita la red |
+
 ## Interfaz
 
 | Fecha | Decisión | Motivo o alternativa descartada |

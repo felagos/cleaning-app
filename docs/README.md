@@ -4,7 +4,7 @@
 
 ## English
 
-A native Windows 11 app to turn off services, telemetry and AI features, manage the programs that open at startup, and clean up files, traces and broken registry entries. It shows what you lose before each change, and what it changes in Windows can be undone. Deleted files and traces cannot be recovered.
+A native Windows 11 app to turn off services, telemetry and AI features, manage the programs that open at startup, uninstall programs and review what they leave behind, and clean up files, traces and broken registry entries. It shows what you lose before each change, and what it changes in Windows can be undone. Deleted files and traces cannot be recovered.
 
 It works offline and does not collect or send any data.
 
@@ -15,7 +15,7 @@ It works offline and does not collect or send any data.
 
 ## Español
 
-Aplicación nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas que se abren al iniciar sesión y limpia archivos, rastros y entradas rotas del registro. Antes de cada cambio muestra qué pierdes, y lo que cambia en Windows se puede deshacer. Los archivos y rastros borrados no se pueden recuperar.
+Aplicación nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas que se abren al iniciar sesión, desinstala programas y revisa lo que dejan, y limpia archivos, rastros y entradas rotas del registro. Antes de cada cambio muestra qué pierdes, y lo que cambia en Windows se puede deshacer. Los archivos y rastros borrados no se pueden recuperar.
 
 Funciona sin conexión y no recopila ni envía ningún dato.
 

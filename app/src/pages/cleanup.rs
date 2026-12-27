@@ -110,7 +110,11 @@ fn describe(section: Section, now: &Moment, stopping: bool) -> Work {
         detail,
         share: started.then(|| now.done as f64 / now.total as f64),
         // The elevated process cannot be stopped from here.
-        stop: started.then_some(Stop { action: || msg::<CleanupPage>(Action::Stop), asked: stopping }),
+        stop: started.then_some(Stop {
+            action: || msg::<CleanupPage>(Action::Stop),
+            asked: stopping,
+            label: "cleanup.stop",
+        }),
     }
 }
 

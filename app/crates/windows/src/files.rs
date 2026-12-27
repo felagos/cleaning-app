@@ -1,4 +1,5 @@
 use crate::error::translate;
+use crate::recycle::is_plain_folder;
 use cleaner_core::ports::{Child, FileState, Files, SysResult, SystemError};
 use std::fs::{File, OpenOptions};
 use std::io::{Read as _, Write as _};
@@ -34,6 +35,18 @@ impl Files for WindowsFiles {
                 })
             })
             .collect()
+    }
+
+    fn folder_size(&self, folder: &Path) -> Option<u64> {
+        fn walk(s: &WindowsFiles, folder: &Path) -> u64 {
+            let children = s.children_of(folder).into_iter().filter(|c| !c.is_link);
+            children
+                .map(|c| if c.is_folder { walk(s, &c.path) } else { c.path.metadata().map_or(0, |m| m.len()) })
+                .sum()
+        }
+        // The state is asked first, so that a network path is not even tried.
+        let is_there = file_state_of(folder) == FileState::Exists && is_plain_folder(folder);
+        is_there.then(|| walk(self, folder))
     }
 
     fn read_shortcut(&self, path: &Path) -> SysResult<Vec<u8>> {

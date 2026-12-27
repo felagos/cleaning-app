@@ -12,11 +12,13 @@ mod files;
 mod history;
 mod preferences;
 mod programs;
+mod recycle;
 mod registry;
 mod removal;
 mod services;
 mod sqlite;
 mod tasks;
+mod uninstaller;
 
 pub use apps::WindowsApps;
 pub use cleaner::{Bases, WindowsCleaner};
@@ -25,6 +27,7 @@ pub use elevation::{Runas, current_sid, is_admin};
 pub use history::{History, RegistryMailbox};
 pub use preferences::{UserPreferences, windows_language};
 pub use removal::refuse_untrusted_links;
+pub use uninstaller::{WindowsUninstaller, open_folder};
 
 use cleaner_core::ports::System;
 use std::rc::Rc;

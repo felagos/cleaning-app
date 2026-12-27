@@ -21,6 +21,7 @@ dependencies = [
  "cleaner-core",
  "serde_json",
  "windows",
+ "windows-core",
  "windows-link",
  "windows-registry",
 ]

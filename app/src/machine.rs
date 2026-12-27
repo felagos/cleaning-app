@@ -2,16 +2,21 @@
 
 use cleaner_core::area::{Mode, ReversibleArea};
 use cleaner_core::catalog::Catalog;
+use cleaner_core::change::Root;
 use cleaner_core::cleanup::{Balance, CleanupRequest};
 use cleaner_core::commands::{self, Areas, Command, code};
 use cleaner_core::engine::Entry;
 use cleaner_core::message::Message;
-use cleaner_core::ports::{Failure, HistoryStore as _, System};
+use cleaner_core::ports::{Failure, HistoryStore as _, System, Uninstaller as _};
 use cleaner_core::registry::Registry;
 use cleaner_core::startup::Startup;
-use cleaner_windows::{History, RegistryMailbox, Runas, current_sid, is_admin, refuse_untrusted_links, system};
+use cleaner_core::uninstall::{self, Installed, Remain, Removal};
+use cleaner_windows::{
+    History, RegistryMailbox, Runas, WindowsUninstaller, current_sid, is_admin, refuse_untrusted_links, system,
+};
+use std::path::PathBuf;
 
-pub use cleaner_windows::{UserPreferences, WindowsApps, WindowsCleaner, windows_language};
+pub use cleaner_windows::{UserPreferences, WindowsApps, WindowsCleaner, open_folder, windows_language};
 
 pub static CATALOG: Catalog = Catalog::WINDOWS;
 pub static STARTUP: Startup = Startup::WINDOWS;
@@ -44,6 +49,40 @@ pub fn request_undo(references: &[String]) -> Result<(), Failure> {
 
 pub fn request_cleanup(operation: &str, requests: &[CleanupRequest]) -> Result<Balance, Failure> {
     commands::request_cleanup(&Runas, &RegistryMailbox, operation, requests)
+}
+
+/// Installed programs, except this one: it cannot uninstall itself while it is open.
+pub fn programs() -> Vec<Installed> {
+    let own = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.to_string_lossy().to_lowercase()));
+    let mut programs = for_current_user(uninstall::of_windows).unwrap_or_default();
+    programs.retain(|p| p.folder.as_ref().is_none_or(|f| Some(f.to_string_lossy().to_lowercase()) != own));
+    programs
+}
+
+/// Opens the uninstaller of a program and waits. Returns whether the program is no longer in the list.
+pub fn uninstall(p: &Installed, stopped: &dyn Fn() -> bool) -> Result<bool, Failure> {
+    let Removal::Command { program, arguments } = &p.removal else {
+        return Err(Failure::Other(Message::new("errors.notSupported")));
+    };
+    // Any program can write there what to open. Without elevation, it could already do as much by itself.
+    if p.root == Root::User && is_admin() {
+        return Err(Failure::Other(Message::new("errors.uninstallAsAdmin")));
+    }
+    for_current_user(|_, s| {
+        let gone = || !s.registry.exists(p.root, &p.key);
+        WindowsUninstaller.run(program, arguments, &gone, stopped).map(|()| gone())
+    })
+    .map_err(Failure::Other)?
+}
+
+/// What a program left. It must have been read before uninstalling it.
+pub fn remains(p: &Installed) -> Vec<Remain> {
+    for_current_user(|sid, s| uninstall::find(p, &REGISTRY, sid, s)).unwrap_or_default()
+}
+
+/// Sends folders to the Recycle Bin. Returns those that are still in their place.
+pub fn recycle(folders: &[PathBuf]) -> Vec<PathBuf> {
+    if folders.is_empty() { Vec::new() } else { WindowsUninstaller.recycle(folders) }
 }
 
 /// Date and time in words, by the clock of this machine.

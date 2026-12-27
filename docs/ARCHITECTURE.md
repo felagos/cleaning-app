@@ -46,6 +46,15 @@ A cleanup zone with an `app` (a browser, Discord or Visual Studio Code) cannot b
 - `apps.rs` closes them as a user would. It only ends the process if the user marked the box to force it.
 - `browser_history.rs` deletes files in Chrome, Edge and Brave. Firefox keeps history and bookmarks in the same database, so it is edited with the SQLite that comes with Windows, over a temporary copy to go back to if the bookmarks do not match.
 
+## Uninstalling programs
+
+`uninstall` reads the installed programs and looks for what one left. It changes nothing by itself:
+
+- The window opens the uninstaller through `Uninstaller`, never the elevated process, and follows every process it opens, because many continue in a copy. It is over when its entry leaves the Windows list.
+- `uninstall::find` runs in the window with what was read before uninstalling. `Places::may_belong_to_a_program` rules out the folders many programs share, whatever an entry declares.
+- Registry entries belong to the `registry` area, with its `resto-…` identifiers. The elevated process looks them up in `uninstall::candidates`, so nothing that must stay may appear there.
+- Folders go through `recycle.rs`, which refuses to delete what does not fit in the Recycle Bin.
+
 ## Language
 
 Code, comments and tests are in English. Nothing the user reads is written in the code: it goes in `app/crates/i18n/locales/es.json` and `en.json`, in the i18next file format (nested keys, `{{data}}`, and `_one`/`_other` chosen by `count`). They are embedded in the executable.

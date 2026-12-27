@@ -9,6 +9,7 @@ publish = false
 [dependencies]
 cleaner-core = { path = "../core" }
 serde_json = "1"
+windows-core = "0.101.0"
 windows-link = "0.101.0"
 windows-registry = "0.101.0"
 

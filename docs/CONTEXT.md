@@ -4,7 +4,7 @@ Punto de partida para quien retome el proyecto, sea una persona o un asistente. 
 
 ## Qué es
 
-«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.3.2, licencia GPL-3.0.
+«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio, desinstala programas y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.3.2, licencia GPL-3.0.
 
 ## Dónde está cada cosa
 
@@ -76,6 +76,12 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - La copia temporal de `places.sqlite` (`browser_history.rs`) debería crearse solo si no existe. Importa si la ventana se abre como administrador.
 - La Papelera en unidades creadas con `subst` podría omitir elementos desde `ff8a5c7`.
 
+**Desinstalar programas**
+
+- Buscar restos de programas que se desinstalaron antes, sin esta aplicación. Se dejó para después porque es lo que más puede equivocarse: una carpeta que no corresponde a nada instalado puede ser de un programa portátil.
+- Comprobar si Windows envía a la Papelera una carpeta de Archivos de programa pidiendo permiso. Si no puede, la carpeta se queda en su sitio y la app lo dice.
+- `cargo run --example programs [nombre]` enseña lo que se ofrecería para cada programa, sin cambiar nada. Sirve para buscar falsos positivos al cambiar las reglas.
+
 **Por decidir**
 
 - Ver todo lo que arranca con Windows (servicios automáticos y tareas programadas), con opción de activar y desactivar. Falta elegir: ampliar «Inicio» o crear otra página; qué hacer con lo que es de Windows; y si se pueden cambiar los servicios de otros programas, que hoy no se tocan. Se recomendó ampliar «Inicio», mostrar lo de Windows sin poder cambiarlo y avisar del riesgo en lo ajeno.
@@ -87,6 +93,7 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 - El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. Funciona desde que el repositorio es público. La 0.3.1 está publicada, sin firma.
 - Está en Vercel: https://cleaning-app-tau-six.vercel.app. Con otro dominio, se cambia `landing/core/site.ts`, de donde salen la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir. Vercel ya envía HSTS y no guarda copias de las páginas; si algún día las guardara, habría que separar las de móvil y escritorio, porque el botón cambia. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
+- Las capturas no tienen todavía «Programas» en el menú, ni la landing lo menciona.
 - Repetir las capturas si cambia la interfaz, también las reducidas: sus anchos están en `landing/shared/capture/capture.tsx` y van en el nombre del archivo. `bun test` falla si falta o sobra alguna, pero no si está anticuada. Las `-n` son los detalles del móvil: ventana de 656 a 696 px de ancho, tema claro y texto al 200 %, con una copia de la app que guarda sus preferencias en otra clave; después se recortan, y el acento se pasa a azul.
 - Al actualizar Next.js, comprobar que Lighthouse no vuelve a avisar de «Legacy JavaScript»: `landing/polyfills.js` sustituye un archivo interno suyo.
 - Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 3 MB de `shared/download`.
@@ -99,6 +106,7 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 - La limpieza como administrador con las protecciones nuevas, y el borrado en memorias USB, que usa otro método.
 - Borrar el historial de Chrome, Edge y Brave reales, y cerrar esas aplicaciones, Discord o VS Code. Se probó con programas falsos y con un perfil de prueba de Firefox.
+- Desinstalar un programa real y quitar del registro lo que deja. Se probó en la ventana con un programa falso, enviando sus carpetas a la Papelera; quitar claves se probó solo en las pruebas automáticas.
 - «Volver a activar» con permiso de administrador, y con aplicaciones de Microsoft Store.
 - El instalador en un equipo sin Windows App Runtime. La descarga se probó con una variante sin permisos de administrador que lo daba por ausente, sin llegar a instalarlo.
 - Narrador y temas de contraste alto, revisados por una persona.

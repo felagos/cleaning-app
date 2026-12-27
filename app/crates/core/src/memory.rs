@@ -8,7 +8,7 @@ use crate::ports::{
     System, SystemError, Tasks,
 };
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -225,7 +225,7 @@ impl Tasks for Memory {
 
 impl Files for Memory {
     fn status(&self, path: &Path) -> FileState {
-        match (path.is_absolute(), self.0.files.borrow().contains_key(path)) {
+        match (path.is_absolute(), self.0.files.borrow().keys().any(|f| f.starts_with(path))) {
             (false, _) => FileState::Unchecked,
             (true, true) => FileState::Exists,
             (true, false) => FileState::Missing,
@@ -234,16 +234,28 @@ impl Files for Memory {
 
     fn children_of(&self, folder: &Path) -> Vec<Child> {
         let files = self.0.files.borrow();
-        let children_of = files.keys().filter(|r| r.parent() == Some(folder));
-        children_of
-            .map(|r| Child {
-                path: r.clone(),
-                name: r.file_name().unwrap_or_default().to_string_lossy().into_owned(),
-                is_regular_file: true,
-                is_folder: false,
+        // A folder exists while it has something inside.
+        let children: BTreeSet<PathBuf> = files
+            .keys()
+            .filter_map(|f| f.strip_prefix(folder).ok()?.components().next())
+            .map(|c| folder.join(c))
+            .collect();
+        children
+            .into_iter()
+            .map(|path| Child {
+                name: path.file_name().unwrap_or_default().to_string_lossy().into_owned(),
+                is_regular_file: files.contains_key(&path),
+                is_folder: !files.contains_key(&path),
                 is_link: false,
+                path,
             })
             .collect()
+    }
+
+    fn folder_size(&self, folder: &Path) -> Option<u64> {
+        let files = self.0.files.borrow();
+        let inside: Vec<_> = files.iter().filter(|(f, _)| f.starts_with(folder) && *f != folder).collect();
+        (!inside.is_empty()).then(|| inside.iter().map(|(_, b)| b.len() as u64).sum())
     }
 
     fn read_shortcut(&self, path: &Path) -> SysResult<Vec<u8>> {

@@ -112,6 +112,8 @@ pub struct Child {
 pub trait Files {
     fn status(&self, path: &Path) -> FileState;
     fn children_of(&self, folder: &Path) -> Vec<Child>;
+    /// What a folder takes up. `None` if there is none at that path, or if it is or goes through a link.
+    fn folder_size(&self, folder: &Path) -> Option<u64>;
     /// Content of a shortcut. Fails if the path actually leads somewhere else.
     fn read_shortcut(&self, path: &Path) -> SysResult<Vec<u8>>;
     /// Only deletes it if it still has the expected content.
@@ -175,6 +177,20 @@ pub trait Apps {
     /// Closes it and waits a little. Returns whether it ended up closed. Forcing it may lose what was
     /// not saved, so it is only for when the user asks for it.
     fn close(&self, app: App, force: bool) -> bool;
+}
+
+/// What the user asks to do with a program. It is done with their own rights: Windows or the program ask for more.
+pub trait Uninstaller {
+    /// Opens it and waits until `gone`, until nothing of what it opened is left running or until `stopped`.
+    fn run(
+        &self,
+        program: &Path,
+        arguments: &str,
+        gone: &dyn Fn() -> bool,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<(), Failure>;
+    /// Sends folders to the Recycle Bin. Returns those that are still in their place.
+    fn recycle(&self, folders: &[PathBuf]) -> Vec<PathBuf>;
 }
 
 /// How the elevated process hands back the result of a cleanup.

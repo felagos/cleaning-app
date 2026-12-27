@@ -9,6 +9,7 @@ use crate::area::{Mode, Proposal, ReversibleArea, identifier, is_identifier};
 use crate::change::{Action, Root, SERVICES, Step};
 use crate::message::Message;
 use crate::ports::{SysResult, System};
+use crate::uninstall;
 use std::path::PathBuf;
 
 /// Part of the stored identifiers: it cannot be translated.
@@ -23,9 +24,14 @@ pub enum LeftoverKind {
     Sounds,
     Help,
     Services,
+    /// What a program stored for itself. It is only offered after uninstalling it, not in the general search.
+    Settings,
+    /// It opened when signing in. In the general search, it belongs to the startup page.
+    Startup,
 }
 
 impl LeftoverKind {
+    /// Those of the general search.
     pub const ALL: [Self; 7] = [
         Self::Services,
         Self::Uninstallers,
@@ -46,6 +52,8 @@ impl LeftoverKind {
             Self::Sounds => "sounds",
             Self::Help => "help",
             Self::Services => "services",
+            Self::Settings => "settings",
+            Self::Startup => "startup",
         }
     }
 
@@ -82,7 +90,7 @@ pub struct Leftover {
 }
 
 impl Leftover {
-    fn new(kind: LeftoverKind, name: String, missing: String, target: Target) -> Self {
+    pub(crate) fn new(kind: LeftoverKind, name: String, missing: String, target: Target) -> Self {
         let source = match &target {
             Target::RegKey { root, key } => format!("{}|{key}", root.fingerprint()),
             Target::RegValue { root, key, value } => format!("{}|{key}|{value}", root.fingerprint()),
@@ -113,6 +121,8 @@ pub struct Places {
     pub help: Vec<(Root, String)>,
     pub shortcuts: Vec<PathBuf>,
     pub services: Option<(Root, String)>,
+    /// Where the installed programs are and what they leave.
+    pub programs: uninstall::Places,
 }
 
 impl Places {
@@ -123,10 +133,7 @@ impl Places {
         const MENU: &str = r"Microsoft\Windows\Start Menu";
         let machine = |c: String| (Root::Machine, c);
         let user = |c: String| (Root::User, c);
-        let folder = |key: &str, value: &str| {
-            let text = s.registry.read(Root::Machine, key, value).ok()??.as_text()?;
-            Some(PathBuf::from(s.programs.expand(&text)))
-        };
+        let folder = |key: &str, value: &str| s.declared_folder(key, value);
         let mut shortcuts = Vec::new();
         if let Some(p) = folder(&format!("{PROFILES}\\{sid}"), "ProfileImagePath") {
             shortcuts.extend([p.join("Desktop"), p.join(r"AppData\Roaming").join(MENU)]);
@@ -152,6 +159,7 @@ impl Places {
                 .collect(),
             shortcuts,
             services: Some(machine(SERVICES.into())),
+            programs: uninstall::Places::from_windows(sid, s),
         }
     }
 }
@@ -163,12 +171,13 @@ pub struct Registry(pub Option<Places>);
 impl Registry {
     pub const WINDOWS: Self = Self(None);
 
+    pub(crate) fn places(&self, sid: &str, s: &System) -> Places {
+        self.0.clone().unwrap_or_else(|| Places::from_windows(sid, s))
+    }
+
     /// Everything that points to something missing, by name. Read only.
     pub fn search(&self, sid: &str, s: &System) -> Vec<Leftover> {
-        let mut leftovers = match &self.0 {
-            Some(places) => search::search(places, s),
-            None => search::search(&Places::from_windows(sid, s), s),
-        };
+        let mut leftovers = search::search(&self.places(sid, s), s);
         leftovers.sort_by_key(|r| r.name.to_lowercase());
         leftovers
     }
@@ -191,7 +200,8 @@ impl ReversibleArea for Registry {
         "history.removedFromRegistry"
     }
 
-    /// They are searched for again, so anything that reappeared is left alone.
+    /// They are searched for again, so anything that reappeared is left alone. What an uninstalled program may have
+    /// left is looked up with rules of its own, without trusting what the window says about that program.
     fn propose<'a>(
         &'a self,
         _: Mode,
@@ -199,7 +209,14 @@ impl ReversibleArea for Registry {
         sid: &str,
         system: &'a System,
     ) -> Box<dyn Iterator<Item = Proposal> + 'a> {
-        let leftovers = self.search(sid, system).into_iter().filter(|r| ids.contains(&r.id));
+        let mut leftovers = self.search(sid, system);
+        leftovers.retain(|r| ids.contains(&r.id));
+        if ids.iter().any(|id| leftovers.iter().all(|r| r.id != *id)) {
+            let mut others = uninstall::candidates(&self.places(sid, system).programs, system);
+            others.retain(|o| ids.contains(&o.id) && leftovers.iter().all(|r| r.id != o.id));
+            leftovers.append(&mut others);
+        }
+        let leftovers = leftovers.into_iter();
         Box::new(leftovers.map(|r| Proposal {
             steps: remove(&r.target, system).map_err(|e| e.reason()),
             id: r.id,

@@ -20,3 +20,4 @@ pub mod preferences;
 mod programs;
 pub mod registry;
 pub mod startup;
+pub mod uninstall;
