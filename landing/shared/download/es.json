@@ -1,9 +1,9 @@
 {
   "button": "Descargar gratis",
-  "needs": "Para Windows 11 de 64 bits. En español e inglés.",
-  "copy": "Copiar enlace para tu PC",
-  "copyNote": "La app se instala en un PC con Windows 11. Copia el enlace y ábrelo allí.",
-  "free": "Gratis, para Windows 11 de 64 bits.",
+  "needs": "Para Windows 11 con procesador Intel o AMD. En español e inglés. Unos 130 MB.",
+  "send": "Enviar enlace a mi PC",
+  "sendNote": "La app se instala en un PC con Windows 11. Envíate el enlace y ábrelo allí.",
+  "free": "Gratis, para Windows 11 con Intel o AMD.",
   "installer": "Descargar el instalador",
   "copied": "Enlace copiado. Ábrelo en tu PC.",
   "notCopied": "No se ha podido copiar. Escribe esta dirección en tu PC:"

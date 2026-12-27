@@ -85,11 +85,13 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 **Antes de publicar la landing (`landing/`)**
 
-- El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. No funciona hasta que el repositorio sea público y exista esa versión, con un instalador firmado y posterior a `bf09417`.
+- El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. La 0.3.1 ya está publicada, sin firma. No funciona hasta que el repositorio sea público. Tampoco «Ayuda y errores» ni la huella del instalador.
 - Elegir dónde se aloja. Necesita un servidor con Bun o Node encendido: no sirve un alojamiento de solo archivos, como GitHub Pages. Para compilarla hace falta el repositorio completo. Y, con el dominio, añadir la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir, ya preparada en `landing/public/img/share-{es,en}.png`.
 - Si el alojamiento guarda copias de las páginas, separar las de móvil y escritorio: el botón cambia. Next.js no deja añadir `User-Agent` a `Vary`.
 - Activar HSTS en el alojamiento, cuando haya HTTPS. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
 - Repetir las capturas si cambia la interfaz.
+- Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 130 MB de `shared/download`.
+- Lo que queda de la revisión está en [LANDING_REVIEW.md](LANDING_REVIEW.md).
 
 **Sin comprobar en condiciones reales**
 

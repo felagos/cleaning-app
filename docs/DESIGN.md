@@ -72,7 +72,7 @@ Figtree en todo, servida por la propia landing. 800 en títulos, 700 en botones 
 
 Los colores, tamaños y curvas compartidos están en `landing/app/globals.css`; cada componente tiene su propio CSS al lado.
 
-Ancho máximo de 100rem. Los paneles de color se alternan con secciones sin fondo. Cambia a una columna en 68em, la tabla se apila en 56em y las capturas pasan a las estrechas en 43.75em. Los cortes van en `em` para que respondan al tamaño del texto.
+Ancho máximo de 100rem. Los paneles de color se alternan con secciones sin fondo. Las cinco funciones van en una fila; desde 80em, en filas de tres centradas. Cambia a una columna en 68em, la tabla se apila en 56em y las capturas pasan a las estrechas en 43.75em. Los cortes van en `em` para que respondan al tamaño del texto.
 
 ## Elevation & Depth
 
@@ -84,7 +84,7 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 
 ## Components
 
-- **Botón principal:** azul con texto blanco. En el móvil copia el enlace en vez de descargar. Debajo queda un enlace discreto al instalador.
+- **Botón principal:** azul con texto blanco. Está en la portada, después de «Deshacer» y en el cierre. En el móvil abre el menú de compartir en vez de descargar, y donde no lo hay copia el enlace. Debajo queda un enlace discreto al instalador.
 - **Pasos:** tres botones numerados que cambian la captura. El activo es blanco.
 - **Pasos con el scroll:** es el momento principal de la página. En escritorio, el panel se queda quieto y la rueda baja las capturas como la persiana, con una pausa en cada paso; Av Pág avanza uno. La tarjeta no sigue a la rueda, porque a medio camino taparía el texto. En pantallas estrechas o bajas, con movimiento reducido o sin JavaScript, los pasos solo se pulsan.
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
@@ -97,7 +97,7 @@ La idea común es la persiana del icono.
 
 - **Portada:** la ventana de la aplicación se descubre una vez, al cargar.
 - **Pasos:** al avanzar, la captura nueva baja entera por delante de la anterior; al retroceder, sube y la deja ver. La tarjeta blanca se desliza hasta el paso elegido. Duran 0,6 y 0,5 s con la misma curva, `cubic-bezier(0.32, 0.72, 0, 1)`.
-- **Funciones:** al pasar el ratón, cada ilustración representa lo que hace la app: el engranaje se apaga, el dato vuelve al sobre, la cara se duerme y el papel cae en la papelera. El texto no se mueve.
+- **Funciones:** al pasar el ratón, cada ilustración representa lo que hace la app: el engranaje se apaga, el dato vuelve al sobre, la cara se duerme el papel cae en la papelera y la entrada rota sale de la lista. El texto no se mueve.
 - **Secciones:** al llegar con el scroll, cada una sube 72 px en 0,9 s y aparece en 0,6 s, una sola vez. La portada y lo que ya se ve al cargar no se ocultan nunca. Lo hace `landing/app/[lang]/reveal.tsx`; sin él se ve todo.
 - **Confirmaciones:** la fila deshecha se ilumina en ámbar, y «Deshacer todo» recorre las filas cada 60 ms. El aviso de copiado ocupa el sitio de la nota para no mover la página.
 - **Respuestas:** se despliegan en 0,3 s y se cierran en 0,2 s.

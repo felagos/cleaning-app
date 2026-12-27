@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Translations } from "@/core/language";
 import type { SectionProps } from "@/shared/section";
 import en from "./en.json";
@@ -8,11 +9,18 @@ const texts: Translations<typeof es> = { es, en };
 
 export function Questions({ page }: SectionProps) {
   const t = texts[page.language];
-  const questions = [
+  const questions: [string, ReactNode][] = [
     [t.fast, t.fastAnswer],
     [t.safe, t.safeAnswer],
+    [
+      t.warning,
+      <>
+        {t.warningAnswer} <a href={page.release.page}>{t.warningLink}</a>
+      </>,
+    ],
     [t.permission, t.permissionAnswer],
     [t.update, t.updateAnswer],
+    [t.newVersion, t.newVersionAnswer],
     [t.passwords, t.passwordsAnswer],
     [t.uninstall, t.uninstallAnswer],
   ];

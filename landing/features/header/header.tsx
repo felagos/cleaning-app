@@ -27,7 +27,7 @@ export function Header({ page }: SectionProps) {
           <LanguageSwitch language={page.language} short />
         </div>
         <span className={styles.download}>
-          <Button href="#download" small>
+          <Button href={page.onPhone ? "#download" : page.release.download} small>
             {t.download}
           </Button>
         </span>

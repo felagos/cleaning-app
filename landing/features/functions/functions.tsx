@@ -14,6 +14,7 @@ export function Functions({ page }: SectionProps) {
     { icon: "telemetry", title: page.application.categories.telemetry, text: t.telemetry },
     { icon: "ai", title: page.application.categories.ai, text: t.ai },
     { icon: "files", title: t.filesTitle, text: t.files },
+    { icon: "registry", title: page.application.registry, text: t.registry },
   ];
   return (
     <section className={styles.functions} id="functions">

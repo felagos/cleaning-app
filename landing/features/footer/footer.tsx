@@ -21,6 +21,9 @@ export function Footer({ page }: SectionProps) {
           <a href={page.release.license}>{t.license}</a>
         </li>
         <li>
+          <a href={page.release.issues}>{t.help}</a>
+        </li>
+        <li>
           <LanguageSwitch language={page.language} />
         </li>
         <li>

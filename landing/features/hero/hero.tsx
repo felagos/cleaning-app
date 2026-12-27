@@ -18,6 +18,7 @@ export function Hero({ page }: SectionProps) {
         </h1>
         <p className={styles.lead}>{t.text}</p>
         <Download page={page} wide />
+        <p className={styles.trust}>{t.trust}</p>
       </div>
       <div className={styles.side}>
         <div className={styles.window}>

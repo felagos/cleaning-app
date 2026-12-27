@@ -8,13 +8,18 @@
 }
 
 .list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2.5rem clamp(1.5rem, 3.5vw, 3.5rem);
+  --columns: 5;
+  --apart: clamp(1.5rem, 2.5vw, 2.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2.5rem var(--apart);
   margin-top: 3rem;
 }
 
+/* Not a grid, so that the last row stays centered when it is not full. */
 .list li {
+  width: calc((100% - (var(--columns) - 1) * var(--apart)) / var(--columns) - 0.1px);
   text-align: center;
 }
 
@@ -36,9 +41,15 @@
   }
 }
 
-@media (max-width: 68em) {
+@media (max-width: 80em) {
   .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --columns: 3;
+  }
+}
+
+@media (max-width: 43.75em) {
+  .list {
+    --columns: 2;
   }
 }
 
@@ -48,7 +59,7 @@
   }
 
   .list {
-    grid-template-columns: minmax(0, 1fr);
+    --columns: 1;
   }
 
   .list li {

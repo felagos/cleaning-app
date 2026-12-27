@@ -1,6 +1,7 @@
 {
   "titleStart": "Un Windows",
   "titleEnd": "más limpio",
-  "text": "Limita la telemetría de Windows 11 y apaga Recall, otras funciones de IA y los servicios que no usas, sabiendo qué pierdes. Y vuelve atrás cuando quieras.",
+  "text": "Borra archivos que sobran, limita los datos que Windows 11 envía a Microsoft (telemetría) y apaga Recall y otras funciones de IA. Antes de cada cambio ves qué pierdes, y lo que cambies en Windows se puede deshacer.",
+  "trust": "Sin anuncios ni cuentas. No envía ningún dato. Código abierto.",
   "capture": "La app en la página Funciones de IA, con Copilot, Recall y otras funciones bloqueadas."
 }

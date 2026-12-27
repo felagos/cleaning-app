@@ -1,6 +1,7 @@
 {
   "titleStart": "A cleaner",
   "titleEnd": "Windows",
-  "text": "Limit Windows 11 telemetry and turn off Recall, other AI features and the services you don’t use, knowing what you lose. And go back whenever you want.",
+  "text": "Delete files you don’t need, limit the data Windows 11 sends to Microsoft (telemetry), and turn off Recall and other AI features. You see what you lose before each change, and what you change in Windows can be undone.",
+  "trust": "No ads, no accounts. It sends no data. Open source.",
   "capture": "The app on its AI features page, with Copilot, Recall and other features blocked."
 }

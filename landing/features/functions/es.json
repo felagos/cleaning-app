@@ -5,5 +5,6 @@
   "telemetry": "Limita los datos de uso y diagnóstico que Windows recopila o envía.",
   "ai": "Bloquea Recall y la IA de Paint, Edge y el Bloc de notas.",
   "filesTitle": "Archivos y rastros",
-  "files": "Borra temporales, cachés e historial de navegación, por grupos o uno a uno."
+  "files": "Borra temporales y cachés, por grupos o uno a uno, y el historial de tus navegadores.",
+  "registry": "Quita entradas que apuntan a archivos que ya no existen, con copia para deshacerlo. Pone orden, pero no acelera el equipo."
 }

@@ -107,3 +107,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | Las secciones aparecen al bajar, con una duración fija | Antes se había descartado. Ligado al scroll con `view()` tapaba menos texto, pero duraba 0,25 s junto al borde inferior y no se notaba |
 | 25/12/2026 | Las explicaciones salen de los textos de la app; el resto, de los textos de cada sección | Las pruebas de la app fallan con textos que ella no usa |
 | 25/12/2026 | Capturas reales, con el texto al 150 % y el acento pasado a azul | El azul es el predeterminado de Windows. Se hicieron con una copia que guarda sus preferencias aparte |
+| 26/12/2026 | La ayuda y los errores van a las incidencias de GitHub | Un correo quedaría a la vista de todos |
+| 26/12/2026 | En el móvil, el botón usa el menú de compartir y copia el enlace si no existe | Con la copia, había que pegarlo después en otra aplicación para llevarlo al PC |
+| 26/12/2026 | Una pregunta explica el aviso de Windows y enlaza la huella que publica GitHub | Escrita en la página, quedaría desactualizada en cada versión |
+| 26/12/2026 | Los requisitos dicen «Intel o AMD» en vez de «64 bits» | Los equipos ARM también son de 64 bits y el instalador no los admite |

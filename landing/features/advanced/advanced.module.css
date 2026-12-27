@@ -75,8 +75,8 @@
 
 @media (max-width: 43.75em) {
   .side {
-    margin: 2.5rem var(--inside) 0;
-    max-height: 27rem;
+    margin: 2.5rem auto 0;
+    width: min(24rem, 100% - 2 * var(--inside));
     --capture-radius: 12px 12px 0 0;
   }
 }

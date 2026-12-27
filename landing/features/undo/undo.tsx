@@ -1,4 +1,5 @@
 import type { Translations } from "@/core/language";
+import { Download } from "@/shared/download/download";
 import { Icon } from "@/shared/icon/icon";
 import type { SectionProps } from "@/shared/section";
 import en from "./en.json";
@@ -35,6 +36,9 @@ export function Undo({ page }: SectionProps) {
           <Icon name="files" />
           <span>{t.files}</span>
         </p>
+        <div className={styles.download}>
+          <Download page={page} wide />
+        </div>
       </div>
     </section>
   );

@@ -16,18 +16,22 @@
   font-size: 1rem;
 }
 
-.words p {
+.words > p {
   margin-top: 1.25rem;
   max-width: 32em;
   font-size: 1.1875rem;
 }
 
-.words .warning {
+.words > .warning {
   display: flex;
   align-items: center;
   gap: 1.1rem;
   font-size: 1.0625rem;
   margin-top: 1.75rem;
+}
+
+.download {
+  margin-top: 2rem;
 }
 
 .warning svg {

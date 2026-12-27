@@ -36,6 +36,13 @@ const icons = {
       <rect x="74" y="38" width="8" height="6" fill="#F1F2FF"/>
     </>
   ),
+  registry: (
+    <>
+      <rect x="16" y="10" width="68" height="80" rx="4" fill="#F1F2FF" stroke="#23265F" strokeWidth="4"/>
+      <path d="M28 28h44M28 44h44M28 76h44" stroke="#3A3F9E" strokeWidth="6" strokeLinecap="round"/>
+      <rect className={styles.entry} x="24" y="52" width="52" height="16" rx="3" fill="#F2762E" stroke="#23265F" strokeWidth="4"/>
+    </>
+  ),
   services: (
     <>
       <g className={styles.gear}>

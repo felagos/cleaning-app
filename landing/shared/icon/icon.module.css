@@ -43,6 +43,12 @@
   transform-origin: 50px 43px;
 }
 
+/* The entry that leads nowhere leaves the list. */
+.entry {
+  opacity: calc(1 - var(--icon-acts, 0));
+  transform: translateX(calc(var(--icon-acts, 0) * 28px));
+}
+
 /* The paper falls into the bin. */
 .paper {
   transform: translateY(calc(var(--icon-acts, 0) * 26px));

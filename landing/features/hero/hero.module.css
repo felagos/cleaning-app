@@ -24,6 +24,12 @@
   margin: 1.4rem 0 2rem;
 }
 
+.trust {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 .side {
   position: relative;
 }
