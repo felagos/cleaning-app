@@ -90,7 +90,10 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - Repetir las capturas si cambia la interfaz, también las reducidas: sus anchos están en `landing/shared/capture/capture.tsx` y van en el nombre del archivo. `bun test` falla si falta o sobra alguna, pero no si está anticuada.
 - Al actualizar Next.js, comprobar que Lighthouse no vuelve a avisar de «Legacy JavaScript»: `landing/polyfills.js` sustituye un archivo interno suyo.
 - Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 3 MB de `shared/download`.
-- Lo que queda de la revisión está en [LANDING_REVIEW.md](LANDING_REVIEW.md).
+- A 320 × 568 px el botón queda fuera de la primera pantalla. Para que quepa habría que acortar la entradilla.
+- Confirmar en un Windows en español los botones del aviso: «Más información» y «Ejecutar de todas formas».
+- Discutible: el ejemplo de los escáneres puede asustar a quien tiene una impresora multifunción. Alternativa: «Modo de demostración en tiendas».
+- Sin comprobar: teléfonos reales, Safari, Firefox, lectores de pantalla, contraste alto y texto al 200 %.
 
 **Sin comprobar en condiciones reales**
 
