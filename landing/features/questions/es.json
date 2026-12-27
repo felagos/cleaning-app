@@ -7,6 +7,8 @@
   "warning": "¿Por qué Windows me avisa al abrir el instalador?",
   "warningAnswer": "Porque el instalador todavía no está firmado y Windows no reconoce a su autor. Si lo has descargado desde esta página y quieres seguir, pulsa «Más información» y luego «Ejecutar de todas formas». Si tienes dudas, no lo abras. Para comprobarlo, escribe en PowerShell «Get-FileHash» y la ruta del archivo: el resultado debe coincidir con la huella SHA-256 que muestra GitHub.",
   "warningLink": "Ver la huella",
+  "internet": "¿Necesito internet para instalarla?",
+  "internetAnswer": "Solo si a tu PC le falta Windows App Runtime, un componente de Microsoft. El instalador te avisa y lo descarga de Microsoft: son unos 125 MB. Después, la app funciona sin conexión.",
   "permission": "¿Por qué pide permiso de administrador?",
   "permissionAnswer": "Windows lo exige para instalar la app y para cambiar servicios y ajustes del sistema. Para mirar no hace falta: una vez instalada, solo lo pide cuando aplicas un cambio que lo necesita.",
   "update": "¿Qué pasa cuando Windows se actualiza?",

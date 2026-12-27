@@ -4,7 +4,7 @@ Punto de partida para quien retome el proyecto, sea una persona o un asistente. 
 
 ## Qué es
 
-«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.3.1, licencia GPL-3.0.
+«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.3.2, licencia GPL-3.0.
 
 ## Dónde está cada cosa
 
@@ -80,7 +80,7 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 - Ver todo lo que arranca con Windows (servicios automáticos y tareas programadas), con opción de activar y desactivar. Falta elegir: ampliar «Inicio» o crear otra página; qué hacer con lo que es de Windows; y si se pueden cambiar los servicios de otros programas, que hoy no se tocan. Se recomendó ampliar «Inicio», mostrar lo de Windows sin poder cambiarlo y avisar del riesgo en lo ajeno.
 - Nombre definitivo, versiones de Windows compatibles y cómo se publican las actualizaciones sin usar la red.
-- Revisar las condiciones de Windows App Runtime, que va dentro del instalador, antes de publicarlo.
+- Publicar la 0.3.2 y retirar el instalador de la 0.3.1, que lleva dentro Windows App Runtime (ver `MEMORY.md`).
 - Comprar el certificado para firmar; se recomendó Certum Open Source en la nube. `make installer` ya firma la aplicación, el desinstalador y el instalador si `SIGN_THUMBPRINT` tiene la huella del certificado. Necesita `signtool`, del SDK de Windows, y tener abierta la sesión de SimplySign Desktop. Sin esa variable, el instalador sale sin firma.
 
 **Landing (`landing/`)**
@@ -88,7 +88,7 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. Funciona desde que el repositorio es público. La 0.3.1 está publicada, sin firma.
 - Está en Vercel: https://cleaning-app-azure.vercel.app. Con otro dominio, se cambia `landing/core/site.ts`, de donde salen la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir. Vercel ya envía HSTS y no guarda copias de las páginas; si algún día las guardara, habría que separar las de móvil y escritorio, porque el botón cambia. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
 - Repetir las capturas si cambia la interfaz.
-- Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 130 MB de `shared/download`.
+- Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 3 MB de `shared/download`.
 - Lo que queda de la revisión está en [LANDING_REVIEW.md](LANDING_REVIEW.md).
 
 **Sin comprobar en condiciones reales**
@@ -96,5 +96,5 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - La limpieza como administrador con las protecciones nuevas, y el borrado en memorias USB, que usa otro método.
 - Borrar el historial de Chrome, Edge y Brave reales, y cerrar esas aplicaciones, Discord o VS Code. Se probó con programas falsos y con un perfil de prueba de Firefox.
 - «Volver a activar» con permiso de administrador, y con aplicaciones de Microsoft Store.
-- El instalador en un equipo sin Windows App Runtime.
+- El instalador en un equipo sin Windows App Runtime. La descarga se probó con una variante sin permisos de administrador que lo daba por ausente, sin llegar a instalarlo.
 - Narrador y temas de contraste alto, revisados por una persona.

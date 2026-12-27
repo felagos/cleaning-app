@@ -7,6 +7,8 @@
   "warning": "Why does Windows warn me when I open the installer?",
   "warningAnswer": "Because the installer is not signed yet and Windows does not recognize its author. If you downloaded it from this page and want to continue, select “More info” and then “Run anyway”. If in doubt, do not open it. To check it, type “Get-FileHash” and the path of the file in PowerShell: the result must match the SHA-256 hash shown on GitHub.",
   "warningLink": "View the hash",
+  "internet": "Do I need the internet to install it?",
+  "internetAnswer": "Only if your PC does not have Windows App Runtime, a component by Microsoft. The installer tells you and downloads it from Microsoft: it is about 125 MB. After that, the app works offline.",
   "permission": "Why does it ask for administrator permission?",
   "permissionAnswer": "Windows requires it to install the app and to change services and system settings. Looking does not need it: once installed, the app only asks when you apply a change that does.",
   "update": "What happens when Windows updates?",

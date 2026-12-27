@@ -75,7 +75,8 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 
 | Fecha | Decisión | Motivo o alternativa descartada |
 |---|---|---|
-| 24/12/2026 | Instalador con Inno Setup, que incluye Windows App Runtime | Un equipo sin él no podría abrir la app |
+| 24/12/2026 | Instalador con Inno Setup, que incluye Windows App Runtime | Sustituida en parte: ya no lo incluye |
+| 26/12/2026 | El instalador descarga Windows App Runtime de Microsoft, solo si falta, y comprueba su huella | Con la GPL no se puede distribuir junto a la app, según la FSF, y Microsoft exige que el usuario acepte sus condiciones, que no se mostraban. Se descartó añadir una excepción a la GPL. A cambio, un equipo sin él necesita internet; si la descarga falla, la app se instala y ofrece descargarlo al abrirse |
 | 24/12/2026 | Al desinstalar se conserva el historial | Los cambios siguen en Windows y se podrían deshacer al reinstalar |
 | 25/12/2026 | `make install` instala sin preguntas | |
 | 25/12/2026 | Al borrar, una barra en el aviso dice cuánto va, y se puede detener | Se descartaron el progreso en cada fila, que se pierde al desplazarse, y un diálogo, que tapa la lista |
@@ -83,6 +84,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | Lo que se borra como administrador no dice cuánto va ni se puede detener | Lo hace otro proceso, que solo avisa al terminar |
 | 25/12/2026 | Versión 0.2.0 | Hay funciones nuevas y sigue siendo compatible. Para la 1.0 faltan decisiones |
 | 25/12/2026 | Versión 0.3.0 | Añade el progreso del borrado. También distingue los instaladores con las correcciones de seguridad de los 0.2.0 que no las tienen |
+| 26/12/2026 | Versión 0.3.2 | El instalador pasa de 129 MB a 3 |
 | 26/12/2026 | Versión 0.3.1 | Corrige el contacto con servidores de red al quitar restos y quita del `.exe` las rutas de quien lo compila. Distingue ese instalador del 0.3.0, ya publicado |
 | 25/12/2026 | GPL-3.0, solo esa versión, a nombre de Felipe Lagos | Con MIT se podría distribuir una copia cerrada sin enseñar los cambios |
 | 25/12/2026 | «Acerca de» no enlaza al código | El repositorio era privado y el enlace no habría funcionado. Ya es público: se puede añadir en otra versión |

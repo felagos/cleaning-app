@@ -18,6 +18,7 @@ export function Questions({ page }: SectionProps) {
         {t.warningAnswer} <a href={page.release.page}>{t.warningLink}</a>
       </>,
     ],
+    [t.internet, t.internetAnswer],
     [t.permission, t.permissionAnswer],
     [t.update, t.updateAnswer],
     [t.newVersion, t.newVersionAnswer],
