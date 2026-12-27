@@ -87,12 +87,11 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 - Ver todo lo que arranca con Windows (servicios automáticos y tareas programadas), con opción de activar y desactivar. Falta elegir: ampliar «Inicio» o crear otra página; qué hacer con lo que es de Windows; y si se pueden cambiar los servicios de otros programas, que hoy no se tocan. Se recomendó ampliar «Inicio», mostrar lo de Windows sin poder cambiarlo y avisar del riesgo en lo ajeno.
 - Nombre definitivo, versiones de Windows compatibles y cómo se publican las actualizaciones sin usar la red.
-- Publicar la 0.4.0 y retirar el instalador de la 0.3.1, que lleva dentro Windows App Runtime (ver `MEMORY.md`).
 - Comprar el certificado para firmar; se recomendó Certum Open Source en la nube. `make installer` ya firma la aplicación, el desinstalador y el instalador si `SIGN_THUMBPRINT` tiene la huella del certificado. Necesita `signtool`, del SDK de Windows, y tener abierta la sesión de SimplySign Desktop. Sin esa variable, el instalador sale sin firma.
 
 **Landing (`landing/`)**
 
-- El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. Funciona desde que el repositorio es público. La 0.3.2 está publicada, sin firma. Al subir otra versión, el botón falla hasta que se publica su borrador.
+- El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. Funciona desde que el repositorio es público. La 0.4.0 está publicada, sin firma. El instalador de la 0.3.1 se retiró porque llevaba dentro Windows App Runtime (ver `MEMORY.md`), y su nota lo explica. Al subir otra versión, el botón falla hasta que se publica su borrador.
 - Está en Vercel: https://cleaning-app-tau-six.vercel.app. Con otro dominio, se cambia `landing/core/site.ts`, de donde salen la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir. Vercel ya envía HSTS y no guarda copias de las páginas; si algún día las guardara, habría que separar las de móvil y escritorio, porque el botón cambia. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
 - Las capturas de desinstalar usan un programa inventado, «Example Editor», sin rutas que lleven el nombre del usuario: una carpeta en Archivos de programa, otra en ProgramData y dos claves. Al repetirlas hay que crearlo y borrarlo, y pide permiso de administrador.
 - Al repetir la captura de la portada, cambiar también `share-es.png` y `share-en.png`, que la llevan dentro.
