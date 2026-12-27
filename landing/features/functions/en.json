@@ -6,5 +6,5 @@
   "ai": "Block Recall and the AI in Paint, Edge and Notepad.",
   "filesTitle": "Files and traces",
   "files": "Delete temporary files and caches, in groups or one by one, and your browsers’ history.",
-  "registry": "Remove entries that point to files that no longer exist, with a copy to undo it. It tidies up, but does not make your PC faster."
+  "registry": "Remove broken entries from the registry, where Windows stores its settings. You can undo it, but it does not make your PC faster."
 }

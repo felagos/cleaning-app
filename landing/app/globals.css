@@ -115,6 +115,13 @@ button {
   cursor: pointer;
 }
 
+/* On the narrowest phones, for the title to take two lines and the button to be higher. */
+@media (max-width: 22em) {
+  h1 {
+    font-size: 2.5rem;
+  }
+}
+
 /* Nothing moves, but the fades and colors that confirm each action stay. Each component does its part. */
 @media (prefers-reduced-motion: reduce) {
   html {

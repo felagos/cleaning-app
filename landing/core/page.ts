@@ -1,4 +1,5 @@
 import type { ApplicationTexts } from "./application";
+import { isPhone } from "./device";
 import type { Language } from "./language";
 import type { Application, Visitor } from "./ports";
 import { type Release, releaseOf } from "./release";
@@ -15,7 +16,7 @@ export type Page = {
 export function openPage(language: Language, application: Application, visitor: Visitor): Page {
   return {
     language,
-    onPhone: /Android|iPhone|iPad|iPod|Mobile/i.test(visitor.browser),
+    onPhone: isPhone(visitor.browser),
     application: application.textsIn(language),
     release: releaseOf(application.version),
   };

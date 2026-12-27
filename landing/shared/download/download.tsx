@@ -1,4 +1,5 @@
 import type { Translations } from "@/core/language";
+import { ByDevice } from "@/shared/by-device";
 import { Button } from "@/shared/button/button";
 import type { SectionProps } from "@/shared/section";
 import { SendLink } from "@/shared/send-link/send-link";
@@ -14,17 +15,15 @@ type Props = SectionProps & { wide?: boolean };
  *  installer stays because search engines read the page as a phone does. */
 export function Download({ page, wide = false }: Props) {
   const t = texts[page.language];
-  if (page.onPhone) {
-    return (
-      <div>
-        <SendLink label={t.send} note={t.sendNote} copied={t.copied} failed={t.notCopied} wide={wide} />
-        <p className={styles.installer}>
-          {t.free} <a href={page.release.download}>{t.installer}</a>
-        </p>
-      </div>
-    );
-  }
-  return (
+  const phone = (
+    <div>
+      <SendLink label={t.send} note={t.sendNote} copied={t.copied} failed={t.notCopied} wide={wide} />
+      <p className={styles.installer}>
+        {t.free} <a href={page.release.download}>{t.installer}</a>
+      </p>
+    </div>
+  );
+  const pc = (
     <div>
       <Button href={page.release.download} wide={wide}>
         {t.button}
@@ -32,4 +31,5 @@ export function Download({ page, wide = false }: Props) {
       <p className={styles.needs}>{t.needs}</p>
     </div>
   );
+  return page.onPhone ? phone : <ByDevice pc={pc} phone={phone} />;
 }

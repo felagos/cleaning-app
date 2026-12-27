@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ApplicationTexts } from "../core/application";
 import { preferredLanguage } from "../core/language";
+import { isDisguisedTablet } from "../core/device";
 import { openPage } from "../core/page";
 import type { Application } from "../core/ports";
 
@@ -31,4 +32,12 @@ test("a phone is recognized by its browser", () => {
   assert.ok(onPhone("Mozilla/5.0 (Linux; Android 15) Mobile"));
   assert.ok(!onPhone("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"));
   assert.ok(!onPhone(""));
+});
+
+test("an iPad that says it is a Mac is recognized by its touch screen", () => {
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/19.0 Safari/605.1.15";
+  assert.ok(isDisguisedTablet(mac, 5));
+  assert.ok(!isDisguisedTablet(mac, 0));
+  // A PC with a touch screen can install it.
+  assert.ok(!isDisguisedTablet("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", 10));
 });

@@ -1,5 +1,6 @@
 import type { Translations } from "@/core/language";
 import { Brand } from "@/shared/brand/brand";
+import { ByDevice } from "@/shared/by-device";
 import { Button } from "@/shared/button/button";
 import { LanguageSwitch } from "@/shared/language-switch/language-switch";
 import type { SectionProps } from "@/shared/section";
@@ -11,6 +12,11 @@ const texts: Translations<typeof es> = { es, en };
 
 export function Header({ page }: SectionProps) {
   const t = texts[page.language];
+  const download = (href: string) => (
+    <Button href={href} small>
+      {t.download}
+    </Button>
+  );
   return (
     <>
       <a className={styles.skip} href="#content">
@@ -27,9 +33,11 @@ export function Header({ page }: SectionProps) {
           <LanguageSwitch language={page.language} short />
         </div>
         <span className={styles.download}>
-          <Button href={page.onPhone ? "#download" : page.release.download} small>
-            {t.download}
-          </Button>
+          {page.onPhone ? (
+            download("#download")
+          ) : (
+            <ByDevice pc={download(page.release.download)} phone={download("#download")} />
+          )}
         </span>
       </header>
     </>
