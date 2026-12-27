@@ -12,6 +12,7 @@ La aplicación está en `app/` y su landing, en `landing/`, hecha con Next.js y 
 
 | Documento | Contenido |
 |---|---|
+| [README.md](README.md) | Presentación del repositorio en GitHub, en inglés y español |
 | [PRODUCT.md](PRODUCT.md) | Usuarios, alcance, compromisos y principios |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Estructura del código, cómo añadir funciones y qué no se puede cambiar |
 | [MEMORY.md](MEMORY.md) | Decisiones tomadas, motivos y alternativas descartadas |
@@ -43,7 +44,7 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 - Código, comentarios, pruebas y mensajes de commit, en inglés. `PRODUCT.md`, este archivo y `MEMORY.md`, en español.
 - Los documentos `.md` van en `docs/`. Solo `CLAUDE.md` queda en la raíz, donde Claude Code lo busca.
 - Ningún texto visible va escrito en el código: va en `app/crates/i18n/locales/es.json` y `en.json`. Los de la landing, en el `es.json` y el `en.json` de cada sección; `bun test` falla si falta o sobra alguno.
-- Commits en local. Se sube a GitHub solo cuando se pide.
+- Commits en local. Se sube a GitHub solo cuando se pide. El repositorio es público: los commits llevan la dirección `noreply` de GitHub y no un correo personal.
 - Las pruebas usan datos propios. No se cierran las aplicaciones reales del usuario, no se borra su historial ni se deshacen los cambios que aplicó.
 - Lo que pide permiso de administrador o cambia el sistema se consulta antes.
 - La versión se cambia en los cuatro `Cargo.toml` de `app/`. El `.exe`, el instalador y «Acerca de» la toman de ahí, y también la landing.
@@ -61,9 +62,9 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 
 El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan vulnerabilidades altas ni medias conocidas.
 
-- **Corregido** (`bf09417`): un programa sin permisos podía desviar la limpieza de errores de Windows y hacer que se borraran, como administrador, archivos de otra carpeta. Los `.exe` e instaladores generados antes de ese commit tienen el fallo: no hay que repartirlos.
-- **Corregido** en la 0.3.1: al quitar un resto, la aplicación podía contactar como administrador con un servidor de red si la ruta empezaba por `//`. Ahora solo se miran rutas con letra de unidad. La 0.3.0 tiene el fallo.
-- **Reforzado** (`5211f25`): borrado con la ventana abierta como administrador, y copias del historial con caracteres nulos.
+- **Corregido** (`6b6344b`): un programa sin permisos podía desviar la limpieza de errores de Windows y hacer que se borraran, como administrador, archivos de otra carpeta. Los `.exe` e instaladores generados antes de ese commit tienen el fallo: no hay que repartirlos.
+- **Corregido** en la 0.3.1: al quitar un resto, la aplicación podía contactar como administrador con un servidor de red si la ruta empezaba por `//`. Ahora solo se miran rutas con letra de unidad. La 0.3.0 tiene el fallo: su instalador se retiró de GitHub y su nota lo advierte.
+- **Reforzado** (`e18ec52`): borrado con la ventana abierta como administrador, y copias del historial con caracteres nulos.
 - **Rutas personales:** el `.exe` que se publica se compila con `make`. Con `cargo build` llevaría dentro la carpeta de usuario de quien lo compila.
 - **Condición del diseño:** la aplicación debe estar en Archivos de programa. Un `.exe` suelto en una carpeta donde cualquiera puede escribir carga las bibliotecas que encuentre a su lado.
 
@@ -73,19 +74,18 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 - Los nombres con caracteres nulos dentro de una clave copiada no se rechazan, y la copia no sería exacta. Solo afecta al registro del usuario.
 - La copia temporal de `places.sqlite` (`browser_history.rs`) debería crearse solo si no existe. Importa si la ventana se abre como administrador.
-- La Papelera en unidades creadas con `subst` podría omitir elementos desde `bf09417`.
+- La Papelera en unidades creadas con `subst` podría omitir elementos desde `6b6344b`.
 
 **Por decidir**
 
 - Ver todo lo que arranca con Windows (servicios automáticos y tareas programadas), con opción de activar y desactivar. Falta elegir: ampliar «Inicio» o crear otra página; qué hacer con lo que es de Windows; y si se pueden cambiar los servicios de otros programas, que hoy no se tocan. Se recomendó ampliar «Inicio», mostrar lo de Windows sin poder cambiarlo y avisar del riesgo en lo ajeno.
 - Nombre definitivo, versiones de Windows compatibles y cómo se publican las actualizaciones sin usar la red.
-- Hacer público el repositorio. Es privado, y la GPL obliga a ofrecer el código a quien reciba el programa.
 - Revisar las condiciones de Windows App Runtime, que va dentro del instalador, antes de publicarlo.
 - Comprar el certificado para firmar; se recomendó Certum Open Source en la nube. `make installer` ya firma la aplicación, el desinstalador y el instalador si `SIGN_THUMBPRINT` tiene la huella del certificado. Necesita `signtool`, del SDK de Windows, y tener abierta la sesión de SimplySign Desktop. Sin esa variable, el instalador sale sin firma.
 
 **Landing (`landing/`)**
 
-- El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. La 0.3.1 ya está publicada, sin firma. No funciona hasta que el repositorio sea público. Tampoco «Ayuda y errores» ni la huella del instalador.
+- El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. Funciona desde que el repositorio es público. La 0.3.1 está publicada, sin firma.
 - Está en Vercel: https://cleaning-app-azure.vercel.app. Con otro dominio, se cambia `landing/core/site.ts`, de donde salen la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir. Vercel ya envía HSTS y no guarda copias de las páginas; si algún día las guardara, habría que separar las de móvil y escritorio, porque el botón cambia. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
 - Repetir las capturas si cambia la interfaz.
 - Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 130 MB de `shared/download`.

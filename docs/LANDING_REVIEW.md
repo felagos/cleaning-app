@@ -1,6 +1,6 @@
 # Revisión de la landing
 
-Hecha el 26/12/2026 sobre el commit `58af343`, en `/es` y `/en`, a 1440, 800 y 390 px. Marca cada punto al resolverlo.
+Hecha el 26/12/2026 sobre el commit `c4a45a8`, en `/es` y `/en`, a 1440, 800 y 390 px. Marca cada punto al resolverlo.
 
 **Correcciones del 26/12/2026.** Quedan sin marcar las que dependen de publicar o de una decisión. Diferencias con lo propuesto:
 
@@ -15,7 +15,7 @@ Hecha el 26/12/2026 sobre el commit `58af343`, en `/es` y `/en`, a 1440, 800 y 3
 ## Impiden publicar
 
 - [x] La versión 0.3.0 no existe en GitHub. Ya están publicadas la 0.3.0 y la 0.3.1, que es la que descarga la página.
-- [ ] El repositorio es privado: fallan la descarga, «Ver el código», «Código fuente» y «Licencia».
+- [x] El repositorio era privado: fallaban la descarga, «Ver el código», «Código fuente» y «Licencia». Ya es público.
 - [ ] El instalador no está firmado.
 - [x] No hay dominio ni alojamiento. Ahora está en https://cleaning-app-azure.vercel.app.
 
@@ -92,6 +92,21 @@ Hecha el 26/12/2026 sobre el commit `58af343`, en `/es` y `/en`, a 1440, 800 y 3
 3. Reescribir la entradilla y poner la línea de confianza bajo el botón (3 y 5).
 4. Añadir el registro y arreglar el título de los pasos (4).
 5. Resolver la confianza en la descarga: firma o explicación del aviso, contacto y botón de la cabecera (6).
+
+## Segunda revisión, 26/12/2026
+
+Sobre la página publicada. Las correcciones estaban bien, salvo el aviso de Windows, que quedó a medias. Lighthouse móvil: 100 en las cuatro categorías, en `/es` y `/en`. Hallazgos nuevos:
+
+- [x] El correo personal se veía en los commits. Historial reescrito.
+- [x] La 0.3.0 se podía descargar con un fallo conocido. Instalador retirado, con aviso en su nota.
+- [x] La respuesta sobre el aviso de Windows no decía cómo seguir ni cómo comparar la huella.
+- [x] Pedir ayuda exige una cuenta de GitHub y no se avisaba.
+- [x] No se decía cómo saber si hay una versión nueva.
+- [x] El repositorio no tenía presentación: `docs/README.md` y descripción.
+- [x] «Registro» no se explicaba.
+- [x] Un iPad podía recibir «Descargar gratis».
+- [ ] A 320 × 568 px el botón queda fuera de la primera pantalla. Con el título más pequeño sube de 730 a 677 px en español y de 588 a 580 en inglés. Para que quepa habría que acortar la entradilla.
+- [ ] Confirmar en un Windows en español los botones del aviso: «Más información» y «Ejecutar de todas formas».
 
 ## Sin comprobar
 

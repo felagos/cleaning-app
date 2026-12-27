@@ -85,7 +85,8 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | Versión 0.3.0 | Añade el progreso del borrado. También distingue los instaladores con las correcciones de seguridad de los 0.2.0 que no las tienen |
 | 26/12/2026 | Versión 0.3.1 | Corrige el contacto con servidores de red al quitar restos y quita del `.exe` las rutas de quien lo compila. Distingue ese instalador del 0.3.0, ya publicado |
 | 25/12/2026 | GPL-3.0, solo esa versión, a nombre de Felipe Lagos | Con MIT se podría distribuir una copia cerrada sin enseñar los cambios |
-| 25/12/2026 | «Acerca de» no enlaza al código | El repositorio es privado y el enlace no funcionaría |
+| 25/12/2026 | «Acerca de» no enlaza al código | El repositorio era privado y el enlace no habría funcionado. Ya es público: se puede añadir en otra versión |
+| 26/12/2026 | Repositorio público, con el historial reescrito para quitar el correo personal | Los commits anteriores cambiaron de identificador. La copia del historial antiguo está fuera del repositorio |
 
 ## Landing
 
@@ -107,7 +108,8 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | Las secciones aparecen al bajar, con una duración fija | Antes se había descartado. Ligado al scroll con `view()` tapaba menos texto, pero duraba 0,25 s junto al borde inferior y no se notaba |
 | 25/12/2026 | Las explicaciones salen de los textos de la app; el resto, de los textos de cada sección | Las pruebas de la app fallan con textos que ella no usa |
 | 25/12/2026 | Capturas reales, con el texto al 150 % y el acento pasado a azul | El azul es el predeterminado de Windows. Se hicieron con una copia que guarda sus preferencias aparte |
-| 26/12/2026 | La ayuda y los errores van a las incidencias de GitHub | Un correo quedaría a la vista de todos |
+| 26/12/2026 | La ayuda y los errores van a las incidencias de GitHub | Un correo quedaría a la vista de todos. Exige una cuenta de GitHub, y el enlace lo dice |
 | 26/12/2026 | En el móvil, el botón usa el menú de compartir y copia el enlace si no existe | Con la copia, había que pegarlo después en otra aplicación para llevarlo al PC |
 | 26/12/2026 | Una pregunta explica el aviso de Windows y enlaza la huella que publica GitHub | Escrita en la página, quedaría desactualizada en cada versión |
+| 26/12/2026 | El iPad se reconoce en el navegador, por su pantalla táctil | Safari dice al servidor que es un Mac, y ofrecía descargar el instalador |
 | 26/12/2026 | Los requisitos dicen «Intel o AMD» en vez de «64 bits» | Los equipos ARM también son de 64 bits y el instalador no los admite |
