@@ -19,15 +19,8 @@ if ($Install -and $open) {
     Write-Host 'The installed application is open. Close it and try again.'
     exit 1
 }
-$ProgressPreference = 'SilentlyContinue'
 $root = Split-Path $PSScriptRoot
 $out = Join-Path $root 'target\installer'
-
-# Runtime of Microsoft that the window needs, at least the version windows-reactor asks for.
-# Address and hash come from the winget package Microsoft.WindowsAppRuntime.2.
-$runtimeVersion = '2.7.2'
-$runtimeUrl = "https://aka.ms/windowsappsdk/2.7/$runtimeVersion/windowsappruntimeinstall-x64.exe"
-$runtimeHash = '868f590fb7c3d714f00de4131b2c2b7108147fe3f52e4c6cb00a343918305f4f'
 
 $compiler = @((Get-Command iscc -ErrorAction SilentlyContinue).Source)
 foreach ($folder in "$env:LOCALAPPDATA\Programs", ${env:ProgramFiles(x86)}, $programFiles) {
@@ -69,22 +62,7 @@ if ($env:SIGN_THUMBPRINT) {
         ' /fd SHA256 /tr http://time.certum.pl /td SHA256 $f')
 }
 
-function Test-Runtime($path) {
-    (Test-Path $path) -and (Get-FileHash $path -Algorithm SHA256).Hash -eq $runtimeHash
-}
-
 New-Item -ItemType Directory -Force $out | Out-Null
-$runtime = Join-Path $out "windowsappruntime-$runtimeVersion-x64.exe"
-if (-not (Test-Runtime $runtime)) {
-    Write-Host "Downloading Windows App Runtime $runtimeVersion"
-    Invoke-WebRequest $runtimeUrl -OutFile "$runtime.tmp" -UseBasicParsing
-    if (-not (Test-Runtime "$runtime.tmp")) {
-        Remove-Item "$runtime.tmp"
-        throw 'The downloaded Windows App Runtime is not the expected file'
-    }
-    Move-Item "$runtime.tmp" $runtime -Force
-}
-
 if ($signing) {
     # Inno Setup signs the file it is given. With a copy, that of cargo stays unsigned for the next build.
     $copy = Join-Path $out 'signed'
@@ -93,7 +71,7 @@ if ($signing) {
     $program = Join-Path $copy 'limpiador-windows.exe'
 }
 
-& $compiler /Q @signing "/DVersion=$version" "/DProgram=$program" "/DRuntime=$runtime" "$PSScriptRoot\setup.iss"
+& $compiler /Q @signing "/DVersion=$version" "/DProgram=$program" "$PSScriptRoot\setup.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "Installer: app/target/installer/windows-cleaner-$version-x64-setup.exe"
 if (-not $signing) { Write-Host 'It is not signed: SIGN_THUMBPRINT is not set.' }
