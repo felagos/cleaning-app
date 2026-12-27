@@ -179,7 +179,8 @@ mod tests {
         let asked = Cell::new(0);
         let stopped = || asked.replace(asked.get() + 1) > 1;
         assert!(WindowsUninstaller.run(&cmd(), "/c ping -n 4 127.0.0.1 >nul", &|| false, &stopped).is_ok());
-        let missing = WindowsUninstaller.run(Path::new(r"C:\does-not-exist-cleaner.exe"), "", &|| false, &|| false);
+        let nowhere = std::env::temp_dir().join("does-not-exist-cleaner.exe");
+        let missing = WindowsUninstaller.run(&nowhere, "", &|| false, &|| false);
         assert!(matches!(missing, Err(Failure::Other(_))));
     }
 }

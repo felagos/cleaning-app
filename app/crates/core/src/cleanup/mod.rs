@@ -183,7 +183,7 @@ pub fn from_argument(text: &str) -> Option<Vec<CleanupRequest>> {
         .collect()
 }
 
-/// Windows ignores case in paths: `C:\Windows` and `C:\WINDOWS` are the same.
+/// Windows ignores case in paths: `Example` and `EXAMPLE` are the same.
 fn same_path(a: &Path, b: &Path) -> bool {
     a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
 }
@@ -208,10 +208,12 @@ pub fn serve(requests: &[CleanupRequest], cleaner: &dyn Cleaner) -> Balance {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::memory::on_drive;
 
     #[test]
     fn requests_only_accept_system_zones() {
-        let e = vec![CleanupRequest { zone: "windows-errors".into(), paths: Some(vec![r"C:\ñ a\b.dmp".into()]) }];
+        let e =
+            vec![CleanupRequest { zone: "windows-errors".into(), paths: Some(vec![on_drive!(r"ñ a\b.dmp").into()]) }];
         assert_eq!(from_argument(&to_argument(&e)), Some(e));
         assert_eq!(from_argument("temp"), None, "a user zone is not cleaned when elevated");
         assert_eq!(from_argument("made-up"), None);

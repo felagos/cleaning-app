@@ -36,20 +36,19 @@ impl System {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::memory::Memory;
+    use crate::memory::{Memory, on_drive};
 
     #[test]
     fn finds_the_program_in_every_kind_of_command() {
+        let quoted = format!(r#""{}" -silent"#, on_drive!(r"Example\example.exe"));
+        let odd_arguments = format!(r#"{} "----ms:a.exe""#, on_drive!(r"Some thing\E.Launcher.exe"));
         for (command, path) in [
-            (r#""D:\Steam\steam.exe" -silent"#, r"D:\Steam\steam.exe"),
-            (
-                r"C:\Program Files\Docker\Docker\Docker Desktop.exe",
-                r"C:\Program Files\Docker\Docker\Docker Desktop.exe",
-            ),
-            (r#"C:\Program Files\P\P.Launcher.exe "----ms:a.exe""#, r"C:\Program Files\P\P.Launcher.exe"),
-            (r"C:\a.exe.d\b.exe -x", r"C:\a.exe.d\b.exe"),
+            (&*quoted, on_drive!(r"Example\example.exe")),
+            (on_drive!(r"Some thing\Example\Example App.exe"), on_drive!(r"Some thing\Example\Example App.exe")),
+            (&odd_arguments, on_drive!(r"Some thing\E.Launcher.exe")),
+            (on_drive!(r"a.exe.d\b.exe -x"), on_drive!(r"a.exe.d\b.exe")),
             ("rundll32 some.dll", "rundll32"),
-            (r"%windir%\system32\x.exe", r"C:\Windows\system32\x.exe"),
+            (r"%windir%\system32\x.exe", on_drive!(r"Windows\system32\x.exe")),
         ] {
             assert_eq!(program_of(command, &Memory::default()), Some(PathBuf::from(path)), "{command}");
         }
@@ -57,10 +56,11 @@ mod tests {
 
     #[test]
     fn keeps_the_arguments_of_a_command() {
+        let quoted = format!(r#""{}" /S  /x"#, on_drive!(r"a b\u.exe"));
         for (command, arguments) in [
-            (r#""C:\a b\u.exe" /S  /x"#, "/S  /x"),
-            (r"C:\a b\u.exe --uninstall -s", "--uninstall -s"),
-            (r"C:\u.exe", ""),
+            (&*quoted, "/S  /x"),
+            (on_drive!(r"a b\u.exe --uninstall -s"), "--uninstall -s"),
+            (on_drive!("u.exe"), ""),
             ("MsiExec.exe /I{A}", "/I{A}"),
         ] {
             assert_eq!(split(command, &Memory::default()).unwrap().1, arguments, "{command}");

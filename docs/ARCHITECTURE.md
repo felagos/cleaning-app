@@ -104,4 +104,6 @@ Each visit is rendered on the server, which looks at two headers: the language, 
 
 ## Tests
 
+No file has the path of a machine, not even as an example: `app/tests/paths.rs` fails otherwise. In the core, tests write them with `on_drive!`, for a make-believe machine; elsewhere, they come from the environment.
+
 From `app/`, `cargo test --workspace` needs no elevation and only touches keys, tasks and folders of its own. `cargo run --example admin_check` checks real services and needs an administrator console. The tests that close applications are ignored by default and use a fake one: see `app/crates/windows/tests/apps.rs`.

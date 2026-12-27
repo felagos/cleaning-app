@@ -322,6 +322,7 @@ impl System {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::memory::on_drive;
 
     #[test]
     fn backups_read_back_as_written() {
@@ -329,7 +330,7 @@ mod tests {
         for c in [
             Backup::Service { name: "X".into(), start_type: 2, delayed: true, running: false },
             Backup::Task { path: r"\A b\C".into() },
-            Backup::Shortcut { path: r"C:\A b\ñ.lnk".into(), bytes: vec![0, 9, 255] },
+            Backup::Shortcut { path: on_drive!(r"A b\ñ.lnk").into(), bytes: vec![0, 9, 255] },
             Backup::RegKey {
                 root: Root::User,
                 key: r"A\B".into(),

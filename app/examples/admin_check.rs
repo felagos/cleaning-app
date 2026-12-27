@@ -142,18 +142,10 @@ fn run_checks(report_text: &mut String) -> Result<(), Message> {
     check("restored without adding the delayed value", config().contains("AUTO_START") && !delayed());
 
     // Service without a program: it is deleted whole and comes back with all its values.
+    let nowhere = format!("{} -s", std::env::temp_dir().join(r"does-not-exist-cleaner\x.exe").display());
     sc(&["delete", SERVICE]);
     std::thread::sleep(Duration::from_secs(1));
-    sc(&[
-        "create",
-        SERVICE,
-        "binPath=",
-        r"C:\does-not-exist-cleaner\x.exe -s",
-        "start=",
-        "delayed-auto",
-        "depend=",
-        "RpcSs",
-    ]);
+    sc(&["create", SERVICE, "binPath=", &nowhere, "start=", "delayed-auto", "depend=", "RpcSs"]);
     sc(&["description", SERVICE, "Test description"]);
     sc(&["failure", SERVICE, "reset=", "60", "actions=", "restart/5000"]);
     let snapshot = || {

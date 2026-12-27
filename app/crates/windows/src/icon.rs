@@ -132,7 +132,7 @@ mod tests {
 
     #[test]
     fn what_has_no_icon_is_not_an_error() {
-        assert!(icon_of(Path::new(r"C:\does-not-exist-cleaner.exe"), 0, 64).is_none());
-        assert!(icon_of(Path::new(&format!(r"C:\{}.exe", "a".repeat(300))), 0, 64).is_none());
+        assert!(icon_of(&std::env::temp_dir().join("does-not-exist-cleaner.exe"), 0, 64).is_none());
+        assert!(icon_of(&std::env::temp_dir().join("a".repeat(300)), 0, 64).is_none());
     }
 }

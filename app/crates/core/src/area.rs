@@ -87,9 +87,9 @@ mod tests {
 
     #[test]
     fn identifiers_are_stable_and_valid() {
-        let a = identifier("inicio", "rUsuario|Run|Steam");
-        assert_eq!(a, identifier("inicio", "rusuario|run|STEAM"));
-        assert_ne!(a, identifier("inicio", "rEquipo|Run|Steam"));
+        let a = identifier("inicio", "rUsuario|Run|Example");
+        assert_eq!(a, identifier("inicio", "rusuario|run|EXAMPLE"));
+        assert_ne!(a, identifier("inicio", "rEquipo|Run|Example"));
         assert!(is_identifier("inicio", &a) && !is_identifier("resto", &a));
         assert!(!is_identifier("inicio", r"inicio-..\..\aaaaaaaaaa") && !is_identifier("inicio", "TrkWks"));
         // This is how it is stored in the history of version 0.1.0.

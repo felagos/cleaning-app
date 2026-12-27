@@ -12,6 +12,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+/// Full path on the only drive of that machine: this is the one place where it is written. It has nothing to do with
+/// those of the real one, so a test that looked at them by mistake would fail.
+macro_rules! on_drive {
+    ($rest:literal) => {
+        concat!(r"X:\", $rest)
+    };
+}
+pub(crate) use on_drive;
+
 type RegKey = (bool, String);
 
 /// Cloning it does not duplicate the data: every clone is the same machine.
@@ -278,7 +287,7 @@ impl Files for Memory {
 
 impl Programs for Memory {
     fn expand(&self, text: &str) -> String {
-        text.replace("%windir%", r"C:\Windows")
+        text.replace("%windir%", on_drive!("Windows"))
     }
 
     /// The content of a shortcut is simply its target.

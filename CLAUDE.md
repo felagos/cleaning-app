@@ -32,6 +32,7 @@ Do not run `make release` without asking: it publishes. Nor `make install`, `app
 
 - Code, comments, tests and commits in English. Visible text only in `app/crates/i18n/locales/{es,en}.json`; tests fail on missing or unused keys. That of the landing page, in the `es.json` and `en.json` of each section.
 - `landing/` has the same architecture as the app: `core` has no dependencies, and only `landing/composition.ts` connects it with `adapters` and `features`. Each section is a folder with its `.tsx`, its `.module.css` and its texts, and does not import another section.
+- No paths of a machine in the code or the tests, not even as an example: `app/tests/paths.rs` fails otherwise.
 - Dependencies of `landing/` have exact versions, without `^` or `~`.
 - New `.md` files go in `docs/`.
 - Commit locally; push only when asked.

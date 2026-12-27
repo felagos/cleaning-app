@@ -533,7 +533,8 @@ mod tests {
     #[test]
     fn the_recycle_bin_shows_the_original_name() {
         let c = Sandbox::new("recycle-bin");
-        let original: Vec<u16> = "C:\\Photos\\beach ñ.jpg\0".encode_utf16().collect();
+        let photos = c.0.join("Photos").display().to_string();
+        let original: Vec<u16> = format!("{photos}\\beach ñ.jpg\0").encode_utf16().collect();
         let mut info_file = 2u64.to_le_bytes().to_vec();
         info_file.extend([0; 16]);
         info_file.extend((original.len() as u32).to_le_bytes());
@@ -544,7 +545,7 @@ mod tests {
         let orphan = c.file("$RNOINFO.jpg", 5);
         let p = analyze_recycle_bin(&c.0, &|| false);
         assert_eq!(p.len(), 1);
-        assert_eq!((p[0].name.as_str(), p[0].location.as_str(), p[0].bytes), ("beach ñ.jpg", "C:\\Photos", 700));
+        assert_eq!((p[0].name.as_str(), p[0].location.as_str(), p[0].bytes), ("beach ñ.jpg", &*photos, 700));
         assert_eq!(delete_piece(&p[0], &Progress::default()).bytes, 700);
         assert!(!i.exists() && !r.exists() && orphan.exists());
         assert_eq!(original_path(&[9; 40]), None);

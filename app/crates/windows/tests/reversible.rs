@@ -16,6 +16,16 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE, Type};
 
 const BASE: &str = r"Software\LimpiadorWindowsTests";
 
+/// Something of the Windows of this machine, wherever it is.
+fn in_windows(name: &str) -> String {
+    PathBuf::from(std::env::var("windir").unwrap()).join(name).display().to_string()
+}
+
+/// Full path of something that is not on this machine.
+fn nowhere(name: &str) -> String {
+    std::env::temp_dir().join("does-not-exist-cleaner").join(name).display().to_string()
+}
+
 fn apply(h: &History, area: &dyn ReversibleArea, mode: Mode, operation: &str, ids: &[String]) {
     let sid = current_sid().unwrap();
     engine::apply(area, mode, operation, &sid, ids, &system(&sid), h).unwrap();
@@ -320,7 +330,7 @@ fn leftovers_are_removed_and_come_back_identical() {
     let z = Zone::new("leftovers");
     let sid = current_sid().unwrap();
     let key = |n: &str| format!("{}\\{n}", z.0);
-    let fake = r"C:\does-not-exist-cleaner\x.exe";
+    let fake = &*nowhere("x.exe");
     let uninstall = CURRENT_USER.create(key(r"Un\Broken")).unwrap();
     uninstall.set_string("DisplayName", "Broken").unwrap();
     uninstall.set_expand_string("UninstallString", &format!("\"{fake}\" /q")).unwrap();
@@ -330,18 +340,14 @@ fn leftovers_are_removed_and_come_back_identical() {
     let alive = CURRENT_USER.create(key(r"Un\Alive")).unwrap();
     alive.set_string("DisplayName", "Alive").unwrap();
     alive.set_string("UninstallString", fake).unwrap();
-    alive.set_string("InstallLocation", r"C:\Windows").unwrap();
+    alive.set_string("InstallLocation", in_windows("")).unwrap();
     CURRENT_USER.create(key(r"Paths\x.exe")).unwrap().set_string("", fake).unwrap();
-    CURRENT_USER.create(key(r"Paths\cmd.exe")).unwrap().set_string("", r"C:\Windows\System32\cmd.exe").unwrap();
+    CURRENT_USER.create(key(r"Paths\cmd.exe")).unwrap().set_string("", in_windows(r"System32\cmd.exe")).unwrap();
     let dll = CURRENT_USER.create(key("Dll")).unwrap();
     dll.set_u32(fake, 2).unwrap();
-    dll.set_u32(r"C:\Windows\System32\kernel32.dll", 1).unwrap();
-    CURRENT_USER
-        .create(key(r"Son\App\Notice\.Current"))
-        .unwrap()
-        .set_string("", r"C:\does-not-exist-cleaner\a.wav")
-        .unwrap();
-    CURRENT_USER.create(key("Help")).unwrap().set_string("old.chm", r"C:\does-not-exist-cleaner").unwrap();
+    dll.set_u32(in_windows(r"System32\kernel32.dll"), 1).unwrap();
+    CURRENT_USER.create(key(r"Son\App\Notice\.Current")).unwrap().set_string("", nowhere("a.wav")).unwrap();
+    CURRENT_USER.create(key("Help")).unwrap().set_string("old.chm", nowhere("")).unwrap();
     let at = |n: &str| vec![(Root::User, key(n))];
     let places = Places {
         uninstallers: at("Un"),
@@ -383,7 +389,7 @@ fn leftovers_are_removed_and_come_back_identical() {
 #[test]
 fn only_offers_services_nobody_can_need() {
     let path = format!(r"Software\LimpiadorWindowsTests\services-{}", std::process::id());
-    let fake = r"C:\does-not-exist-cleaner\x.exe -s";
+    let fake = &*(nowhere("x.exe") + " -s");
     let create = |n: &str, value_type: u32, program: &str, account: &str| {
         let k = CURRENT_USER.create(format!("{path}\\{n}")).unwrap();
         k.set_u32("Type", value_type).unwrap();
@@ -395,7 +401,7 @@ fn only_offers_services_nobody_can_need() {
     create("Driver", 1, fake, "LocalSystem");
     create("WithPassword", 0x10, fake, r".\someone");
     create("Needed", 0x10, fake, "LocalSystem");
-    create("Other", 0x10, r"C:\Windows\explorer.exe", "LocalSystem")
+    create("Other", 0x10, &in_windows("explorer.exe"), "LocalSystem")
         .set_multi_string("DependOnService", &["needed"])
         .unwrap();
     create("FromWindows", 0x20, r"%windir%\does-not-exist-cleaner.exe", "LocalSystem");
@@ -425,8 +431,8 @@ fn finds_broken_shortcuts_and_leaves_the_rest() {
         }
     };
     let machine = system("S-1-0");
-    create(r"Sub\Broken.lnk", r"C:\does-not-exist-cleaner\x.exe");
-    create("Alive.lnk", r"C:\Windows\explorer.exe");
+    create(r"Sub\Broken.lnk", &nowhere("x.exe"));
+    create("Alive.lnk", &in_windows("explorer.exe"));
     let places = Places { shortcuts: vec![folder.clone()], ..Default::default() };
     let leftovers = Registry(Some(places)).search("S-1-0", &machine);
     let _ = std::fs::remove_dir_all(&folder);

@@ -115,9 +115,9 @@ mod tests {
         for m in [
             Message::default(),
             Message::new("errors.denied"),
-            Message::raw("C:\\new\ttab\r\nline = 1"),
+            Message::raw("some\\new\ttab\r\nline = 1"),
             Message::new("a.b")
-                .with("path", "C:\\n\tx=1")
+                .with("path", "some\\n\tx=1")
                 .with("code", 5)
                 .then(Message::raw("@1"))
                 .then(Message::new("c.d")),

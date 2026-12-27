@@ -227,18 +227,18 @@ impl Search<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::memory::Memory;
+    use crate::memory::{Memory, on_drive};
 
     #[test]
     fn when_in_doubt_it_is_not_missing() {
         let m = Memory::default();
         let s = m.system();
-        s.files.restore_shortcut(Path::new(r"c:\windows\syswow64\cmd.exe"), b"").unwrap();
+        s.files.restore_shortcut(Path::new(&on_drive!(r"Windows\SysWOW64\cmd.exe").to_lowercase()), b"").unwrap();
         let missing = |r: &str| Search(&s).missing(Path::new(r));
-        assert!(missing(r"C:\No\x.exe") && missing(r"C:\Windows\System32\other.exe"));
-        assert!(!missing(r"C:\No\x"), "without an extension it may be cut short");
+        assert!(missing(on_drive!(r"No\x.exe")) && missing(on_drive!(r"Windows\System32\other.exe")));
+        assert!(!missing(on_drive!(r"No\x")), "without an extension it may be cut short");
         assert!(!missing("x.exe"), "without a folder there is no telling where it is");
-        assert!(!missing(r"C:\Windows\System32\cmd.exe"), "a 32-bit program means SysWOW64");
-        assert!(!missing(&program_of(r"C:\Some thing\remove.bat", &*s.programs).unwrap().to_string_lossy()));
+        assert!(!missing(on_drive!(r"Windows\System32\cmd.exe")), "a 32-bit program means SysWOW64");
+        assert!(!missing(&program_of(on_drive!(r"Some thing\remove.bat"), &*s.programs).unwrap().to_string_lossy()));
     }
 }

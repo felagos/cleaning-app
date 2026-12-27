@@ -238,6 +238,7 @@ fn remove(target: &Target, s: &System) -> SysResult<Vec<Step>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::memory::on_drive;
 
     /// Changing them would prevent undoing what was already removed.
     #[test]
@@ -248,7 +249,7 @@ mod tests {
             id(Target::RegValue { root: Root::Machine, key: "A".into(), value: "V".into() }),
             "resto-a99ff262f4aaec69"
         );
-        assert_eq!(id(Target::Shortcut(r"C:\x.lnk".into())), "resto-abbfdab1696c4ad1");
+        assert_eq!(id(Target::Shortcut(on_drive!("x.lnk").into())), "resto-79d49fd4fd9b02da");
         assert_eq!(id(Target::Service("X".into())), "resto-2a40a080a1a74cb1");
     }
 }

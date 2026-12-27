@@ -406,7 +406,7 @@ mod tests {
         let all = with_folders(Some(done()), 2, &[]);
         assert_eq!((all.severity, all.undo.len()), (Severity::Success, 1));
         assert!(all.message.ends_with("entries"));
-        let some = with_folders(Some(done()), 2, &["C:\\x".into()]);
+        let some = with_folders(Some(done()), 2, &["example".into()]);
         assert_eq!((some.severity, some.undo.len()), (Severity::Warning, 1), "the entries can still be undone");
         let rejected = Notice::new(Severity::Information, "", "");
         assert_eq!(with_folders(Some(rejected), 1, &[]).severity, Severity::Warning);

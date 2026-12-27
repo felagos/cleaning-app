@@ -165,7 +165,7 @@ mod tests {
     fn a_disconnected_drive_does_not_count_as_missing() {
         let unused_drive = ('A'..='Z').rev().map(|l| format!("{l}:\\")).find(|r| !Path::new(r).exists()).unwrap();
         assert_eq!(file_state_of(&PathBuf::from(unused_drive).join("x.exe")), FileState::Unchecked);
-        assert_eq!(file_state_of(Path::new(r"C:\does-not-exist-cleaner\x.exe")), FileState::Missing);
+        assert_eq!(file_state_of(&std::env::temp_dir().join(r"does-not-exist-cleaner\x.exe")), FileState::Missing);
         assert_eq!(file_state_of(Path::new("rundll32")), FileState::Unchecked);
         assert_eq!(file_state_of(Path::new(r"\\server-that-does-not-exist\c\x.exe")), FileState::Unchecked);
     }

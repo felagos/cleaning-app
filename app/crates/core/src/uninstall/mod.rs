@@ -319,7 +319,7 @@ fn is_reserved(name: &str) -> bool {
 }
 
 impl Places {
-    /// Rules out what many share, whatever an entry says: some declare `C:\Program Files` as their own.
+    /// Rules out what many share, whatever an entry says: some declare `Program Files` as their own.
     fn may_belong_to_a_program(&self, folder: &Path) -> bool {
         let mut components = folder.components();
         let has_drive = matches!(components.next(), Some(Component::Prefix(_)))
