@@ -4,14 +4,14 @@ use super::{Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
 use crate::machine;
 use crate::request::{Environment, Notice, Stop};
 use crate::ui::{
-    Card, Control, Mark, Severity, Vc, button, choices, fact, flow, frame, group_title, loading, message, paragraph,
-    with_count,
+    Card, Control, Mark, Severity, Vc, button, choices, fact, flow, frame, glyph, group_title, loading, message,
+    paragraph, with_count,
 };
 use cleaner_core::ports::Failure;
 use cleaner_core::registry::Target;
 use cleaner_core::uninstall::{Certainty, Installed, Remain, Removal, What};
 use cleaner_i18n::{day, message as words, size, tr};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,6 +19,8 @@ use windows_reactor::*;
 
 pub enum Action {
     Loaded(Vec<Installed>),
+    /// They come after the list, which does not wait for them.
+    Icons(HashMap<String, EncodedImage>),
     Sort(Option<usize>),
     Ask(String),
     Decide(ContentDialogResult),
@@ -76,6 +78,7 @@ struct Left {
 pub struct ProgramsPage {
     /// `None` until they are read.
     programs: Option<Vec<Installed>>,
+    icons: HashMap<String, EncodedImage>,
     order: Order,
     /// The one that was asked to be uninstalled, until it is confirmed.
     asking: Option<String>,
@@ -282,6 +285,20 @@ impl ProgramsPage {
         e.reload(cx);
     }
 
+    /// All of them take up the same room, so that the names line up.
+    fn icon(&self, p: &Installed) -> View {
+        const SIDE: f64 = 32.0;
+        let picture: View = match self.icons.get(&p.id) {
+            Some(icon) => Image::new().source_data(icon.clone()).stretch(Stretch::Uniform).into(),
+            None => glyph("\u{ECAA}")
+                .font_size(24.0)
+                .horizontal_alignment(HorizontalAlignment::Center)
+                .vertical_alignment(VerticalAlignment::Center)
+                .into(),
+        };
+        Border::new().width(SIDE).height(SIDE).vertical_alignment(VerticalAlignment::Center).content(picture).into()
+    }
+
     fn card(&self, p: &Installed, e: &Environment, cx: &Vc) -> View {
         let publisher = if p.publisher.is_empty() { tr!("startup.unknownCompany") } else { &p.publisher };
         let status = match p.removal {
@@ -289,7 +306,7 @@ impl ProgramsPage {
             _ if p.bytes == 0 => String::new(),
             _ => size(p.bytes),
         };
-        let card = Card { mark: Mark::Nothing, name: &p.name, explanation: publisher, status: &status };
+        let card = Card { mark: Mark::Picture(self.icon(p)), name: &p.name, explanation: publisher, status: &status };
         let mut detail = Vec::new();
         if p.needed_by_others {
             detail.push(fact(tr!("programs.before"), tr!("programs.neededByOthers")));
@@ -370,9 +387,15 @@ impl Page for ProgramsPage {
                 if self.unfinished.as_ref().is_some_and(|u| programs.iter().all(|p| p.id != u.id)) {
                     self.unfinished = None;
                 }
+                let of_these = programs.clone();
+                let _ = cx.spawn_background(move |_| {
+                    let icons = machine::icons(&of_these).into_iter();
+                    msg::<Self>(Action::Icons(icons.map(|(id, i)| (id, EncodedImage::new(i))).collect()))
+                });
                 self.programs = Some(programs);
                 self.sort();
             }
+            Action::Icons(icons) => self.icons = icons,
             // A list may report "nothing chosen" while its texts are being replaced.
             Action::Sort(i) => {
                 if let Some(order) = i.and_then(|i| Order::ALL.get(i)) {

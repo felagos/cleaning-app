@@ -6,6 +6,7 @@
 //! * a name that matches is only a clue, so it is told apart from what is known to belong to the program;
 //! * folders go to the Recycle Bin, and registry entries through the engine, which backs them up.
 
+mod icon;
 mod names;
 mod remains;
 
@@ -16,6 +17,7 @@ use crate::programs::split;
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 
+pub use icon::icon;
 pub(crate) use remains::candidates;
 pub use remains::{Certainty, Remain, What, find};
 
@@ -97,6 +99,8 @@ pub struct Installed {
     pub removal: Removal,
     /// Others need it to work, such as the Visual C++ libraries.
     pub needed_by_others: bool,
+    /// File with its icon and its position there, as written in its entry.
+    declared_icon: Option<(PathBuf, i32)>,
     names: HashSet<String>,
     companies: HashSet<String>,
     /// Windows shows it in its own list.
@@ -138,17 +142,14 @@ fn read(root: Root, key: String, id: &str, places: &Places, s: &System) -> Optio
     let companies = names::of_company(&publisher);
     let mut names = names::of_program(&name, id, &companies);
     let declared = text("InstallLocation").map(|t| tidy(&s.programs.expand(t.trim_matches('"'))));
+    let declared_icon = text("DisplayIcon").and_then(|t| icon::location(&t, s));
     let is_declared = declared.is_some();
     let folder = declared.or_else(|| {
         let uninstaller = match &removal {
             Removal::Command { program, .. } => Some(program.clone()),
             _ => text("UninstallString").and_then(|c| split(&c, &*s.programs)).map(|(p, _)| p),
         };
-        // The icon may carry a number: "program.exe,0".
-        let icon = text("DisplayIcon").map(|t| {
-            let path = t.rsplit_once(',').filter(|(_, n)| n.trim().parse::<i32>().is_ok()).map_or(&*t, |(p, _)| p);
-            PathBuf::from(s.programs.expand(path.trim_matches('"')))
-        });
+        let icon = declared_icon.as_ref().map(|(path, _)| path.clone());
         uninstaller.into_iter().chain(icon).find_map(|file| folder_of(&file, places))
     });
     // The folder where it was installed says how it calls itself.
@@ -169,6 +170,7 @@ fn read(root: Root, key: String, id: &str, places: &Places, s: &System) -> Optio
         name,
         publisher,
         folder,
+        declared_icon,
         names,
         companies,
     })

@@ -10,6 +10,7 @@ mod elevation;
 mod error;
 mod files;
 mod history;
+mod icon;
 mod preferences;
 mod programs;
 mod recycle;

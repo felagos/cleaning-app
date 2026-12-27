@@ -131,6 +131,8 @@ pub trait Programs {
     fn version(&self, path: &Path) -> Option<(String, String)>;
     /// Name in the user's language from a reference such as `@{package?ms-resource:…}`.
     fn translate(&self, resource: &str) -> Option<String>;
+    /// The icon at that position of a file, as an image `side` pixels wide with its own format.
+    fn icon(&self, path: &Path, position: i32, side: u16) -> Option<Vec<u8>>;
 }
 
 /// The machine as seen by a user. It is created on the thread that uses it.

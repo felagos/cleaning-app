@@ -242,6 +242,8 @@ pub enum Mark {
     Check(CheckBox),
     /// It cannot be chosen, but others of its list can: the names line up.
     Room,
+    /// A picture that says the same as the name.
+    Picture(View),
     Nothing,
 }
 
@@ -267,9 +269,11 @@ impl Card<'_> {
             status.map(|s| s.grid_column(2).vertical_alignment(VerticalAlignment::Center).into())
         };
         let bare = matches!(self.mark, Mark::Nothing);
+        let pictured = matches!(self.mark, Mark::Picture(_));
         let check: View = match self.mark {
             Mark::Check(c) => c.min_width(0.0).into(),
             Mark::Room => Border::new().width(28.0).into(),
+            Mark::Picture(p) => p,
             Mark::Nothing => Border::new().into(),
         };
         let mut children: Vec<View> = vec![check, StackPanel::new().grid_column(1).children(texts).into()];
@@ -277,7 +281,7 @@ impl Card<'_> {
         Grid::new()
             .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
             // Every bit counts when there is little room.
-            .column_spacing(if stacked || bare { 0.0 } else { 12.0 })
+            .column_spacing(if bare || stacked && !pictured { 0.0 } else { 12.0 })
             .children(children)
     }
 

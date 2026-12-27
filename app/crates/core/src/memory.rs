@@ -294,6 +294,12 @@ impl Programs for Memory {
     fn translate(&self, resource: &str) -> Option<String> {
         (!resource.is_empty()).then(|| resource.into())
     }
+
+    /// The image is simply where it comes from. Uninstallers have none.
+    fn icon(&self, path: &Path, position: i32, _: u16) -> Option<Vec<u8>> {
+        let text = format!("{},{position}", path.display());
+        (Files::status(self, path) == FileState::Exists && !text.contains("unins")).then(|| text.into_bytes())
+    }
 }
 
 impl HistoryStore for Memory {

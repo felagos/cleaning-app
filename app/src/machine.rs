@@ -14,6 +14,7 @@ use cleaner_core::uninstall::{self, Installed, Remain, Removal};
 use cleaner_windows::{
     History, RegistryMailbox, Runas, WindowsUninstaller, current_sid, is_admin, refuse_untrusted_links, system,
 };
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub use cleaner_windows::{UserPreferences, WindowsApps, WindowsCleaner, open_folder, windows_language};
@@ -57,6 +58,16 @@ pub fn programs() -> Vec<Installed> {
     let mut programs = for_current_user(uninstall::of_windows).unwrap_or_default();
     programs.retain(|p| p.folder.as_ref().is_none_or(|f| Some(f.to_string_lossy().to_lowercase()) != own));
     programs
+}
+
+/// The icons of those programs, by identifier. Not all of them have one.
+pub fn icons(programs: &[Installed]) -> HashMap<String, Vec<u8>> {
+    // Enough for the largest text on most screens.
+    const SIDE: u16 = 64;
+    let icons = for_current_user(|_, s| {
+        programs.iter().filter_map(|p| Some((p.id.clone(), uninstall::icon(p, s, SIDE)?))).collect()
+    });
+    icons.unwrap_or_default()
 }
 
 /// Opens the uninstaller of a program and waits. Returns whether the program is no longer in the list.

@@ -164,6 +164,31 @@ fn tells_what_is_known_from_what_only_matches() {
 }
 
 #[test]
+fn looks_for_the_icon_where_it_is_most_likely() {
+    let m = Memory::default();
+    let folder = r"C:\Program Files\Example Editor";
+    install(&m, "Editor", "Example Editor", "Example", folder);
+    let icon = |m: &Memory, name: &str| icon(&only(m, name), &m.system(), 64).map(|i| String::from_utf8(i).unwrap());
+    assert_eq!(icon(&m, "Example Editor"), None);
+    file(&m, &format!(r"{folder}\other.exe"));
+    assert_eq!(icon(&m, "Example Editor"), None, "it could be that of anything");
+    file(&m, &format!(r"{folder}\Editor.exe"));
+    assert_eq!(icon(&m, "Example Editor"), Some(format!(r"{folder}\Editor.exe,0")));
+    file(&m, r"C:\Program Files\Example Editor\art.dll");
+    set(&m, Root::Machine, r"Uninstall\Editor", "DisplayIcon", &format!(r#""{folder}\art.dll",-3"#));
+    assert_eq!(icon(&m, "Example Editor"), Some(format!(r"{folder}\art.dll,-3")));
+
+    // Windows Installer keeps them apart, under the same number in another order.
+    let product = "{C8A53C34-E7C8-43D1-955B-A535A94082F0}";
+    set(&m, Root::Machine, &format!(r"Uninstall\{product}"), "DisplayName", "Product");
+    set(&m, Root::Machine, &format!(r"Uninstall\{product}"), "UninstallString", &format!("MsiExec.exe /I{product}"));
+    let products = r"SOFTWARE\Classes\Installer\Products\43C35A8C8C7E1D3459B55A539A04280F";
+    set(&m, Root::Machine, products, "ProductIcon", r"C:\Windows\Installer\x\NodeIcon");
+    file(&m, r"C:\Windows\Installer\x\NodeIcon");
+    assert_eq!(icon(&m, "Product"), Some(r"C:\Windows\Installer\x\NodeIcon,0".into()));
+}
+
+#[test]
 fn leaves_alone_what_another_program_uses() {
     let m = Memory::default();
     install(&m, "Editor", "Example Editor", "Example", r"C:\Program Files\Example");
