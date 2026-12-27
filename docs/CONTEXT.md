@@ -4,7 +4,7 @@ Punto de partida para quien retome el proyecto, sea una persona o un asistente. 
 
 ## Qué es
 
-«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.3.0, licencia GPL-3.0.
+«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.3.1, licencia GPL-3.0.
 
 ## Dónde está cada cosa
 
@@ -61,7 +61,7 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan vulnerabilidades altas ni medias conocidas.
 
 - **Corregido** (`bf09417`): un programa sin permisos podía desviar la limpieza de errores de Windows y hacer que se borraran, como administrador, archivos de otra carpeta. Los `.exe` e instaladores generados antes de ese commit tienen el fallo: no hay que repartirlos.
-- **Corregido** después de la 0.3.0: al quitar un resto, la aplicación podía contactar como administrador con un servidor de red si la ruta empezaba por `//`. Ahora solo se miran rutas con letra de unidad. La 0.3.0 tiene el fallo.
+- **Corregido** en la 0.3.1: al quitar un resto, la aplicación podía contactar como administrador con un servidor de red si la ruta empezaba por `//`. Ahora solo se miran rutas con letra de unidad. La 0.3.0 tiene el fallo.
 - **Reforzado** (`5211f25`): borrado con la ventana abierta como administrador, y copias del historial con caracteres nulos.
 - **Rutas personales:** el `.exe` que se publica se compila con `make`. Con `cargo build` llevaría dentro la carpeta de usuario de quien lo compila.
 - **Condición del diseño:** la aplicación debe estar en Archivos de programa. Un `.exe` suelto en una carpeta donde cualquiera puede escribir carga las bibliotecas que encuentre a su lado.
