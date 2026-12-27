@@ -25,7 +25,7 @@ La aplicación está en `app/` y su landing, en `landing/`, hecha con Next.js y 
 | Comando | Resultado |
 |---|---|
 | `make` o `make exe` | `app/target/release/limpiador-windows.exe` |
-| `make installer` | Instalador en `app/target/installer/`. Necesita Inno Setup |
+| `make installer` | Instalador en `app/target/installer/`. Necesita Inno Setup. Con `SIGN_THUMBPRINT`, lo firma |
 | `make install` | Crea el instalador e instala la aplicación. Pide permiso de administrador |
 | `make landing-dev` | Landing en `localhost:3000`, que se actualiza al editarla. Necesita Bun |
 | `make landing` | Compila la landing |
@@ -79,7 +79,7 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - Nombre definitivo, versiones de Windows compatibles y cómo se publican las actualizaciones sin usar la red.
 - Hacer público el repositorio. Es privado, y la GPL obliga a ofrecer el código a quien reciba el programa.
 - Revisar las condiciones de Windows App Runtime, que va dentro del instalador, antes de publicarlo.
-- Firmar el `.exe` y el instalador.
+- Comprar el certificado para firmar; se recomendó Certum Open Source en la nube. `make installer` ya firma la aplicación, el desinstalador y el instalador si `SIGN_THUMBPRINT` tiene la huella del certificado. Necesita `signtool`, del SDK de Windows, y tener abierta la sesión de SimplySign Desktop. Sin esa variable, el instalador sale sin firma.
 
 **Antes de publicar la landing (`landing/`)**
 

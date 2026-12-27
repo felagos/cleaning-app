@@ -1,4 +1,5 @@
-﻿; Installer. It is compiled by build.ps1, which passes Version, Program and Runtime.
+﻿; Installer. It is compiled by build.ps1, which passes Version, Program and Runtime. To sign it, also Sign and the
+; command called codesign.
 
 #ifndef Version
   #error Run "make installer" instead of compiling this file directly
@@ -31,6 +32,14 @@ WizardSmallImageFile=..\assets\installer-58.png,..\assets\installer-87.png,..\as
 WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
+#ifdef Sign
+; The installer and the uninstaller. The application is signed by its line in [Files].
+SignTool=codesign
+SignedUninstaller=yes
+  #define SignFlag " sign"
+#else
+  #define SignFlag ""
+#endif
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -50,7 +59,7 @@ es.BeforeUninstall=Los cambios que hiciste con esta aplicación seguirán en Win
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
-Source: "{#Program}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Program}"; DestDir: "{app}"; Flags: ignoreversion{#SignFlag}
 Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\THIRD-PARTY.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Runtime}"; DestName: "runtime.exe"; Flags: dontcopy nocompression

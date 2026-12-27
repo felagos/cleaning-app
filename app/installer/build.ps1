@@ -1,5 +1,8 @@
 # Builds the installer from the executable. It needs Inno Setup 6 or 7. Use it with "make installer", or with
 # "make install" to install the application too.
+#
+# With the thumbprint of a certificate in SIGN_THUMBPRINT, it signs the application, the uninstaller and the installer.
+# That needs signtool, of the Windows SDK, in its usual folder or in PATH.
 
 param([switch]$Install)
 
@@ -40,6 +43,32 @@ $program = Join-Path $root 'target\release\limpiador-windows.exe'
 $version = [regex]::Match((Get-Content "$root\Cargo.toml" -Raw), '(?ms)^\[package\].*?^version = "([^"]+)"').Groups[1].Value
 if (-not $version) { throw 'The version is not in Cargo.toml' }
 
+$signing = @()
+if ($env:SIGN_THUMBPRINT) {
+    $thumbprint = $env:SIGN_THUMBPRINT -replace '\s'
+    if ($thumbprint -notmatch '^[0-9a-fA-F]{40}$') {
+        Write-Host 'SIGN_THUMBPRINT is not a thumbprint: it must have 40 hexadecimal digits.'
+        exit 1
+    }
+    if (-not (Test-Path "Cert:\CurrentUser\My\$thumbprint")) {
+        Write-Host 'The certificate of SIGN_THUMBPRINT is not available. If it is in the cloud, sign in to its application first.'
+        exit 1
+    }
+    $signtool = (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source
+    if (-not $signtool) {
+        $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+            Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1 -ExpandProperty FullName
+    }
+    if (-not $signtool) {
+        Write-Host 'signtool is missing. Install the Windows SDK, with its signing tools.'
+        exit 1
+    }
+    # Inno Setup replaces $q with a quote and $f with the file. The time stamp keeps the signature valid after the
+    # certificate expires.
+    $signing = '/DSign', ('/Scodesign=$q' + $signtool + '$q sign /sha1 ' + $thumbprint +
+        ' /fd SHA256 /tr http://time.certum.pl /td SHA256 $f')
+}
+
 function Test-Runtime($path) {
     (Test-Path $path) -and (Get-FileHash $path -Algorithm SHA256).Hash -eq $runtimeHash
 }
@@ -56,9 +85,18 @@ if (-not (Test-Runtime $runtime)) {
     Move-Item "$runtime.tmp" $runtime -Force
 }
 
-& $compiler /Q "/DVersion=$version" "/DProgram=$program" "/DRuntime=$runtime" "$PSScriptRoot\setup.iss"
+if ($signing) {
+    # Inno Setup signs the file it is given. With a copy, that of cargo stays unsigned for the next build.
+    $copy = Join-Path $out 'signed'
+    New-Item -ItemType Directory -Force $copy | Out-Null
+    Copy-Item $program $copy -Force
+    $program = Join-Path $copy 'limpiador-windows.exe'
+}
+
+& $compiler /Q @signing "/DVersion=$version" "/DProgram=$program" "/DRuntime=$runtime" "$PSScriptRoot\setup.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "Installer: app/target/installer/windows-cleaner-$version-x64-setup.exe"
+if (-not $signing) { Write-Host 'It is not signed: SIGN_THUMBPRINT is not set.' }
 
 if ($Install) {
     Write-Host 'Installing. Accept the administrator permission when Windows asks.'
