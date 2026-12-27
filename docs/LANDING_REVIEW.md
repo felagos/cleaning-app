@@ -1,6 +1,6 @@
 # Revisión de la landing
 
-Hecha el 26/12/2026 sobre el commit `c4a45a8`, en `/es` y `/en`, a 1440, 800 y 390 px. Marca cada punto al resolverlo.
+Hecha el 26/12/2026 sobre el commit `8c4b01c`, en `/es` y `/en`, a 1440, 800 y 390 px. Marca cada punto al resolverlo.
 
 **Correcciones del 26/12/2026.** Quedan sin marcar las que dependen de publicar o de una decisión. Diferencias con lo propuesto:
 
