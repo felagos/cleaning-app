@@ -262,6 +262,7 @@
     "none": "No installed programs were found.",
     "count_one": "{{count}} program",
     "count_other": "{{count}} programs",
+    "search": "Search by name or company",
     "sort": "Sort the list",
     "sortedBy": "Sort by {{order}}",
     "byName": "name",

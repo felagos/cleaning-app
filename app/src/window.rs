@@ -34,7 +34,7 @@ pub enum Msg {
     /// The menu opened or closed, for whatever reason.
     MenuOpen(bool),
     ToggleMenu,
-    /// Go to the search box, opening the menu if needed.
+    /// Go to the search box of the view or, if it has none, to that of the menu, opening the menu if needed.
     Find,
     FocusSearch,
     IconSet,
@@ -49,6 +49,8 @@ pub struct MainWindow {
     environment: Environment,
     /// The search box, always present: results are announced from it.
     search: ElementRef<AutoSuggestBox>,
+    /// The one of the open view, if it has it.
+    page_search: ElementRef<AutoSuggestBox>,
     restoring: Option<ComponentTimer>,
 }
 
@@ -139,6 +141,7 @@ impl Component for MainWindow {
             environment: Environment::new(SIZE, pages.iter().map(|p| p.loader()).collect()),
             pages,
             search: ElementRef::new(),
+            page_search: ElementRef::new(),
             restoring: None,
         };
         this.load_all(cx);
@@ -200,6 +203,9 @@ impl Component for MainWindow {
             }
             Msg::MenuOpen(open) => self.environment.open_menu(open),
             Msg::ToggleMenu => self.environment.open_menu(!self.environment.layout().menu_open),
+            Msg::Find if self.open_view().1.search.is_some() => {
+                let _ = self.page_search.request_focus();
+            }
             Msg::Find => {
                 self.environment.open_menu(true);
                 self.restoring = Some(cx.set_timeout(Duration::from_millis(250), Msg::FocusSearch));
@@ -267,16 +273,31 @@ impl Component for MainWindow {
         if let Some(text) = open_view.notice(self.page_view, e) {
             notices.push(keyed("page", ui::notice(Severity::Information, "", &text, None, None)));
         }
-        // With the menu closed, the search box is out of sight.
-        if !e.query.trim().is_empty() && !layout.menu_open {
+        // With the menu closed, the search box is out of sight, unless the view has its own.
+        if !e.query.trim().is_empty() && !layout.menu_open && page_view.search.is_none() {
             let clear = Button::new()
                 .on_click(cx.callback(|()| Msg::Search(String::new())))
                 .content(paragraph(tr!("common.clearSearch")));
             let text = paragraph(tr!("common.filtering", text = e.query.trim()));
             notices.push(keyed("filter", ui::frame(ui::beside(text, Some(clear.into()), layout.stacked()))));
         }
-        let actions =
-            flow(open_view.buttons(self.page_view, e, cx), layout.content).margin(Thickness::new(0.0, 12.0, 0.0, 8.0));
+        let typed = cx.callback(|t: Rc<str>| Msg::Search(t.to_string()));
+        let search_box = move |hint: &str| {
+            AutoSuggestBox::new()
+                .placeholder_text(hint)
+                .query_icon(Icon::symbol(Symbol::Find))
+                .text(&e.query)
+                .on_text_changed(typed.clone())
+        };
+        let controls = open_view.buttons(self.page_view, e, cx);
+        let around = Thickness::new(0.0, 12.0, 0.0, 8.0);
+        let actions: View = match page_view.search {
+            Some(hint) => {
+                let own = search_box(tr!(hint)).element_ref(&self.page_search).automation_name(tr!(hint));
+                ui::search_row(own, controls, layout.content).margin(around).into()
+            }
+            None => flow(controls, layout.content).margin(around).into(),
+        };
         // Same margin WinUI gives the title at each width, so that they line up.
         let margin = |top, bottom| Thickness::new(layout.margin, top, layout.margin, bottom);
         // No wider than what is easy to read across.
@@ -338,14 +359,10 @@ impl Component for MainWindow {
             .always_show_header(true)
             .header(page_title(tr!(page_view.title)).margin(Thickness::new(title_margin, 0.0, 0.0, 0.0)))
             .pane_header(
-                AutoSuggestBox::new()
+                search_box(tr!("common.search"))
                     .element_ref(&self.search)
-                    .placeholder_text(tr!("common.search"))
                     .automation_name(tr!("common.searchList"))
-                    .query_icon(Icon::symbol(Symbol::Find))
-                    .text(&e.query)
-                    .margin(Thickness::xy(12.0, 8.0))
-                    .on_text_changed(cx.callback(|t: Rc<str>| Msg::Search(t.to_string()))),
+                    .margin(Thickness::xy(12.0, 8.0)),
             )
             .menu_items(menu)
             .footer_menu_items(last)

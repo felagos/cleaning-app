@@ -198,6 +198,67 @@ pub fn flow(controls: Vec<Control>, room: f64) -> StackPanel {
     StackPanel::new().spacing(SPACING).children(rows)
 }
 
+/// How a search box, the list next to it and the other buttons share the room.
+#[derive(Debug, PartialEq)]
+struct SearchRow {
+    /// Its width, unless it takes all the room that is left: Windows knows to the pixel how much it is.
+    search: Option<f64>,
+    /// The list goes to the right of the search box, and not below.
+    together: bool,
+    /// The buttons go in that same row too.
+    buttons_too: bool,
+}
+
+impl SearchRow {
+    /// Only the search box adapts, between what its hint needs and what is easy to look at.
+    fn new(list: f64, buttons: Option<f64>, room: f64) -> Self {
+        let (least, most) = (240.0 * scale(), 400.0 * scale());
+        let left = room - SPACING - list;
+        if left < least {
+            return Self { search: None, together: false, buttons_too: false };
+        }
+        let with_buttons = buttons.map(|b| left - SPACING - b).filter(|l| *l >= least);
+        Self {
+            search: (with_buttons.unwrap_or(left) >= most).then_some(most),
+            together: true,
+            buttons_too: with_buttons.is_some(),
+        }
+    }
+}
+
+/// A search box followed by the controls of its page, the first of which is a list to choose from. In one row or, if
+/// they do not fit, one below another and as wide as the page. They only change place: created again, the search box
+/// would lose the keyboard.
+pub fn search_row(search: AutoSuggestBox, mut controls: Vec<Control>, room: f64) -> Grid {
+    let list = controls.remove(0);
+    let buttons: f64 = controls.iter().map(|c| c.width + SPACING).sum::<f64>() - SPACING;
+    let row = SearchRow::new(list.width, (!controls.is_empty()).then_some(buttons), room);
+    let sized = |width: Option<f64>| {
+        // That of a text box. The list would be a little shorter.
+        let view = Border::new().min_height((13.0 + 19.0 * scale()).ceil());
+        if let Some(w) = width { view.width(w) } else { view }
+    };
+    let place = |view: Border, beside: bool, column, line| {
+        let (left, top) = if beside { (SPACING, 0.0) } else { (0.0, SPACING) };
+        let view = view.margin(Thickness::new(left, top, 0.0, 0.0));
+        if beside { view.grid_column(column) } else { view.grid_row(line).grid_column_span(3) }
+    };
+    let box_span = if row.together { 1 } else { 3 };
+    let list_width = row.together.then_some(list.width);
+    let mut children = vec![
+        keyed("search", sized(row.search).grid_column_span(box_span).content(search)),
+        keyed("list", place(sized(list_width).content(list.view), row.together, 1, 1)),
+    ];
+    if !controls.is_empty() {
+        children.push(keyed("buttons", place(Border::new().content(flow(controls, room)), row.buttons_too, 2, 2)));
+    }
+    let first = if row.search.is_some() { GridLength::Auto } else { GridLength::STAR };
+    Grid::new()
+        .columns([first, GridLength::Auto, GridLength::Auto])
+        .rows([GridLength::Auto, GridLength::Auto, GridLength::Auto])
+        .keyed_children(children)
+}
+
 // ---- Controls ------------------------------------------------------------------------------
 
 pub fn button(text: &str, enabled: bool, style: ButtonStyle, on_click: Callback<()>) -> Control {
@@ -438,6 +499,17 @@ mod tests {
         assert_eq!(rows(&[100.0, 100.0, 100.0], 315.0), [2, 1]);
         assert_eq!(rows(&[500.0, 10.0], 100.0), [1, 1], "one too wide still gets its own row");
         assert!(rows(&[], 100.0).is_empty());
+    }
+
+    #[test]
+    fn the_search_box_adapts_and_the_list_does_not() {
+        let row = |search, together, buttons_too| SearchRow { search, together, buttons_too };
+        assert_eq!(SearchRow::new(300.0, None, 1000.0), row(Some(400.0), true, false));
+        assert_eq!(SearchRow::new(300.0, None, 600.0), row(None, true, false), "up to the edge of the page");
+        assert_eq!(SearchRow::new(300.0, None, 548.0), row(None, true, false));
+        assert_eq!(SearchRow::new(300.0, None, 547.0), row(None, false, false), "both as wide as the page");
+        assert_eq!(SearchRow::new(300.0, Some(120.0), 700.0), row(None, true, true));
+        assert_eq!(SearchRow::new(300.0, Some(120.0), 600.0), row(None, true, false), "the buttons go below");
     }
 
     #[test]

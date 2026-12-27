@@ -360,6 +360,8 @@ impl Page for ProgramsPage {
             title: "programs.title",
             description: "programs.description",
             glyph: "\u{E71D}",
+            // What one left is a short list.
+            search: self.left.is_none().then_some("programs.search"),
             ..Default::default()
         }]
     }
@@ -495,10 +497,13 @@ impl Page for ProgramsPage {
         let longest = names.iter().max_by_key(|n| n.chars().count()).cloned().unwrap_or_default();
         let list = ComboBox::new()
             .automation_name(tr!("programs.sort"))
+            // Next to the search box, or below, both take up the same room.
+            .horizontal_alignment(HorizontalAlignment::Stretch)
+            .vertical_alignment(VerticalAlignment::Stretch)
             .items_source(names)
             .selected_index(Order::ALL.iter().position(|o| *o == self.order).unwrap_or_default())
             .on_selection_changed(cx.callback(|i| msg::<Self>(Action::Sort(i))));
-        let mut buttons = vec![Control::new(choices(list), &longest, 60.0)];
+        let mut buttons = vec![Control::new(choices(list), &longest, 20.0)];
         if let Some(p) = &self.unfinished {
             let p = p.clone();
             let again = cx.callback(move |()| msg::<Self>(Action::Search(Box::new(p.clone()))));

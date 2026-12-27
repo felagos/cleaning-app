@@ -49,6 +49,9 @@ pub struct PageView {
     /// From Segoe Fluent Icons.
     pub glyph: &'static str,
     pub group: Option<&'static Group>,
+    /// What to type in a search box of its own, before its controls, the first of which must be a list to
+    /// choose from. It is the same search as in the menu.
+    pub search: Option<&'static str>,
     /// Apart from the rest, at the bottom of the menu.
     pub at_the_end: bool,
 }
