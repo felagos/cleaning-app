@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { type Language, LANGUAGE_NAMES, LANGUAGES, type Translations } from "@/core/language";
 import en from "./en.json";
 import es from "./es.json";
@@ -32,9 +33,17 @@ export function LanguageSwitch({ language: current, short = false }: Props) {
             {name}
           </span>
         ) : (
-          <a key={language} href={`/${language}`} lang={language} hrefLang={language}>
+          // Without loading the page again, and staying at the same height. Few change it: it is not worth fetching before.
+          <Link
+            key={language}
+            href={`/${language}`}
+            lang={language}
+            hrefLang={language}
+            scroll={false}
+            prefetch={false}
+          >
             {name}
-          </a>
+          </Link>
         );
       })}
     </div>

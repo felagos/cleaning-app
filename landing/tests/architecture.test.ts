@@ -3,10 +3,11 @@ import path from "node:path/posix";
 import { test } from "node:test";
 import { filesIn, read } from "./files";
 
-/** What each layer may import, besides itself. The core has no dependencies at all. */
+/** What each layer may import, besides itself. The core has no dependencies at all.
+ *  Of Next.js, `shared` may only use its link, which changes the language without loading the page again. */
 const LAYERS: Record<string, { layers: string[]; packages: string[] }> = {
   core: { layers: [], packages: [] },
-  shared: { layers: ["core"], packages: ["react"] },
+  shared: { layers: ["core"], packages: ["react", "next/link"] },
   features: { layers: ["core", "shared"], packages: ["react"] },
   adapters: { layers: ["core"], packages: ["next"] },
 };
@@ -27,7 +28,7 @@ for (const [layer, allowed] of Object.entries(LAYERS)) {
         // The adapters are the ones that read what is outside of this folder.
         const outside = target.startsWith("../") && layer === "adapters";
         const known = name.startsWith("package:")
-          ? allowed.packages.includes(name.slice("package:".length))
+          ? [name, target].some((it) => allowed.packages.includes(it.slice("package:".length)))
           : name === layer || allowed.layers.includes(name) || outside;
         assert.ok(known, `${file} imports ${target}`);
         if (layer === "features" && name === "features") {
