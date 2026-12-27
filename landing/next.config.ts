@@ -21,14 +21,19 @@ const config: NextConfig = {
   // Without these two, `next dev` writes an AGENTS.md here: the documents of the project go in docs.
   agentRules: false,
   // `global-not-found.tsx` answers for what is not a page: with the language in the address, there is no other layout.
-  experimental: { agentUpgrade: false, globalNotFound: true },
+  // The styles are small and go inside the page, which is not drawn until they arrive.
+  experimental: { agentUpgrade: false, globalNotFound: true, inlineCss: true },
   env: { APP_VERSION: version },
   // What takes the place of the language without being one goes there too, or it would arrive empty without JavaScript.
   rewrites: async () => [{ source: "/:other((?!(?:es|en)$)[^/]+)", destination: "/not/found" }],
   headers: async () => [{ source: "/:path*", headers: security }],
   outputFileTracingRoot: repository,
   poweredByHeader: false,
-  turbopack: { root: repository },
+  turbopack: {
+    root: repository,
+    // Next.js always includes these, although the browsers that it supports already have almost all of them.
+    resolveAlias: { "../build/polyfills/polyfill-module": "./polyfills.js" },
+  },
 };
 
 export default config;
