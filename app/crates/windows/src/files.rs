@@ -4,7 +4,7 @@ use std::fs::{File, OpenOptions};
 use std::io::{Read as _, Write as _};
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::os::windows::io::AsRawHandle;
-use std::path::Path;
+use std::path::{Component, Path, Prefix};
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, FILE_DISPOSITION_INFO, FileDispositionInfo, GETFINALPATHNAMEBYHANDLE_FLAGS,
@@ -50,8 +50,12 @@ impl Files for WindowsFiles {
 }
 
 fn file_state_of(path: &Path) -> FileState {
-    // A network path may take long to answer, and its failure does not mean it is missing.
-    if !path.is_absolute() || path.to_string_lossy().starts_with(r"\\") {
+    // Only paths with a drive letter. A network path may take long to answer, its failure does not mean it is missing,
+    // and the elevated process must not contact a server chosen by whoever wrote the path. Windows also accepts it
+    // written with `/`, so the prefix is looked at and not the text.
+    let has_drive =
+        matches!(path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_)));
+    if !path.is_absolute() || !has_drive {
         return FileState::Unchecked;
     }
     match path.try_exists() {
@@ -151,6 +155,21 @@ mod tests {
         assert_eq!(file_state_of(Path::new(r"C:\does-not-exist-cleaner\x.exe")), FileState::Missing);
         assert_eq!(file_state_of(Path::new("rundll32")), FileState::Unchecked);
         assert_eq!(file_state_of(Path::new(r"\\server-that-does-not-exist\c\x.exe")), FileState::Unchecked);
+    }
+
+    #[test]
+    fn only_looks_at_paths_with_a_drive_letter() {
+        let folder = std::env::temp_dir();
+        let existing = folder.to_string_lossy();
+        assert_eq!(file_state_of(&folder), FileState::Exists);
+        assert_eq!(file_state_of(Path::new(&existing.replace('\\', "/"))), FileState::Exists);
+        // These exist or could answer: `Unchecked` means that they were not even tried.
+        for prefix in [r"\\?\", r"\\.\", "//?/", "//./", r"\/.\", r"/\?/"] {
+            assert_eq!(file_state_of(Path::new(&format!("{prefix}{existing}"))), FileState::Unchecked, "{prefix}");
+        }
+        for path in ["//./pipe/x", "//localhost/c$/Windows", r"\/localhost\c$\Windows", r"/\localhost/c$/Windows"] {
+            assert_eq!(file_state_of(Path::new(path)), FileState::Unchecked, "{path}");
+        }
     }
 
     #[test]
