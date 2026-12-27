@@ -27,6 +27,7 @@ La aplicación está en `app/` y su landing, en `landing/`, hecha con Next.js y 
 | `make` o `make exe` | `app/target/release/limpiador-windows.exe` |
 | `make installer` | Instalador en `app/target/installer/`. Necesita Inno Setup. Con `SIGN_THUMBPRINT`, lo firma |
 | `make install` | Crea el instalador e instala la aplicación. Pide permiso de administrador |
+| `make release` | Sube el instalador a GitHub como borrador, junto con los commits pendientes de `master`. Si la versión ya está publicada y la aplicación ha cambiado, antes sube el último número. Necesita `gh` |
 | `make landing-dev` | Landing en `localhost:3000`, que se actualiza al editarla. Necesita Bun |
 | `make landing` | Compila la landing |
 | `make landing-start` | La compila y la sirve en `localhost:3001`, o en otro puerto con `PORT=8080`. Es la versión que hay que medir con Lighthouse |

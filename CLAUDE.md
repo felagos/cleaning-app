@@ -11,6 +11,7 @@ Run `make` from the root, `cargo` from `app/` and `bun` from `landing/`.
 ```
 make                                          # app/target/release/limpiador-windows.exe (close the app first)
 make installer                                # needs Inno Setup
+make release                                  # pushes master and uploads the installer to GitHub as a draft
 make landing                                  # builds the landing page; landing-start also serves it at :3001, landing-dev at :3000 while editing
 cargo test --workspace                        # no elevation needed
 cargo test -p cleaner-core <test_name>        # a single test; also cleaner-windows, cleaner-i18n, limpiador-windows
@@ -18,7 +19,7 @@ cargo fmt && cargo clippy --workspace --all-targets
 bun test && bun run typecheck                 # landing page
 ```
 
-Do not run `make install`, `app/examples/admin_check` or the ignored tests in `app/crates/windows/tests/apps.rs` without asking: they elevate, or close real applications.
+Do not run `make release` without asking: it publishes. Nor `make install`, `app/examples/admin_check` or the ignored tests in `app/crates/windows/tests/apps.rs`: they elevate, or close real applications.
 
 ## Architecture
 
