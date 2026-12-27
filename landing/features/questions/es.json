@@ -3,7 +3,7 @@
   "fast": "¿Hará que mi PC vaya más rápido?",
   "fastAnswer": "No lo prometemos, porque no lo hemos medido. Sirve para decidir qué funciona en tu Windows y para liberar espacio borrando lo que sobra.",
   "safe": "¿Puedo estropear algo?",
-  "safeAnswer": "Lo esencial de Windows no aparece en la app. Cada elemento indica qué pierdes y, si su riesgo es medio, lo verás en la lista. Lo que cambies en Windows se puede deshacer; los archivos y rastros que borres, no.",
+  "safeAnswer": "Lo esencial de Windows no aparece en la app. Cada elemento indica qué pierdes y, si su riesgo es medio, lo verás en la lista. Lo que cambies en Windows se puede deshacer; los archivos y rastros que borres y los programas que desinstales, no. Las carpetas que deja un programa van a la Papelera.",
   "warning": "¿Por qué Windows me avisa al abrir el instalador?",
   "warningAnswer": "Porque el instalador todavía no está firmado y Windows no reconoce a su autor. Si lo has descargado desde esta página y quieres seguir, pulsa «Más información» y luego «Ejecutar de todas formas». Si tienes dudas, no lo abras. Para comprobarlo, escribe en PowerShell «Get-FileHash» y la ruta del archivo: el resultado debe coincidir con la huella SHA-256 que muestra GitHub.",
   "warningLink": "Ver la huella",
@@ -17,6 +17,8 @@
   "newVersionAnswer": "La app no se conecta a internet, así que no avisa de versiones nuevas. Compara la tuya, que está en Configuración, con la que aparece al final de esta página. Si hay una nueva, instálala encima: tu historial se conserva.",
   "passwords": "¿Borra mis contraseñas?",
   "passwordsAnswer": "No. Al borrar el historial de Chrome, Edge, Brave o Firefox no se tocan las contraseñas, las cookies, las sesiones ni los favoritos.",
+  "recover": "¿Puedo recuperar un programa que he desinstalado?",
+  "recoverAnswer": "Desde la app, no: tendrás que volver a instalarlo. Sí puedes recuperar los restos que quites: las carpetas van a la Papelera, y las entradas del registro se recuperan desde el Historial.",
   "uninstall": "¿Y si desinstalo la app?",
   "uninstallAnswer": "Tus cambios siguen en Windows y su historial se conserva. Si quieres deshacerlos, hazlo antes o vuelve a instalarla."
 }

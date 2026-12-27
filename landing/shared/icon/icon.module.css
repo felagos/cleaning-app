@@ -49,6 +49,12 @@
   transform: translateX(calc(var(--icon-acts, 0) * 28px));
 }
 
+/* The program goes away, and what it left stays. */
+.pane {
+  opacity: calc(1 - var(--icon-acts, 0));
+  transform: translateY(calc(var(--icon-acts, 0) * -14px));
+}
+
 /* The paper falls into the bin. */
 .paper {
   transform: translateY(calc(var(--icon-acts, 0) * 26px));

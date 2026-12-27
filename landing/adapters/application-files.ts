@@ -10,10 +10,11 @@ export const applicationFiles: Application = {
   // Written by next.config.ts when it is built.
   version: process.env.APP_VERSION ?? "",
   textsIn(language) {
-    const { app, categories, catalog, history, registry } = files[language];
+    const { app, categories, catalog, history, programs, registry } = files[language];
     return {
       name: app.name,
       registry: registry.title,
+      programs: programs.title,
       categories: { telemetry: categories.telemetry.title, ai: categories.ai.title },
       history,
       items: {

@@ -131,5 +131,6 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 26/12/2026 | Una pregunta explica el aviso de Windows y enlaza la huella que publica GitHub | Escrita en la página, quedaría desactualizada en cada versión |
 | 26/12/2026 | El iPad se reconoce en el navegador, por su pantalla táctil | Safari dice al servidor que es un Mac, y ofrecía descargar el instalador |
 | 26/12/2026 | Los requisitos dicen «Intel o AMD» en vez de «64 bits» | Los equipos ARM también son de 64 bits y el instalador no los admite |
+| 26/12/2026 | «Programas» tiene icono y sección propia, antes de «Deshacer», y cuenta por qué aparece cada resto | Se descartó prometer que no queda nada atrás, porque la app no puede garantizarlo. La sección dice que desinstalar no se deshace |
 | 26/12/2026 | Los estilos van dentro de la página, con `inlineCss`, experimental en Next.js | Retrasaban el primer dibujo. A cambio, no se guardan entre visitas, pero son 6 KB y casi todas son la primera |
 | 26/12/2026 | Se quitan los polyfills de Next.js, salvo `URL.canParse` | Los navegadores que admite ya tienen los demás. Next.js no ofrece una opción, así que se hace con un alias |

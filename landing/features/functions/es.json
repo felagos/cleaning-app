@@ -6,5 +6,6 @@
   "ai": "Bloquea Recall y la IA de Paint, Edge y el Bloc de notas.",
   "filesTitle": "Archivos y rastros",
   "files": "Borra temporales y cachés, por grupos o uno a uno, y el historial de tus navegadores.",
+  "programs": "Desinstala programas y revisa lo que dejan, con el motivo de cada resto.",
   "registry": "Quita entradas rotas del registro, donde Windows guarda sus ajustes. Se puede deshacer, pero no acelera el equipo."
 }

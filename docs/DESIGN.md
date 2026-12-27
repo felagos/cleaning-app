@@ -59,7 +59,7 @@ La landing habitual de la categoría, hecha a fondo. Lo único espectacular es l
 ## Colors
 
 - **Azul de acción** (#0b62d6): botones, segunda línea del titular y panel de los pasos.
-- **Azul pálido** (#dcebff): portada y cierre.
+- **Azul pálido** (#dcebff): portada, desinstalar programas y cierre.
 - **Ámbar** (#ffd27a): solo el panel de deshacer.
 - **Tinta** (#1d2a44): texto y panel de los detalles técnicos. **Tinta suave** (#475674): texto secundario.
 - El índigo, el ámbar y el naranja del icono (#3a3f9e, #ffc24a, #f2762e) solo aparecen en las ilustraciones.
@@ -72,7 +72,7 @@ Figtree en todo, servida por la propia landing. 800 en títulos, 700 en botones 
 
 Los colores, tamaños y curvas compartidos están en `landing/app/globals.css`; cada componente tiene su propio CSS al lado.
 
-Ancho máximo de 100rem. Los paneles de color se alternan con secciones sin fondo. Las cinco funciones van en una fila; desde 80em, en filas de tres centradas. Cambia a una columna en 68em, la tabla se apila en 56em y las capturas pasan a ser detalles en 43.75em. Los cortes van en `em` para que respondan al tamaño del texto.
+Ancho máximo de 100rem. Los paneles de color se alternan con secciones sin fondo. Las seis funciones van en filas de tres; en 43.75em, de dos, y en 28.75em, una debajo de otra. Cambia a una columna en 68em, la tabla se apila en 56em y las capturas pasan a ser detalles en 43.75em. Los cortes van en `em` para que respondan al tamaño del texto.
 
 ## Elevation & Depth
 
@@ -88,6 +88,7 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 - **Pasos:** tres botones numerados que cambian la captura. El activo es blanco. En el móvil no se pulsa nada: cada paso lleva debajo su detalle.
 - **Detalles:** en el móvil, en vez de la ventana entera, solo la parte que demuestra lo que dice el texto, casi tan ancha como el panel. A 360 px de ancho, su letra mide unos 13 px, y la de las descripciones, 11.
 - **Pasos con el scroll:** es el momento principal de la página. En escritorio, el panel se queda quieto y la rueda baja las capturas como la persiana, con una pausa en cada paso; Av Pág avanza uno. La tarjeta no sigue a la rueda, porque a medio camino taparía el texto. En pantallas estrechas o bajas, con movimiento reducido o sin JavaScript, los pasos solo se pulsan.
+- **Desinstalar programas:** el título y el texto van arriba, uno junto a otro, y la ventana sale por abajo. Es la única sección con esa composición. En el móvil, el detalle enseña los dos grupos, «Seguros» y «Posibles»: con uno solo no se entendería la diferencia.
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
 - **Selector de idioma:** todos los idiomas en el mismo orden, con el actual sobre blanco y sin enlace. En la cabecera del móvil, «ES» y «EN». Sin banderas.
 - **Ilustraciones:** `landing/shared/icon/icon.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
@@ -98,7 +99,7 @@ La idea común es la persiana del icono.
 
 - **Portada:** la ventana de la aplicación se descubre una vez, al cargar.
 - **Pasos:** al avanzar, la captura nueva baja entera por delante de la anterior; al retroceder, sube y la deja ver. La tarjeta blanca se desliza hasta el paso elegido. Duran 0,6 y 0,5 s con la misma curva, `cubic-bezier(0.32, 0.72, 0, 1)`.
-- **Funciones:** al pasar el ratón, cada ilustración representa lo que hace la app: el engranaje se apaga, el dato vuelve al sobre, la cara se duerme el papel cae en la papelera y la entrada rota sale de la lista. El texto no se mueve.
+- **Funciones:** al pasar el ratón, cada ilustración representa lo que hace la app: el engranaje se apaga, el dato vuelve al sobre, la cara se duerme, el papel cae en la papelera, el programa se va y deja su caja, y la entrada rota sale de la lista. El texto no se mueve.
 - **Secciones:** al llegar con el scroll, cada una sube 72 px en 0,9 s y aparece en 0,6 s, una sola vez. La portada y lo que ya se ve al cargar no se ocultan nunca. Lo hace `landing/app/[lang]/reveal.tsx`; sin él se ve todo.
 - **Confirmaciones:** la fila deshecha se ilumina en ámbar, y «Deshacer todo» recorre las filas cada 60 ms. El aviso de copiado ocupa el sitio de la nota para no mover la página.
 - **Selector de idioma:** la tarjeta blanca se desliza hasta el idioma elegido en 0,4 s, con la curva de los pasos. Sale al pulsar, sin esperar a la otra página, y si se cambia de idea a medio camino, vuelve desde donde está. No se mueve al cargar. Con movimiento reducido, se funde.

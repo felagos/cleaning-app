@@ -1,0 +1,6 @@
+{
+  "title": "Uninstall a program and see what it leaves",
+  "text": "Each program is removed with its own uninstaller. Then the app looks for the folders and registry entries left behind, tells you why each one is listed, and you choose which to remove.",
+  "note": "Folders go to the Recycle Bin, and registry entries can be recovered. Uninstalling cannot be undone.",
+  "capture": "The leftovers of Example Editor, a sample program, with nothing selected. Under Certain, its installation folder and its registry entries; under Possible, a folder named after the program."
+}

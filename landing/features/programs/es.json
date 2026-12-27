@@ -1,0 +1,6 @@
+{
+  "title": "Desinstala un programa y mira qué deja",
+  "text": "Cada programa se quita con su propio desinstalador. Después, la app busca las carpetas y las entradas del registro que han quedado, te dice por qué aparece cada una y tú eliges cuáles quitar.",
+  "note": "Las carpetas van a la Papelera y las entradas del registro se pueden recuperar. Desinstalar no se puede deshacer.",
+  "capture": "Los restos de Example Editor, un programa de ejemplo, sin nada marcado. En Seguros, su carpeta de instalación y sus entradas del registro; en Posibles, una carpeta que se llama como el programa."
+}

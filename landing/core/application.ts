@@ -5,6 +5,7 @@ export type Explanation = { name: string; what: string; lose: string };
 export type ApplicationTexts = {
   name: string;
   registry: string;
+  programs: string;
   categories: { telemetry: string; ai: string };
   history: { title: string; disabled: string; undone: string; undo: string; undoAll: string };
   items: Record<"copilot" | "recall" | "webSearch" | "onlineVoice" | "offlineMaps", Explanation>;

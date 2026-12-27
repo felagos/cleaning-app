@@ -28,6 +28,18 @@ const icons = {
       <circle cx="52" cy="39" r="4" fill="#F1F2FF"/>
     </>
   ),
+  programs: (
+    <>
+      <g className={styles.pane}>
+        <rect x="10" y="12" width="66" height="58" rx="4" fill="#F1F2FF" stroke="#23265F" strokeWidth="4"/>
+        <path d="M12 14h62v16H12z" fill="#3A3F9E"/>
+        <path d="M10 30h66" stroke="#23265F" strokeWidth="4"/>
+        <path d="M22 42h20M22 54h14" stroke="#3A3F9E" strokeWidth="6" strokeLinecap="round"/>
+      </g>
+      <rect x="50" y="50" width="40" height="38" rx="3" fill="#F2762E" stroke="#23265F" strokeWidth="4"/>
+      <path d="M50 62h40M70 50v12" stroke="#23265F" strokeWidth="4"/>
+    </>
+  ),
   recall: (
     <>
       <path d="M12 32h20l8-12h22l8 12h18v48H12z" fill="#F2762E" stroke="#23265F" strokeWidth="4" strokeLinejoin="round"/>

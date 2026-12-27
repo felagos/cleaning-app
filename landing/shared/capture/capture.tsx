@@ -4,11 +4,12 @@ import styles from "./capture.module.css";
 /** Real captures of the application, with their size. Each one has others, as wide as `smaller` says, for screens that
  * do not enlarge. `shown` is the width that its section gives it on a wide window. */
 export const SIZES = {
-  ia: { width: 1134, height: 991, smaller: [660, 780], shown: "min(48.3vw, 48.75rem)" },
-  sel: { width: 1604, height: 1101, smaller: [928], shown: "58rem" },
-  det: { width: 1604, height: 1101, smaller: [928], shown: "58rem" },
-  rev: { width: 1604, height: 1101, smaller: [928], shown: "58rem" },
-  adv: { width: 1134, height: 1181, smaller: [710, 840], shown: "min(52vw, 52.5rem)" },
+  ia: { width: 1132, height: 989, smaller: [660, 780], shown: "min(48.3vw, 48.75rem)" },
+  sel: { width: 1602, height: 1099, smaller: [928], shown: "58rem" },
+  det: { width: 1602, height: 1099, smaller: [928], shown: "58rem" },
+  rev: { width: 1602, height: 1099, smaller: [928], shown: "58rem" },
+  adv: { width: 1132, height: 1179, smaller: [710, 840], shown: "min(52vw, 52.5rem)" },
+  prog: { width: 1248, height: 943, smaller: [928], shown: "58rem" },
 } as const;
 
 /** On phones, a whole window cannot be read: only the part that proves what the text says, with its size. It is also a
@@ -19,6 +20,7 @@ const DETAILS: Record<CaptureName, Record<Language, [width: number, height: numb
   det: { es: [632, 486], en: [632, 486] },
   rev: { es: [630, 607], en: [633, 609] },
   adv: { es: [644, 420], en: [644, 420] },
+  prog: { es: [674, 1002], en: [674, 1002] },
 };
 
 export type CaptureName = keyof typeof SIZES;

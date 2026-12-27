@@ -8,12 +8,12 @@
 }
 
 .list {
-  --columns: 5;
+  --columns: 3;
   --apart: clamp(1.5rem, 2.5vw, 2.5rem);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 2.5rem var(--apart);
+  gap: 3rem var(--apart);
   margin-top: 3rem;
 }
 
@@ -29,6 +29,8 @@
 
 .list p {
   text-wrap: balance;
+  max-width: 21em;
+  margin-inline: auto;
   margin-top: 0.4rem;
   color: var(--soft);
   font-size: 1.0625rem;
@@ -38,12 +40,6 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .list li:hover {
     --icon-acts: 1;
-  }
-}
-
-@media (max-width: 80em) {
-  .list {
-    --columns: 3;
   }
 }
 
@@ -81,5 +77,6 @@
 
   .list p {
     align-self: start;
+    margin-inline: 0;
   }
 }

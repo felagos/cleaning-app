@@ -3,7 +3,7 @@
   "fast": "Will it make my PC faster?",
   "fastAnswer": "We don’t promise that, because we haven’t measured it. It lets you decide what runs in your Windows and free up space by deleting what you don’t need.",
   "safe": "Can I break something?",
-  "safeAnswer": "The app does not list what Windows needs to work. Each item tells you what you lose, and medium-risk ones are marked in the list. What you change in Windows can be undone; files and traces you delete cannot.",
+  "safeAnswer": "The app does not list what Windows needs to work. Each item tells you what you lose, and medium-risk ones are marked in the list. What you change in Windows can be undone; files and traces you delete and programs you uninstall cannot. Folders a program leaves behind go to the Recycle Bin.",
   "warning": "Why does Windows warn me when I open the installer?",
   "warningAnswer": "Because the installer is not signed yet and Windows does not recognize its author. If you downloaded it from this page and want to continue, select “More info” and then “Run anyway”. If in doubt, do not open it. To check it, type “Get-FileHash” and the path of the file in PowerShell: the result must match the SHA-256 hash shown on GitHub.",
   "warningLink": "View the hash",
@@ -17,6 +17,8 @@
   "newVersionAnswer": "The app does not connect to the internet, so it cannot tell you about new versions. Compare yours, shown in Settings, with the one at the bottom of this page. If there is a new one, install it over yours: your history is kept.",
   "passwords": "Does it delete my passwords?",
   "passwordsAnswer": "No. Deleting the history of Chrome, Edge, Brave or Firefox does not touch passwords, cookies, sessions or bookmarks.",
+  "recover": "Can I get back a program I uninstalled?",
+  "recoverAnswer": "Not from the app: you will have to install it again. You can recover the leftovers you remove: folders go to the Recycle Bin, and registry entries can be recovered from History.",
   "uninstall": "What if I uninstall the app?",
   "uninstallAnswer": "Your changes stay in Windows and their history is kept. If you want to undo them, do it first or install the app again."
 }

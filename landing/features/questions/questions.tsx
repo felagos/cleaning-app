@@ -23,6 +23,7 @@ export function Questions({ page }: SectionProps) {
     [t.update, t.updateAnswer],
     [t.newVersion, t.newVersionAnswer],
     [t.passwords, t.passwordsAnswer],
+    [t.recover, t.recoverAnswer],
     [t.uninstall, t.uninstallAnswer],
   ];
   return (

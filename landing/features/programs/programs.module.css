@@ -1,0 +1,48 @@
+.programs {
+  border-radius: var(--panel-radius);
+  overflow: hidden;
+  background: var(--pale);
+  padding: clamp(3rem, 5vw, 4.5rem) var(--inside) 0;
+}
+
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 10fr) minmax(0, 12fr);
+  gap: 1.25rem clamp(2rem, 5vw, 5rem);
+}
+
+.words p {
+  max-width: 34em;
+}
+
+.words .note {
+  margin-top: 1rem;
+  font-weight: 700;
+}
+
+/* The window leaves through the bottom: its last row goes on below. */
+.window {
+  width: min(58rem, 100%);
+  margin: clamp(2.5rem, 4vw, 3.5rem) auto 0;
+  --capture-radius: 12px 12px 0 0;
+}
+
+@media (max-width: 68em) {
+  .words {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 43.75em) {
+  .programs {
+    padding-inline: 0;
+  }
+
+  .words {
+    padding-inline: var(--inside);
+  }
+
+  .window {
+    width: min(27rem, 100% - 1.5rem);
+  }
+}
