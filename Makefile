@@ -11,6 +11,9 @@
 # Not the one of landing-dev, so that both can be open.
 PORT ?= 3001
 
+# The executable is published: without this, it would carry the paths of the user who builds it. It is the encoded
+# variable because it admits spaces in the path. The symbols, which also have them, are removed in app/Cargo.toml.
+exe: export CARGO_ENCODED_RUSTFLAGS = --remap-path-prefix=$(USERPROFILE)=~
 exe:
 	cd app && cargo build --release --locked --bin limpiador-windows
 	@echo Executable: app/target/release/limpiador-windows.exe

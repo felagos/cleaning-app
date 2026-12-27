@@ -9,6 +9,10 @@ license = "GPL-3.0-only"
 edition = "2024"
 description = "Disables Windows services, telemetry and AI features, and cleans up files"
 
+# The symbols have paths of the machine where it is built.
+[profile.release]
+strip = "symbols"
+
 [dependencies]
 cleaner-core = { path = "crates/core" }
 cleaner-i18n = { path = "crates/i18n" }

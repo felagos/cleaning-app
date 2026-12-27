@@ -61,14 +61,15 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan vulnerabilidades altas ni medias conocidas.
 
 - **Corregido** (`bf09417`): un programa sin permisos podía desviar la limpieza de errores de Windows y hacer que se borraran, como administrador, archivos de otra carpeta. Los `.exe` e instaladores generados antes de ese commit tienen el fallo: no hay que repartirlos.
+- **Corregido** después de la 0.3.0: al quitar un resto, la aplicación podía contactar como administrador con un servidor de red si la ruta empezaba por `//`. Ahora solo se miran rutas con letra de unidad. La 0.3.0 tiene el fallo.
 - **Reforzado** (`5211f25`): borrado con la ventana abierta como administrador, y copias del historial con caracteres nulos.
+- **Rutas personales:** el `.exe` que se publica se compila con `make`. Con `cargo build` llevaría dentro la carpeta de usuario de quien lo compila.
 - **Condición del diseño:** la aplicación debe estar en Archivos de programa. Un `.exe` suelto en una carpeta donde cualquiera puede escribir carga las bibliotecas que encuentre a su lado.
 
 ## Pendiente
 
 **Por corregir, de la auditoría**
 
-- Gravedad baja: `file_state_of` (`files.rs`) solo descarta las rutas de red que empiezan por `\\`. Pasan `//servidor/x.exe` y `//./pipe/x`, y al quitar un resto la aplicación contacta con ese servidor como administrador. Arreglo: aceptar solo rutas con letra de unidad.
 - Los nombres con caracteres nulos dentro de una clave copiada no se rechazan, y la copia no sería exacta. Solo afecta al registro del usuario.
 - La copia temporal de `places.sqlite` (`browser_history.rs`) debería crearse solo si no existe. Importa si la ventana se abre como administrador.
 - La Papelera en unidades creadas con `subst` podría omitir elementos desde `bf09417`.
