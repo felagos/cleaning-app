@@ -26,13 +26,17 @@ export function Footer({ page }: SectionProps) {
         <li>
           <LanguageSwitch language={page.language} />
         </li>
-        <li>
-          <a href="#top">{t.top}</a>
-        </li>
       </ul>
       <p>
         {t.author} {page.release.version}. {t.trademark}
       </p>
+      <div className={styles.track}>
+        <a className={styles.top} href="#top" aria-label={t.top} title={t.top}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20V5M5 11.5 12 4.5l7 7" />
+          </svg>
+        </a>
+      </div>
     </footer>
   );
 }

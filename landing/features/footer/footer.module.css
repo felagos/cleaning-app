@@ -31,3 +31,75 @@
   flex-basis: 100%;
   color: var(--soft);
 }
+
+/* The button that goes back to the top moves inside this column, which starts where the bottom of the screen is once
+   30 % of the page has been scrolled. That is what makes it appear, without any code. */
+.track {
+  --size: 3.5rem;
+  --room: 0.75rem;
+  position: absolute;
+  z-index: 5;
+  top: calc(30% + 70vh);
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--room);
+  /* On a page too short to need it, there is no column and no button. */
+  overflow: clip;
+  pointer-events: none;
+}
+
+.top {
+  position: sticky;
+  bottom: var(--room);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  /* Sets it apart from the dark panel and from the text it goes over. */
+  box-shadow: 0 0 0 2px var(--ground);
+  pointer-events: auto;
+  transition:
+    background 0.2s,
+    var(--press);
+}
+
+.top:hover {
+  background: var(--action);
+}
+
+.top:active {
+  transform: var(--pressed);
+}
+
+.top:focus-visible {
+  border-radius: 12px;
+}
+
+.top svg {
+  width: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The last lines are as wide as the screen: they end above the button. */
+@media (max-width: 68em) {
+  .footer {
+    padding-bottom: 5.5rem;
+  }
+}
+
+@media print {
+  .track {
+    display: none;
+  }
+}

@@ -37,6 +37,8 @@ html {
 }
 
 body {
+  /* What goes with the whole page is placed from here. */
+  position: relative;
   max-width: 100rem;
   margin: 0 auto;
   background: var(--ground);

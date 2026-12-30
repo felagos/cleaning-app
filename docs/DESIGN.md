@@ -91,6 +91,7 @@ Paneles muy redondeados, controles a 12px. Las ventanas salen por un borde del p
 - **Desinstalar programas:** el título y el texto van arriba, uno junto a otro, y la ventana sale por abajo. Es la única sección con esa composición. En el móvil, el detalle enseña los dos grupos, «Seguros» y «Posibles»: con uno solo no se entendería la diferencia.
 - **Demostración del historial:** funciona, y avisa de que no cambia nada.
 - **Selector de idioma:** todos los idiomas en el mismo orden, con el actual sobre blanco y sin enlace. En la cabecera del móvil, «ES» y «EN». Sin banderas.
+- **Volver arriba:** botón flotante de tinta con una flecha, de 56 px, abajo a la derecha. Aparece al recorrer el 30 % de la página, solo con CSS, y entra desde abajo con el propio scroll. No es azul para no competir con «Descargar». Es el último elemento del teclado.
 - **Ilustraciones:** `landing/shared/icon/icon.tsx`, 100 × 100, trazo de 4 en #23265f y formas geométricas.
 
 ## Motion
