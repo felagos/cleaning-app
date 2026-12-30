@@ -36,16 +36,18 @@
    30 % of the page has been scrolled. That is what makes it appear, without any code. */
 .track {
   --size: 3.5rem;
-  --room: 0.75rem;
+  --side: 1.5rem;
+  --below: 2.5rem;
   position: absolute;
   z-index: 5;
   top: calc(30% + 70vh);
-  right: 0;
+  /* The edge of the window, also where the page is narrower than it. */
+  right: min(0px, (100% - 100vw) / 2);
   bottom: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: var(--room);
+  padding: 0.75rem var(--side) var(--below);
   /* On a page too short to need it, there is no column and no button. */
   overflow: clip;
   pointer-events: none;
@@ -53,7 +55,7 @@
 
 .top {
   position: sticky;
-  bottom: var(--room);
+  bottom: var(--below);
   display: grid;
   flex: none;
   place-items: center;
@@ -92,9 +94,20 @@
 }
 
 /* The last lines are as wide as the screen: they end above the button. */
-@media (max-width: 68em) {
+@media (max-width: 80em) {
   .footer {
-    padding-bottom: 5.5rem;
+    padding-bottom: 7rem;
+  }
+}
+
+@media (max-width: 43.75em) {
+  .footer {
+    padding-bottom: 6.5rem;
+  }
+
+  .track {
+    --side: 0.75rem;
+    --below: 1.75rem;
   }
 }
 
