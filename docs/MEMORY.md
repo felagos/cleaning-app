@@ -33,6 +33,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | Fecha | Decisión | Motivo o alternativa descartada |
 |---|---|---|
 | 26/12/2026 | Página «Programas», solo con los de escritorio y de uno en uno | Se eligió así. Se descartaron las aplicaciones de Store, una cola y la desinstalación en silencio, que esconde preguntas como la de conservar los datos |
+| 30/12/2026 | La página «Programas» pasa a llamarse «Desinstalador» («Uninstaller» en inglés) | Dice lo que hace. La landing toma el nombre de la app. La clave `programs` no cambia |
 | 26/12/2026 | Las carpetas que deja un programa van a la Papelera | Que un nombre coincida no prueba de quién es la carpeta. Lo que Windows no pueda enviar a la Papelera se queda en su sitio: nunca se borra del todo |
 | 26/12/2026 | Dos grupos, «Seguros» y «Posibles», con el motivo de cada resto | Revo usa tres niveles de búsqueda, que no dicen por qué aparece cada cosa |
 | 26/12/2026 | El desinstalador se abre con los permisos del usuario | Cualquier programa puede cambiar esa orden en el registro del usuario. Si necesita más permisos, los pide él. Con la ventana abierta como administrador hay más límites, descritos abajo |

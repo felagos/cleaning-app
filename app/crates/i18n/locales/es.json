@@ -256,7 +256,7 @@
     "removeButton": "Quitar ({{count}})"
   },
   "programs": {
-    "title": "Programas",
+    "title": "Desinstalador",
     "description": "Desinstala programas y revisa lo que dejan. Cada uno se quita con su propio desinstalador.",
     "loading": "Leyendo los programas instalados",
     "none": "No se ha encontrado ningún programa instalado.",

@@ -256,7 +256,7 @@
     "removeButton": "Remove ({{count}})"
   },
   "programs": {
-    "title": "Programs",
+    "title": "Uninstaller",
     "description": "Uninstall programs and review what they leave behind. Each one is removed with its own uninstaller.",
     "loading": "Reading the installed programs",
     "none": "No installed programs were found.",
