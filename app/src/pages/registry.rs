@@ -123,6 +123,7 @@ impl Page for RegistryPage {
             description: "registry.description",
             glyph: "\u{E74C}",
             group: Some(&CLEANUP),
+            search: (!self.every_leftover().is_empty()).then_some("common.searchList"),
             ..Default::default()
         }]
     }

@@ -61,6 +61,11 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 25/12/2026 | Un solo modo: se ve todo, también Registro, y el riesgo medio se lee en la lista y en la revisión | El selector escondía Registro y parte de los elementos. Los botones que seleccionan varios siguen dejando fuera el riesgo medio y las cachés de desarrollo |
 | 25/12/2026 | Registro no se amplía a ActiveX, extensiones, fuentes ni firewall, como hacen CCleaner y otros | Es donde un error estropea programas. Tampoco hay niveles de gravedad ni limpieza automática |
 | 25/12/2026 | El aviso de un cambio terminado permite deshacerlo | Antes había que buscarlo en Historial |
+| 30/12/2026 | Lo seleccionado tiene una barra propia al pie de la lista, con «Quitar selección» y «Revisar» | «Revisar» cambiaba de sitio al marcar algo y, en ventanas estrechas, se iba con la lista. En ventanas muy bajas va con lo de arriba. Con el teclado se llega antes que a la lista |
+| 30/12/2026 | Las tarjetas no repiten el estado que dice el título de su grupo, solo «Riesgo medio» y lo que se salga de él | El riesgo se perdía entre estados repetidos. Los lectores de pantalla siguen oyendo el estado completo |
+| 30/12/2026 | Cada página con lista tiene su buscador, y el menú ya no tiene | Los dos hacían lo mismo y el del menú parecía buscar en toda la aplicación. Resumen, Configuración y los restos de un programa no tienen: son listas cortas |
+| 30/12/2026 | Historial va al pie del menú, junto a Configuración | Es la vuelta atrás, y en ventanas bajas quedaba fuera de la vista |
+| 30/12/2026 | En Resumen, lo que no es urgente va en una sola tarjeta | Pesaba lo mismo que lo que hay que revisar |
 
 ## Icono
 

@@ -480,7 +480,8 @@ impl Page for CleanupPage {
                 Section::Files => ("files.title", "\u{E8B7}", "files.description"),
                 Section::Traces => ("traces.title", "\u{E890}", "traces.description"),
             };
-            PageView { key, title, description, glyph, group: Some(&CLEANUP), ..Default::default() }
+            let search = matches!(self.phase, Phase::Ready).then_some("common.searchList");
+            PageView { key, title, description, glyph, group: Some(&CLEANUP), search, ..Default::default() }
         };
         VIEWS.map(page_view).into()
     }
@@ -658,7 +659,8 @@ impl Page for CleanupPage {
         }
         let shown = self.visible_zones(section, &e.query);
         let hidden = chosen.iter().filter(|(h, _)| !shown.iter().any(|s| s.zone.id == h.zone.id)).count();
-        let count = chosen.iter().map(|(_, p)| p.len()).sum();
+        // Categories, as in the list and in the review: one may have thousands of files.
+        let count = chosen.len();
         let bytes: u64 = chosen.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
         let text = if bytes > 0 {
             format!("{} ({})", tr!("common.review"), size(bytes))

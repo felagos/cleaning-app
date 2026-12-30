@@ -1,11 +1,11 @@
 //! Programs page: uninstall one with its own uninstaller, and then review what it left.
 
-use super::{Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg};
+use super::{Cc, Page, PageView, Review, Selection, dialog, msg};
 use crate::machine;
 use crate::request::{Environment, Notice, Stop};
 use crate::ui::{
-    Card, Control, Mark, Severity, Vc, button, choices, fact, flow, frame, glyph, group_title, loading, message,
-    paragraph, with_count,
+    Card, Control, Mark, Severity, Vc, button, fact, flow, frame, glyph, group_title, loading, message, paragraph,
+    with_count,
 };
 use cleaner_core::ports::Failure;
 use cleaner_core::registry::Target;
@@ -111,10 +111,6 @@ fn explanation_of(r: &Remain) -> String {
     }
 }
 
-fn is_found(r: &Remain, q: &str) -> bool {
-    q.is_empty() || name_of(r).to_lowercase().contains(q)
-}
-
 fn search(program: Installed, cx: &Cc) {
     let _ = cx.spawn_background(move |_| {
         let remains = machine::remains(&program);
@@ -163,13 +159,12 @@ impl Left {
         if remains.is_empty() {
             return message(&tr!("remains.none", name = self.program.name));
         }
-        let q = e.needle();
         let mut list = Vec::new();
         for (certainty, key, detail) in [
             (Certainty::Sure, "remains.sure", "remains.sureDetail"),
             (Certainty::Possible, "remains.possible", "remains.possibleDetail"),
         ] {
-            let group: Vec<_> = remains.iter().filter(|r| r.certainty == certainty && is_found(r, &q)).collect();
+            let group: Vec<_> = remains.iter().filter(|r| r.certainty == certainty).collect();
             if group.is_empty() {
                 continue;
             }
@@ -177,7 +172,7 @@ impl Left {
             list.push(keyed(detail, paragraph(tr!(detail)).margin(Thickness::new(0.0, 0.0, 0.0, 4.0))));
             list.extend(group.into_iter().map(|r| keyed(r.id(), e.enlarged(|| self.row(r, e, cx)))));
         }
-        if list.is_empty() { message(tr!("common.noMatch")) } else { list }
+        list
     }
 
     fn buttons(&self, e: &Environment, cx: &Vc) -> Vec<Control> {
@@ -196,12 +191,11 @@ impl Left {
         if chosen.is_empty() {
             return None;
         }
-        let q = e.needle();
         let review = cx.callback(|()| msg::<ProgramsPage>(Action::Review));
         let text = with_count(tr!("common.review"), chosen.len());
         Some(Selection {
             count: chosen.len(),
-            note: hidden_by_search(chosen.iter().filter(|r| !is_found(r, &q)).count()),
+            note: None,
             actions: vec![button(&text, !e.busy, ButtonStyle::Accent, review)],
         })
     }
@@ -462,9 +456,8 @@ impl Page for ProgramsPage {
                 }
             }
             Action::SelectSure => {
-                let q = e.needle();
                 let Some(left) = &mut self.left else { return };
-                let sure = left.all().iter().filter(|r| r.certainty == Certainty::Sure && is_found(r, &q));
+                let sure = left.all().iter().filter(|r| r.certainty == Certainty::Sure);
                 left.selected_ids = sure.map(Remain::id).collect();
             }
             Action::Review => {
@@ -504,7 +497,7 @@ impl Page for ProgramsPage {
             .items_source(names)
             .selected_index(Order::ALL.iter().position(|o| *o == self.order).unwrap_or_default())
             .on_selection_changed(cx.callback(|i| msg::<Self>(Action::Sort(i))));
-        let mut buttons = vec![Control::new(choices(list), &longest, 20.0)];
+        let mut buttons = vec![Control::list(list, &longest)];
         if let Some(p) = &self.unfinished {
             let p = p.clone();
             let again = cx.callback(move |()| msg::<Self>(Action::Search(Box::new(p.clone()))));

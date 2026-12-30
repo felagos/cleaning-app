@@ -24,7 +24,6 @@
   "common": {
     "items_one": "{{count}} elemento",
     "items_other": "{{count}} elementos",
-    "search": "Buscar",
     "searchList": "Buscar en la lista",
     "cancel": "Cancelar",
     "close": "Cerrar aviso",
@@ -34,8 +33,6 @@
     "permission": "Windows te pedirá permiso de administrador.",
     "enable": "Volver a activar",
     "enableItem": "Volver a activar {{name}}",
-    "filtering": "Filtrando por «{{text}}».",
-    "clearSearch": "Quitar el filtro",
     "chosen_one": "{{count}} seleccionado",
     "chosen_other": "{{count}} seleccionados",
     "hidden_one": "La búsqueda oculta {{count}} elemento seleccionado.",

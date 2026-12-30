@@ -138,6 +138,7 @@ impl Page for StartupPage {
             title: "startup.title",
             description: "startup.description",
             glyph: "\u{E7E8}",
+            search: Some("common.searchList"),
             ..Default::default()
         }]
     }

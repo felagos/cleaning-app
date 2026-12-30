@@ -174,13 +174,20 @@ const SPACING: f64 = 8.0;
 pub struct Control {
     view: View,
     width: f64,
+    /// A list to choose from, which goes next to the search box.
+    list: bool,
 }
 
 impl Control {
     /// `extra` is what surrounds the text.
     pub fn new(view: impl Into<View>, text: &str, extra: f64) -> Self {
         const LETTER: f64 = 7.6;
-        Self { view: view.into(), width: text.chars().count() as f64 * LETTER * scale() + extra }
+        Self { view: view.into(), width: text.chars().count() as f64 * LETTER * scale() + extra, list: false }
+    }
+
+    /// `longest` is the longest of its options.
+    pub fn list(list: ComboBox, longest: &str) -> Self {
+        Self { list: true, ..Self::new(choices(list), longest, 20.0) }
     }
 }
 
@@ -191,23 +198,21 @@ pub fn flow(controls: Vec<Control>, room: f64) -> StackPanel {
     let rows: Vec<View> = rows(&widths, room)
         .into_iter()
         .map(|n| {
-            let mut row: Vec<View> = controls.by_ref().take(n).map(|c| c.view).collect();
+            let row: Vec<View> = controls.by_ref().take(n).map(|c| c.view).collect();
             // On its own, it can use a second line if it is wider than the page.
-            if n == 1 {
-                return row.remove(0);
-            }
-            StackPanel::new().orientation(Orientation::Horizontal).spacing(SPACING).children(row).into()
+            let orientation = if n == 1 { Orientation::Vertical } else { Orientation::Horizontal };
+            StackPanel::new().orientation(orientation).spacing(SPACING).children(row).into()
         })
         .collect();
     StackPanel::new().spacing(SPACING).children(rows)
 }
 
-/// How a search box, the list next to it and the other buttons share the room.
+/// How a search box, the list next to it, if there is one, and the other buttons share the room.
 #[derive(Debug, PartialEq)]
 struct SearchRow {
     /// Its width, unless it takes all the room that is left: Windows knows to the pixel how much it is.
     search: Option<f64>,
-    /// The list goes to the right of the search box, and not below.
+    /// The list, or what there is, goes to the right of the search box, and not below.
     together: bool,
     /// The buttons go in that same row too.
     buttons_too: bool,
@@ -215,9 +220,9 @@ struct SearchRow {
 
 impl SearchRow {
     /// Only the search box adapts, between what its hint needs and what is easy to look at.
-    fn new(list: f64, buttons: Option<f64>, room: f64) -> Self {
+    fn new(list: Option<f64>, buttons: Option<f64>, room: f64) -> Self {
         let (least, most) = (240.0 * scale(), 400.0 * scale());
-        let left = room - SPACING - list;
+        let left = room - list.map_or(0.0, |l| SPACING + l);
         if left < least {
             return Self { search: None, together: false, buttons_too: false };
         }
@@ -230,13 +235,23 @@ impl SearchRow {
     }
 }
 
-/// A search box followed by the controls of its page, the first of which is a list to choose from. In one row or, if
+/// A search box followed by the controls of its page, the first of which may be a list to choose from. In one row or, if
 /// they do not fit, one below another and as wide as the page. They only change place: created again, the search box
 /// would lose the keyboard.
-pub fn search_row(search: AutoSuggestBox, mut controls: Vec<Control>, room: f64) -> Grid {
-    let list = controls.remove(0);
+///
+/// Without a search box, the buttons are in the same place of the tree: the one that was pressed is still there, and
+/// keeps the keyboard, when its result brings the search box.
+pub fn search_row(search: Option<AutoSuggestBox>, mut controls: Vec<Control>, room: f64) -> Grid {
+    let grid = Grid::new().rows([GridLength::Auto, GridLength::Auto, GridLength::Auto]);
+    let Some(search) = search else {
+        let buttons = Border::new().margin(0.0).grid_row(0).grid_column_span(3).content(flow(controls, room));
+        return grid
+            .columns([GridLength::STAR, GridLength::Auto, GridLength::Auto])
+            .keyed_children([keyed("buttons", buttons)]);
+    };
+    let list = controls.first().is_some_and(|c| c.list).then(|| controls.remove(0));
     let buttons: f64 = controls.iter().map(|c| c.width + SPACING).sum::<f64>() - SPACING;
-    let row = SearchRow::new(list.width, (!controls.is_empty()).then_some(buttons), room);
+    let row = SearchRow::new(list.as_ref().map(|l| l.width), (!controls.is_empty()).then_some(buttons), room);
     let sized = |width: Option<f64>| {
         // That of a text box. The list would be a little shorter.
         let view = Border::new().min_height((13.0 + 19.0 * scale()).ceil());
@@ -248,19 +263,16 @@ pub fn search_row(search: AutoSuggestBox, mut controls: Vec<Control>, room: f64)
         if beside { view.grid_column(column) } else { view.grid_row(line).grid_column_span(3) }
     };
     let box_span = if row.together { 1 } else { 3 };
-    let list_width = row.together.then_some(list.width);
-    let mut children = vec![
-        keyed("search", sized(row.search).grid_column_span(box_span).content(search)),
-        keyed("list", place(sized(list_width).content(list.view), row.together, 1, 1)),
-    ];
+    let mut children = vec![keyed("search", sized(row.search).grid_column_span(box_span).content(search))];
+    if let Some(list) = list {
+        let width = row.together.then_some(list.width);
+        children.push(keyed("list", place(sized(width).content(list.view), row.together, 1, 1)));
+    }
     if !controls.is_empty() {
         children.push(keyed("buttons", place(Border::new().content(flow(controls, room)), row.buttons_too, 2, 2)));
     }
     let first = if row.search.is_some() { GridLength::Auto } else { GridLength::STAR };
-    Grid::new()
-        .columns([first, GridLength::Auto, GridLength::Auto])
-        .rows([GridLength::Auto, GridLength::Auto, GridLength::Auto])
-        .keyed_children(children)
+    grid.columns([first, GridLength::Auto, GridLength::Auto]).keyed_children(children)
 }
 
 // ---- Controls ------------------------------------------------------------------------------
@@ -528,12 +540,14 @@ mod tests {
     #[test]
     fn the_search_box_adapts_and_the_list_does_not() {
         let row = |search, together, buttons_too| SearchRow { search, together, buttons_too };
-        assert_eq!(SearchRow::new(300.0, None, 1000.0), row(Some(400.0), true, false));
-        assert_eq!(SearchRow::new(300.0, None, 600.0), row(None, true, false), "up to the edge of the page");
-        assert_eq!(SearchRow::new(300.0, None, 548.0), row(None, true, false));
-        assert_eq!(SearchRow::new(300.0, None, 547.0), row(None, false, false), "both as wide as the page");
-        assert_eq!(SearchRow::new(300.0, Some(120.0), 700.0), row(None, true, true));
-        assert_eq!(SearchRow::new(300.0, Some(120.0), 600.0), row(None, true, false), "the buttons go below");
+        assert_eq!(SearchRow::new(Some(300.0), None, 1000.0), row(Some(400.0), true, false));
+        assert_eq!(SearchRow::new(Some(300.0), None, 600.0), row(None, true, false), "up to the edge of the page");
+        assert_eq!(SearchRow::new(Some(300.0), None, 548.0), row(None, true, false));
+        assert_eq!(SearchRow::new(Some(300.0), None, 547.0), row(None, false, false), "both as wide as the page");
+        assert_eq!(SearchRow::new(Some(300.0), Some(120.0), 700.0), row(None, true, true));
+        assert_eq!(SearchRow::new(Some(300.0), Some(120.0), 600.0), row(None, true, false), "the buttons go below");
+        assert_eq!(SearchRow::new(None, Some(200.0), 700.0), row(Some(400.0), true, true), "there may be no list");
+        assert_eq!(SearchRow::new(None, Some(200.0), 440.0), row(Some(400.0), true, false));
     }
 
     #[test]

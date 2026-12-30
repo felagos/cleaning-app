@@ -24,7 +24,6 @@
   "common": {
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
-    "search": "Search",
     "searchList": "Search the list",
     "cancel": "Cancel",
     "close": "Close message",
@@ -34,8 +33,6 @@
     "permission": "Windows will ask for administrator permission.",
     "enable": "Enable again",
     "enableItem": "Enable {{name}} again",
-    "filtering": "Filtering by “{{text}}”.",
-    "clearSearch": "Clear the filter",
     "chosen_one": "{{count}} selected",
     "chosen_other": "{{count}} selected",
     "hidden_one": "The search hides {{count}} selected item.",

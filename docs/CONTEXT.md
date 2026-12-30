@@ -53,6 +53,7 @@ Cierra la aplicación antes de compilar: Windows bloquea el `.exe` mientras est�
 
 - WinUI avisa de que el menú se ha cerrado antes de mostrar la ventana. `Environment::settled` ignora ese aviso; sin él, el menú arranca plegado.
 - Un cuadro de WinUI da el foco al primer control del contenido. En las preguntas sobre aplicaciones abiertas, los botones se activan un instante después para que Intro no cierre nada por error.
+- El botón que abre el menú es de la aplicación, y desde él se anuncian los resultados a los lectores de pantalla: `windows-reactor` solo lo permite desde algunos controles, y ese está siempre. La primera entrada del menú le deja sitio con un margen, porque la cabecera del menú de WinUI desaparece al plegarlo.
 - WinUI no agranda los títulos de sus cuadros, los avisos ni algunas flechas: la aplicación dibuja los suyos.
 - Si se deja que la operación de archivos de Windows pida permiso por su cuenta (`FOFX_SHOWELEVATIONPROMPT`), muestra antes otro cuadro, que se quedó esperando en la prueba. Por eso las carpetas que lo necesitan las envía el proceso de administrador de la propia aplicación.
 - `windows-reactor` es una versión preliminar y está fijada: actualizarla puede cambiar la interfaz.
@@ -95,6 +96,7 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - Está en Vercel: https://cleaning-app-tau-six.vercel.app. Con otro dominio, se cambia `landing/core/site.ts`, de donde salen la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir. Vercel ya envía HSTS y no guarda copias de las páginas; si algún día las guardara, habría que separar las de móvil y escritorio, porque el botón cambia. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
 - Las capturas de desinstalar usan un programa inventado, «Example Editor», sin rutas que lleven el nombre del usuario: una carpeta en Archivos de programa, otra en ProgramData y dos claves. Al repetirlas hay que crearlo y borrarlo, y pide permiso de administrador.
 - Al repetir la captura de la portada, cambiar también `share-es.png` y `share-en.png`, que la llevan dentro.
+- Las capturas son de la 0.4.2: faltan las de los cambios del 30/12/2026 («Desinstalador», barra de selección, buscador en cada página e Historial al pie). Hay que hacerlas al publicar la próxima versión, no antes: la landing descarga la 0.4.2.
 - Repetir las capturas si cambia la interfaz, también las reducidas: sus anchos están en `landing/shared/capture/capture.tsx` y van en el nombre del archivo. `bun test` falla si falta o sobra alguna, pero no si está anticuada. Las `-n` son los detalles del móvil: ventana de 656 a 696 px de ancho, tema claro y texto al 200 %, con una copia de la app que guarda sus preferencias en otra clave; después se recortan, y el acento se pasa a azul.
 - Al actualizar Next.js, comprobar que Lighthouse no vuelve a avisar de «Legacy JavaScript»: `landing/polyfills.js` sustituye un archivo interno suyo.
 - Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 3 MB de `shared/download`.

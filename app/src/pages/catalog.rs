@@ -73,6 +73,7 @@ pub fn page_view(c: Category) -> PageView {
             Category::Ai => "categories.ai.description",
         },
         glyph: glyph(c),
+        search: Some("common.searchList"),
         ..Default::default()
     }
 }

@@ -5,7 +5,7 @@ use super::cleanup::{Action as Cleanup, CleanupPage};
 use super::registry::{Action as Registry, RegistryPage};
 use super::{Cc, Page, PageView, category_view, msg};
 use crate::request::{Counts, Environment, Files, Leftovers};
-use crate::ui::{Control, Vc, beside, frame, glyph, group_title, loading, message, paragraph, scale, small};
+use crate::ui::{Control, Vc, beside, frame, glyph, group_title, loading, paragraph, scale, small};
 use crate::window::Msg;
 use cleaner_core::catalog::Category;
 use cleaner_i18n::{size, tr};
@@ -172,11 +172,7 @@ impl Page for SummaryPage {
         if !e.overview.read {
             return loading(tr!("services.loading"));
         }
-        let q = e.needle();
-        let (pending, rest): (Vec<_>, Vec<_>) = rows(e)
-            .into_iter()
-            .filter(|r| q.is_empty() || tr!(r.title).to_lowercase().contains(&q))
-            .partition(|r| r.pending);
+        let (pending, rest): (Vec<_>, Vec<_>) = rows(e).into_iter().partition(|r| r.pending);
         let mut list = Vec::new();
         let title = |key| keyed(key, group_title(tr!(key)).margin(Thickness::new(0.0, 20.0, 0.0, 4.0)));
         if !pending.is_empty() {
@@ -187,7 +183,7 @@ impl Page for SummaryPage {
             list.push(title("summary.rest"));
             list.push(keyed("rest", together(rest, e, cx)));
         }
-        if list.is_empty() { message(tr!("common.noMatch")) } else { list }
+        list
     }
 }
 

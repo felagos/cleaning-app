@@ -52,6 +52,7 @@ impl Page for HistoryPage {
             glyph: "\u{E81C}",
             // Always in sight, however low the window is: it is the way back.
             at_the_end: true,
+            search: self.entries.as_ref().is_ok_and(|e| !e.is_empty()).then_some("common.searchList"),
             ..Default::default()
         }]
     }

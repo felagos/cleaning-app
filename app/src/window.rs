@@ -2,7 +2,7 @@
 
 use crate::pages::{self, DynPage, Group, PageView};
 use crate::request::{Environment, Notice};
-use crate::ui::{self, flow, page_title, paragraph, scale};
+use crate::ui::{self, page_title, paragraph, scale};
 use cleaner_core::preferences::Theme;
 use cleaner_i18n::tr;
 use std::any::{Any, TypeId};
@@ -35,9 +35,8 @@ pub enum Msg {
     /// The menu opened or closed, for whatever reason.
     MenuOpen(bool),
     ToggleMenu,
-    /// Go to the search box of the view or, if it has none, to that of the menu, opening the menu if needed.
+    /// Go to the search box of the view, if it has one.
     Find,
-    FocusSearch,
     IconSet,
     /// What had the keyboard was created again and is already on the screen.
     RestoreFocus,
@@ -48,10 +47,10 @@ pub struct MainWindow {
     /// Key of the open view.
     page_view: &'static str,
     environment: Environment,
-    /// The search box, always present: results are announced from it.
+    /// The button of the menu, always present: results are announced from it.
+    menu_button: ElementRef<Button>,
+    /// The search box of the open view, if it has one.
     search: ElementRef<AutoSuggestBox>,
-    /// The one of the open view, if it has it.
-    page_search: ElementRef<AutoSuggestBox>,
     restoring: Option<ComponentTimer>,
 }
 
@@ -110,8 +109,11 @@ impl MainWindow {
                 menu.push(item.selects_on_invoked(false).is_expanded(true).menu_items(children).into());
             }
         };
-        for v in self.pages.iter().flat_map(|p| p.page_views()) {
-            let item: View = menu_item(v.key, tr!(v.title), v.glyph).is_selected(self.page_view == v.key).into();
+        for (i, v) in self.pages.iter().flat_map(|p| p.page_views()).enumerate() {
+            // The first one leaves room for the button of the menu. The header of the menu would, but not when folded.
+            let top = if i == 0 { ui::menu_button_height() } else { 0.0 };
+            let item = menu_item(v.key, tr!(v.title), v.glyph).is_selected(self.page_view == v.key);
+            let item: View = item.margin(Thickness::new(0.0, top, 0.0, 0.0)).into();
             if v.at_the_end {
                 last.push(item);
                 continue;
@@ -141,8 +143,8 @@ impl Component for MainWindow {
             page_view: pages[0].page_views()[0].key,
             environment: Environment::new(SIZE, pages.iter().map(|p| p.loader()).collect()),
             pages,
+            menu_button: ElementRef::new(),
             search: ElementRef::new(),
-            page_search: ElementRef::new(),
             restoring: None,
         };
         this.load_all(cx);
@@ -191,6 +193,8 @@ impl Component for MainWindow {
                 if let Some(p) = self.pages.iter_mut().find(|p| p.page_views().iter().any(|v| v.key == key)) {
                     p.clear_selection(key);
                 }
+                // The button that had the keyboard is gone.
+                let _ = self.search.request_focus();
             }
             Msg::Navigate(key) => {
                 let mut page_views = self.pages.iter().flat_map(|p| p.page_views());
@@ -210,15 +214,7 @@ impl Component for MainWindow {
             }
             Msg::MenuOpen(open) => self.environment.open_menu(open),
             Msg::ToggleMenu => self.environment.open_menu(!self.environment.layout().menu_open),
-            Msg::Find if self.open_view().1.search.is_some() => {
-                let _ = self.page_search.request_focus();
-            }
             Msg::Find => {
-                self.environment.open_menu(true);
-                self.restoring = Some(cx.set_timeout(Duration::from_millis(250), Msg::FocusSearch));
-            }
-            Msg::FocusSearch => {
-                self.restoring = None;
                 let _ = self.search.request_focus();
             }
             Msg::IconSet => {}
@@ -233,7 +229,7 @@ impl Component for MainWindow {
             self.restoring = Some(cx.set_timeout(Duration::from_millis(100), Msg::RestoreFocus));
         }
         if let Some(text) = self.environment.announcement.take() {
-            let _ = self.search.request_notification(announcement(text));
+            let _ = self.menu_button.request_notification(announcement(text));
         }
     }
 
@@ -283,31 +279,18 @@ impl Component for MainWindow {
             buttons.extend(s.actions);
             ui::selection_bar(s.count, s.note.as_deref(), buttons, &layout)
         });
-        // With the menu closed, the search box is out of sight, unless the view has its own.
-        if !e.query.trim().is_empty() && !layout.menu_open && page_view.search.is_none() {
-            let clear = Button::new()
-                .on_click(cx.callback(|()| Msg::Search(String::new())))
-                .content(paragraph(tr!("common.clearSearch")));
-            let text = paragraph(tr!("common.filtering", text = e.query.trim()));
-            notices.push(keyed("filter", ui::frame(ui::beside(text, Some(clear.into()), layout.stacked()))));
-        }
-        let typed = cx.callback(|t: Rc<str>| Msg::Search(t.to_string()));
-        let search_box = move |hint: &str| {
-            AutoSuggestBox::new()
-                .placeholder_text(hint)
-                .query_icon(Icon::symbol(Symbol::Find))
-                .text(&e.query)
-                .on_text_changed(typed.clone())
-        };
         let controls = open_view.buttons(self.page_view, e, cx);
         let around = Thickness::new(0.0, 12.0, 0.0, 8.0);
-        let actions: View = match page_view.search {
-            Some(hint) => {
-                let own = search_box(tr!(hint)).element_ref(&self.page_search).automation_name(tr!(hint));
-                ui::search_row(own, controls, layout.content).margin(around).into()
-            }
-            None => flow(controls, layout.content).margin(around).into(),
-        };
+        let search = page_view.search.map(|hint| {
+            AutoSuggestBox::new()
+                .placeholder_text(tr!(hint))
+                .automation_name(tr!(hint))
+                .query_icon(Icon::symbol(Symbol::Find))
+                .text(&e.query)
+                .element_ref(&self.search)
+                .on_text_changed(cx.callback(|t: Rc<str>| Msg::Search(t.to_string())))
+        });
+        let actions = ui::search_row(search, controls, layout.content).margin(around);
         // Same margin WinUI gives the title at each width, so that they line up.
         let margin = |top, bottom| Thickness::new(layout.margin, top, layout.margin, bottom);
         // No wider than what is easy to read across.
@@ -360,18 +343,16 @@ impl Component for MainWindow {
         let dialog = self.pages.iter().find_map(|p| p.review(&self.environment, cx));
         // A dialog without a title of its own has no name for a screen reader.
         let title = dialog.as_ref().and_then(|d| d.unnamed.clone());
-        let search = self.search.clone();
+        let announcer = self.menu_button.clone();
         cx.use_effect("dialog", title.clone(), move || {
             if let Some(title) = title {
-                let _ = search.request_notification(announcement(title));
+                let _ = announcer.request_notification(announcement(title));
             }
             None
         });
-        // The button of WinUI that opens the menu cannot grow. With larger text, there is another over its place.
-        let own_button = scale() > 1.0;
-        // Without its button, WinUI moves the title over the place it had.
-        let title_margin = if own_button && layout.floating { 40.0 } else { 0.0 };
-        let above_menu = if own_button { ui::menu_button_height() } else { 0.0 };
+        // The button of WinUI that opens the menu cannot grow with the text, so there is another over its place.
+        // Without it, WinUI moves the title up to where it was.
+        let title_margin = if layout.floating { 40.0 } else { 0.0 };
         let (menu, last) = self.menu();
         let nav = NavigationView::new()
             .is_settings_visible(false)
@@ -385,24 +366,19 @@ impl Component for MainWindow {
             .open_pane_length(layout.menu_width)
             .always_show_header(true)
             .header(page_title(tr!(page_view.title)).margin(Thickness::new(title_margin, 0.0, 0.0, 0.0)))
-            .pane_header(
-                search_box(tr!("common.search"))
-                    .element_ref(&self.search)
-                    .automation_name(tr!("common.searchList"))
-                    .margin(Thickness::new(12.0, 8.0 + above_menu, 12.0, 8.0)),
-            )
             .menu_items(menu)
             .footer_menu_items(last)
             .on_selected_tag_changed(cx.callback(|t: Option<Rc<str>>| Msg::Navigate(t.map(|t| t.to_string()))))
             .content(page);
         // The controls only take a new text size when they are created.
         let drawing = e.drawing;
-        let nav = nav.is_pane_toggle_button_visible(!own_button).on_is_pane_open_changed(cx.callback(Msg::MenuOpen));
+        let nav = nav.is_pane_toggle_button_visible(false).on_is_pane_open_changed(cx.callback(Msg::MenuOpen));
         let nav_view = nav.content_dialog(dialog.map_or_else(|| ContentDialog::new().is_open(false), |d| d.view));
-        let mut rows = vec![keyed(format!("drawing-{drawing}"), nav_view)];
-        if own_button {
-            rows.push(keyed("menu-button", ui::menu_button(layout.menu_open, cx.callback(|()| Msg::ToggleMenu))));
-        }
+        let menu_button = ui::menu_button(layout.menu_open, cx.callback(|()| Msg::ToggleMenu));
+        let rows = [
+            keyed(format!("drawing-{drawing}"), nav_view),
+            keyed("menu-button", menu_button.element_ref(&self.menu_button)),
+        ];
         let content = Grid::new().keyed_children(rows);
         let (find, refresh) = (cx.callback(|()| Msg::Find), cx.callback(|()| Msg::Refresh));
         let shortcuts = RoutedCallback::new(move |k: KeyEventInfo| {
