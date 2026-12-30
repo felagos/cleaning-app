@@ -98,13 +98,12 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 - Está en Vercel: https://cleaning-app-tau-six.vercel.app. Con otro dominio, se cambia `landing/core/site.ts`, de donde salen la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir. Vercel ya envía HSTS y no guarda copias de las páginas; si algún día las guardara, habría que separar las de móvil y escritorio, porque el botón cambia. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
 - Las capturas de desinstalar usan un programa inventado, «Example Editor», sin rutas que lleven el nombre del usuario: una carpeta en Archivos de programa, otra en ProgramData y dos claves. Al repetirlas hay que crearlo y borrarlo, y pide permiso de administrador.
 - Al repetir la captura de la portada, cambiar también `share-es.png` y `share-en.png`, que la llevan dentro.
-- Las capturas son de la 0.4.2: faltan las de los cambios del 30/12/2026 («Desinstalador», «Programas de inicio», barra de selección, buscador en cada página, Historial al pie, grupos de Archivos y Resumen nuevo). La landing ya descarga la 0.5.0, así que hay que repetirlas cuanto antes.
+- Las capturas son de la 0.5.0, con «Seguimiento de accesos directos» y «Mapas sin conexión», porque en ese equipo otros servicios ya estaban desactivados.
 - Repetir las capturas si cambia la interfaz, también las reducidas: sus anchos están en `landing/shared/capture/capture.tsx` y van en el nombre del archivo. `bun test` falla si falta o sobra alguna, pero no si está anticuada. Las `-n` son los detalles del móvil: ventana de 656 a 696 px de ancho, tema claro y texto al 200 %, con una copia de la app que guarda sus preferencias en otra clave; después se recortan, y el acento se pasa a azul.
 - Al actualizar Next.js, comprobar que Lighthouse no vuelve a avisar de «Legacy JavaScript»: `landing/polyfills.js` sustituye un archivo interno suyo.
 - Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 3 MB de `shared/download`.
 - A 320 × 568 px el botón queda fuera de la primera pantalla. Para que quepa habría que acortar la entradilla.
 - Confirmar en un Windows en español los botones del aviso: «Más información» y «Ejecutar de todas formas».
-- Discutible: el ejemplo de los escáneres puede asustar a quien tiene una impresora multifunción. Alternativa: «Modo de demostración en tiendas».
 - Sin comprobar: teléfonos reales, Safari, Firefox, lectores de pantalla, contraste alto y texto al 200 %.
 
 **Sin comprobar en condiciones reales**

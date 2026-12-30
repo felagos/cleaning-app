@@ -15,12 +15,12 @@ export const SIZES = {
 /** On phones, a whole window cannot be read: only the part that proves what the text says, with its size. It is also a
  * real capture, of a narrow window with the text of the application at 200 %. */
 const DETAILS: Record<CaptureName, Record<Language, [width: number, height: number]>> = {
-  ia: { es: [672, 646], en: [672, 646] },
-  sel: { es: [632, 498], en: [632, 428] },
-  det: { es: [632, 486], en: [632, 486] },
-  rev: { es: [630, 607], en: [633, 609] },
-  adv: { es: [644, 420], en: [644, 420] },
-  prog: { es: [674, 1002], en: [674, 1002] },
+  ia: { es: [678, 629], en: [678, 661] },
+  sel: { es: [634, 372], en: [634, 372] },
+  det: { es: [634, 427], en: [634, 427] },
+  rev: { es: [646, 605], en: [633, 605] },
+  adv: { es: [616, 442], en: [616, 442] },
+  prog: { es: [678, 926], en: [678, 910] },
 };
 
 export type CaptureName = keyof typeof SIZES;

@@ -6,7 +6,7 @@
   "read": "Cada elemento dice para qué sirve, qué dejará de funcionar y qué riesgo tiene.",
   "reviewTitle": "Revisa y aplica",
   "review": "Ves todos los cambios juntos y los aceptas con un solo permiso de administrador.",
-  "chooseCapture": "La página Servicios, con «Seguimiento de accesos directos» marcado y «Enlace con el teléfono», de riesgo medio, sin marcar.",
-  "readCapture": "Escáneres y cámaras antiguas, abierto: qué pierdes al desactivarlo y su riesgo, que es bajo.",
+  "chooseCapture": "La página Servicios, con «Seguimiento de accesos directos» marcado y «Ubicación», de riesgo medio, sin marcar.",
+  "readCapture": "Seguimiento de accesos directos, abierto: qué pierdes al desactivarlo y su riesgo, que es bajo.",
   "reviewCapture": "El cuadro Revisar cambios, con el estado de cada elemento antes y después, y los botones Desactivar y Cancelar."
 }
