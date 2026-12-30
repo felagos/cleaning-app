@@ -33,7 +33,7 @@ Whatever deletes with no way back is not a reversible area: it goes through `cle
 
 ## What pages share
 
-Pages do not know each other. Each one publishes what it reads in `Overview` (`app/src/request.rs`): the summary page draws it, and the others use it to offer enabling again what this application disabled.
+Pages do not know each other. Each one publishes what it reads in `Overview` (`app/src/request.rs`): the summary page draws it, and the others use it to offer enabling again what this application disabled. What is enabled now is there too: together with the history, it tells what something else enabled again.
 
 ## Progress of a cleanup
 

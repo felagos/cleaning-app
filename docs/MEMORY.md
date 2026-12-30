@@ -66,6 +66,19 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 30/12/2026 | Cada página con lista tiene su buscador, y el menú ya no tiene | Los dos hacían lo mismo y el del menú parecía buscar en toda la aplicación. Resumen, Configuración y los restos de un programa no tienen: son listas cortas |
 | 30/12/2026 | Historial va al pie del menú, junto a Configuración | Es la vuelta atrás, y en ventanas bajas quedaba fuera de la vista |
 | 30/12/2026 | En Resumen, lo que no es urgente va en una sola tarjeta | Pesaba lo mismo que lo que hay que revisar |
+| 30/12/2026 | Archivos se separa en «Recomendado» y «Solo si sabes lo que es», y los totales también | «Se pueden borrar 16 GB» sumaba cachés de desarrollo y la Papelera, que el propio botón dejaba fuera. Se descartó una lista única con etiquetas |
+| 30/12/2026 | «Seleccionar lo que se regenera» pasa a «Seleccionar lo recomendado» | Incluía informes de error, que no se regeneran |
+| 30/12/2026 | Con una búsqueda, marcar una categoría o varios a la vez solo afecta a lo que se ve | En Archivos se marcaba la categoría entera, también lo oculto y sin avisar |
+| 30/12/2026 | Volver a analizar conserva lo marcado, pero no marca lo nuevo | Lo nuevo no lo ha visto nadie, y borrarlo no se deshace |
+| 30/12/2026 | «Inicio» pasa a llamarse «Programas de inicio» | Parecía la portada. La clave `startup` no cambia |
+| 30/12/2026 | Lo que se desactivó desde la app y vuelve a estar activo se avisa en Resumen y en su tarjeta, como «Reactivado» | Windows lo hace al actualizarse. Solo cuenta lo de ese usuario y lo confirmado; lo activo en parte no, porque puede ser lo que no se pudo desactivar |
+| 30/12/2026 | En Historial y en Programas de inicio se eligen varios y se deshacen o activan con un solo permiso. Historial se agrupa por días | Pedía un permiso por cada uno. Se descartó agrupar por operación: casi todas tienen un solo cambio |
+| 30/12/2026 | Los grupos de Servicios, Telemetría y Funciones de IA se pliegan, y solo el primero empieza abierto | Lo detenido pesaba igual que lo activo. Al buscar, o con los detalles siempre abiertos, se ven todos |
+| 30/12/2026 | El resultado de un cambio se queda en su página hasta cerrarlo o hacer otro | Al cambiar de página se perdía, con la lista de fallos |
+| 30/12/2026 | Cerrar la ventana durante un cambio pregunta antes | Lo que falta se quedaría sin hacer |
+| 30/12/2026 | El éxito y la atención tienen los colores de WinUI escritos en el código, salvo con un tema de contraste | `windows-reactor` no los ofrece, y con el color de acento un éxito podía parecer un error |
+| 30/12/2026 | «Acerca de» enlaza al código y a las incidencias, y dice que se abren en el navegador | El repositorio ya es público. La app sigue sin usar la red |
+| 30/12/2026 | La ventana recuerda su sitio y su tamaño, y Archivos, la fecha y lo liberado en la última limpieza | Se guardan en el registro del usuario, junto a sus preferencias |
 
 ## Icono
 
@@ -111,7 +124,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 26/12/2026 | Versión 0.3.2 | El instalador pasa de 129 MB a 3 |
 | 26/12/2026 | Versión 0.3.1 | Corrige el contacto con servidores de red al quitar restos y quita del `.exe` las rutas de quien lo compila. Distingue ese instalador del 0.3.0, ya publicado |
 | 25/12/2026 | GPL-3.0, solo esa versión, a nombre de Felipe Lagos | Con MIT se podría distribuir una copia cerrada sin enseñar los cambios |
-| 25/12/2026 | «Acerca de» no enlaza al código | El repositorio era privado y el enlace no habría funcionado. Ya es público: se puede añadir en otra versión |
+| 25/12/2026 | «Acerca de» no enlaza al código | Sustituida el 30/12/2026. El repositorio era privado y el enlace no habría funcionado. Ya es público: se puede añadir en otra versión |
 | 26/12/2026 | Repositorio público, con el historial reescrito para quitar el correo personal | Los commits anteriores cambiaron de identificador. La copia del historial antiguo está fuera del repositorio |
 
 ## Landing

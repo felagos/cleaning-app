@@ -39,11 +39,11 @@ Limpieza de Windows que explica cada cambio, permite deshacer lo que toca de Win
 
 Alcance confirmado:
 
-- **Resumen (página inicial):** qué merece la pena revisar y dónde. Primero lo activo de riesgo bajo, los programas de inicio y los archivos; después, lo que no corre prisa.
+- **Resumen (página inicial):** qué merece la pena revisar y dónde. Primero lo activo de riesgo bajo, lo que se desactivó y ha vuelto a activarse, los programas de inicio y los archivos recomendados; después, lo que falta por comprobar y lo que no corre prisa. «Analizar todo» solo mira.
 - **Servicios de Windows:** ver, clasificar y desactivar los innecesarios, sin tocar los de terceros.
 - **Telemetría:** desactivar servicios, tareas programadas y ajustes de recopilación de datos.
 - **Funciones de IA:** bloquear Copilot, Recall, Click to Do y la IA de Paint, Edge y otras apps.
-- **Limpieza de archivos:** borrar temporales, cachés, informes de error y Papelera, por categorías o archivo a archivo. Las cachés de desarrollo hay que elegirlas a propósito.
+- **Limpieza de archivos:** borrar temporales, cachés, informes de error y Papelera, por categorías o archivo a archivo. Lo recomendado va separado de lo que hay que conocer antes, como la Papelera y las cachés de desarrollo.
 - **Progreso del borrado:** en Archivos y Rastros, cuántos elementos se han borrado, cuánto se ha liberado y un botón para detenerlo. Lo que ya se ha borrado no vuelve.
 - **Rastros de uso:** borrar las listas de lo abierto y buscado, y el historial de Chrome, Edge, Brave y Firefox, perfil a perfil. No se tocan contraseñas, cookies, sesiones, favoritos ni pestañas guardadas.
 - **Aplicaciones abiertas:** antes de borrar la caché o el historial de un navegador, o la caché de Discord y VS Code, la app pregunta si cerrarlos, omitirlos o cancelar. Nunca fuerza el cierre sin que el usuario marque la casilla, y no los vuelve a abrir.
