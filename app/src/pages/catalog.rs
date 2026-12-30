@@ -1,7 +1,7 @@
 //! Catalog page: services, telemetry and AI features. The three views share the selection, so
 //! everything can be reviewed together.
 
-use super::{Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
+use super::{Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg};
 use crate::machine::{self, CATALOG};
 use crate::request::{Counts, Environment};
 use crate::ui::{
@@ -29,7 +29,6 @@ pub enum Action {
     Select(&'static str, bool),
     /// Every active one with low risk of a view.
     SelectLow(Category),
-    ClearSelection,
     /// Undo that these were disabled.
     Enable(Vec<String>),
     Review,
@@ -82,6 +81,13 @@ fn category_of(page_view: &str) -> Option<Category> {
     Category::ALL.into_iter().find(|c| c.key() == page_view)
 }
 
+/// What the title of its group does not say.
+fn beyond_group(l: &Reading) -> Option<&'static str> {
+    const TITLES: [&str; 5] =
+        ["status.active", "status.stopped", "status.disabled", "status.taskDisabled", "status.noData"];
+    (!TITLES.contains(&l.text)).then_some(tr!(l.text))
+}
+
 fn can_be_disabled(l: &Reading) -> bool {
     matches!(l.status, Status::Active | Status::Stopped)
 }
@@ -124,14 +130,18 @@ impl CatalogPage {
                 || l.technical.iter().any(|(_, v)| contains_query(&words(v))))
     }
 
-    fn card(&self, l: &Reading, environment: &Environment, cx: &Vc) -> View {
+    /// `room` leaves a gap where the others have their box.
+    fn card(&self, l: &Reading, room: bool, environment: &Environment, cx: &Vc) -> View {
         let id = l.item.id;
         let name = tr!(&l.item.text_key("name"));
         let selected = self.selected_ids.contains(id);
         // Said without opening it: everyone sees them, not only who knows what they are.
-        let status = match l.item.risk {
-            Risk::Medium if can_be_disabled(l) => tr!("services.mediumStatus", status = tr!(l.text)),
-            _ => tr!(l.text).into(),
+        let medium = l.item.risk == Risk::Medium && can_be_disabled(l);
+        let status = if medium { tr!("services.mediumStatus", status = tr!(l.text)) } else { tr!(l.text).into() };
+        let shown = match beyond_group(l) {
+            Some(_) => status.as_str(),
+            None if medium => tr!("services.mediumRisk"),
+            None => "",
         };
         let card = Card {
             mark: if can_be_disabled(l) {
@@ -144,12 +154,14 @@ impl CatalogPage {
                             cx.callback(move |v: Option<bool>| msg::<Self>(Action::Select(id, v == Some(true)))),
                         ),
                 )
+            } else if room {
+                Mark::Room
             } else {
                 Mark::Nothing
             },
             name,
             explanation: tr!(&l.item.text_key("what")),
-            status: &status,
+            status: shown,
         };
         let risk = match l.item.risk {
             Risk::Low => tr!("services.riskLow"),
@@ -172,7 +184,8 @@ impl CatalogPage {
             }
             None => {}
         }
-        let expander = card.expander(environment.layout().stacked());
+        // A screen reader may get here without going through the title of the group.
+        let expander = card.expander(environment.layout().stacked()).automation_name(format!("{name}, {status}"));
         environment.open_details(expander).content(StackPanel::new().spacing(12.0).children(detail)).into()
     }
 }
@@ -208,7 +221,6 @@ impl Page for CatalogPage {
                 let ids: Vec<_> = self.low_risk(c).map(|l| l.item.id).collect();
                 self.selected_ids.extend(ids);
             }
-            Action::ClearSelection => self.selected_ids.clear(),
             Action::Enable(refs) => e.undo(refs, cx),
             Action::Select(id, true) => {
                 self.selected_ids.insert(id);
@@ -228,29 +240,26 @@ impl Page for CatalogPage {
     }
 
     fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
-        let is_ready = matches!(self.contents, Contents::Ready(_));
         let can_read = !e.busy && !matches!(self.contents, Contents::Loading);
-        let total = self.selected_ids.len();
         let mut buttons =
             vec![button(tr!("services.readAgain"), can_read, ButtonStyle::Default, cx.callback(|()| Msg::Refresh))];
-        if total > 0 {
-            let clear = cx.callback(|()| msg::<Self>(Action::ClearSelection));
-            buttons.push(button(tr!("cleanup.clearSelection"), !e.busy, ButtonStyle::Default, clear));
-        } else if let Some(c) = category_of(page_view).filter(|c| self.low_risk(*c).next().is_some()) {
+        if let Some(c) = category_of(page_view).filter(|c| self.low_risk(*c).next().is_some()) {
             let select = cx.callback(move |()| msg::<Self>(Action::SelectLow(c)));
             buttons.push(button(tr!("services.selectLow"), !e.busy, ButtonStyle::Default, select));
         }
-        buttons.push(button(
-            &with_count(tr!("common.review"), total),
-            is_ready && !e.busy && total > 0,
-            ButtonStyle::Accent,
-            cx.callback(|()| msg::<Self>(Action::Review)),
-        ));
         buttons
     }
 
-    /// Where the chosen items that are out of sight are.
-    fn notice(&self, page_view: &str, e: &Environment) -> Option<String> {
+    fn clear_selection(&mut self, _: &str) {
+        self.selected_ids.clear();
+    }
+
+    /// The same in the three views: everything is reviewed together.
+    fn selection(&self, page_view: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
+        let count = self.selected_ids.len();
+        if count == 0 || !matches!(self.contents, Contents::Ready(_)) {
+            return None;
+        }
         let chosen = || self.readings().iter().filter(|l| self.selected_ids.contains(l.item.id));
         let here = |l: &&Reading| l.item.category.key() == page_view;
         let mut parts = Vec::new();
@@ -266,7 +275,13 @@ impl Page for CatalogPage {
         }
         let filtered = chosen().filter(here).filter(|l| !self.visible(l, page_view, e));
         parts.extend(hidden_by_search(filtered.count()));
-        (!parts.is_empty()).then(|| parts.join(" "))
+        let review = cx.callback(|()| msg::<Self>(Action::Review));
+        let text = with_count(tr!("common.review"), count);
+        Some(Selection {
+            count,
+            note: (!parts.is_empty()).then(|| parts.join(" ")),
+            actions: vec![button(&text, !e.busy, ButtonStyle::Accent, review)],
+        })
     }
 
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
@@ -279,6 +294,7 @@ impl Page for CatalogPage {
             Contents::Ready(_) => {}
         }
         let mut list = Vec::new();
+        let room = self.readings().iter().any(|l| can_be_disabled(l) && self.visible(l, page_view, e));
         for (status, title, note) in GROUPS {
             let group: Vec<_> =
                 self.readings().iter().filter(|l| l.status == status && self.visible(l, page_view, e)).collect();
@@ -290,7 +306,7 @@ impl Page for CatalogPage {
                 header.push(small(tr!(note)).into());
             }
             list.push(keyed(title, StackPanel::new().margin(Thickness::new(0.0, 20.0, 0.0, 4.0)).children(header)));
-            list.extend(group.into_iter().map(|l| keyed(l.item.id, e.enlarged(|| self.card(l, e, cx)))));
+            list.extend(group.into_iter().map(|l| keyed(l.item.id, e.enlarged(|| self.card(l, room, e, cx)))));
         }
         if list.is_empty() {
             return message(if e.needle().is_empty() { tr!("services.none") } else { tr!("common.noMatch") });

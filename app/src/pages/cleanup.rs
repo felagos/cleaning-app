@@ -1,6 +1,8 @@
 //! Cleanup pages: analyze, choose, review and delete.
 
-use super::{CLEANUP, Cc, Page, PageView, Review, choice_dialog, dialog, hidden_by_search, msg, room_in_dialog};
+use super::{
+    CLEANUP, Cc, Page, PageView, Review, Selection, choice_dialog, dialog, hidden_by_search, msg, room_in_dialog,
+};
 use crate::machine::{self, WindowsApps, WindowsCleaner};
 use crate::request::{Environment, Files, Notice, Stop, Work};
 use crate::ui::{self, Card, Control, Mark, Severity, Vc, button, fact, message, paragraph, small, with_count};
@@ -26,7 +28,6 @@ pub enum Action {
     SelectZone(&'static str, bool),
     Select(&'static str, usize, bool),
     SelectRegenerable(Section),
-    Remove(Section),
     Review(Section),
     Decide(ContentDialogResult),
     Finished(Notice, Vec<Finding>),
@@ -533,9 +534,6 @@ impl Page for CleanupPage {
                     self.select_zone(z, true);
                 }
             }
-            Action::Remove(section) => {
-                self.selected_by_zone.retain(|z, _| cleanup::find(z).is_some_and(|z| z.section != section));
-            }
             Action::Review(section) => self.reviewing = Some(section),
             Action::Decide(result) => {
                 let Some(section) = self.reviewing.take() else { return };
@@ -632,21 +630,11 @@ impl Page for CleanupPage {
         if !matches!(self.phase, Phase::Ready) {
             return vec![action(tr!("cleanup.analyze"), !e.busy, ButtonStyle::Accent, |_| Action::Analyze)];
         }
-        let selected_pieces = self.selected_pieces(section);
         let mut buttons = vec![action(tr!("cleanup.analyzeAgain"), !e.busy, ButtonStyle::Default, |_| Action::Analyze)];
-        if !selected_pieces.is_empty() {
-            buttons.push(action(tr!("cleanup.clearSelection"), !e.busy, ButtonStyle::Default, Action::Remove));
-        } else if self.visible_zones(section, "").iter().any(|h| h.zone.regenerates && !h.zone.apart) {
+        if self.visible_zones(section, "").iter().any(|h| h.zone.regenerates && !h.zone.apart) {
             let text = tr!("cleanup.selectRegenerable");
             buttons.push(action(text, !e.busy, ButtonStyle::Default, Action::SelectRegenerable));
         }
-        let bytes: u64 = selected_pieces.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
-        let text = if bytes > 0 {
-            format!("{} ({})", tr!("common.review"), size(bytes))
-        } else {
-            with_count(tr!("common.review"), selected_pieces.iter().map(|(_, p)| p.len()).sum())
-        };
-        buttons.push(action(&text, !e.busy && !selected_pieces.is_empty(), ButtonStyle::Accent, Action::Review));
         buttons
     }
 
@@ -657,11 +645,32 @@ impl Page for CleanupPage {
         true
     }
 
-    fn notice(&self, page_view: &str, e: &Environment) -> Option<String> {
+    fn clear_selection(&mut self, page_view: &str) {
         let section = section_of(page_view);
-        let shown = self.visible_zones(section, &e.query);
+        self.selected_by_zone.retain(|z, _| cleanup::find(z).is_some_and(|z| z.section != section));
+    }
+
+    fn selection(&self, page_view: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
+        let section = section_of(page_view);
         let chosen = self.selected_pieces(section);
-        hidden_by_search(chosen.iter().filter(|(h, _)| !shown.iter().any(|s| s.zone.id == h.zone.id)).count())
+        if chosen.is_empty() || !matches!(self.phase, Phase::Ready) {
+            return None;
+        }
+        let shown = self.visible_zones(section, &e.query);
+        let hidden = chosen.iter().filter(|(h, _)| !shown.iter().any(|s| s.zone.id == h.zone.id)).count();
+        let count = chosen.iter().map(|(_, p)| p.len()).sum();
+        let bytes: u64 = chosen.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
+        let text = if bytes > 0 {
+            format!("{} ({})", tr!("common.review"), size(bytes))
+        } else {
+            with_count(tr!("common.review"), count)
+        };
+        let review = cx.callback(move |()| msg::<Self>(Action::Review(section)));
+        Some(Selection {
+            count,
+            note: hidden_by_search(hidden),
+            actions: vec![button(&text, !e.busy, ButtonStyle::Accent, review)],
+        })
     }
 
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {

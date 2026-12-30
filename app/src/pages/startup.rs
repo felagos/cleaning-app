@@ -1,6 +1,6 @@
 //! Startup programs page: choose, review and disable or remove.
 
-use super::{Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
+use super::{Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg};
 use crate::machine::{self, STARTUP};
 use crate::request::Environment;
 use crate::ui::{Card, Control, Mark, Vc, button, enable_button, fact, group_title, message, paragraph, with_count};
@@ -65,6 +65,8 @@ impl StartupPage {
             (_, true) => tr!("status.active"),
             _ => tr!("status.disabled"),
         };
+        // The title of the group already says the rest.
+        let shown = if p.file == FileState::Missing { status } else { "" };
         // A disabled Microsoft Store entry can only be allowed again.
         let available = e.active || e.can_remove();
         let id = e.id.clone();
@@ -90,7 +92,7 @@ impl StartupPage {
                     Location::Package { .. } => tr!("startup.storeApp"),
                     _ => company,
                 },
-                status,
+                status: shown,
             };
         let mut detail = Vec::new();
         if let Some(t) = notice(p) {
@@ -122,7 +124,7 @@ impl StartupPage {
                 cx.callback(move |()| msg::<Self>(Action::Enable(id.clone()))),
             ));
         }
-        let expander = card.expander(environment.layout().stacked());
+        let expander = card.expander(environment.layout().stacked()).automation_name(format!("{name}, {status}"));
         environment.open_details(expander).content(StackPanel::new().spacing(12.0).children(detail)).into()
     }
 }
@@ -174,22 +176,33 @@ impl Page for StartupPage {
         }
     }
 
-    fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
+    fn buttons(&self, _: &str, _: &Environment, _: &Vc) -> Vec<Control> {
+        Vec::new()
+    }
+
+    fn clear_selection(&mut self, _: &str) {
+        self.selected_ids.clear();
+    }
+
+    fn selection(&self, _: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
+        if self.selected_ids.is_empty() {
+            return None;
+        }
         let button = |mode, text, style| {
             let n = self.chosen(mode).len();
             let review = cx.callback(move |()| msg::<Self>(Action::Review(mode)));
             button(&with_count(text, n), !e.busy && n > 0, style, review)
         };
-        vec![
-            button(Mode::Disable, tr!("startup.disable"), ButtonStyle::Accent),
-            button(Mode::Remove, tr!("startup.remove"), ButtonStyle::Default),
-        ]
-    }
-
-    fn notice(&self, _: &str, e: &Environment) -> Option<String> {
         let q = e.needle();
         let hidden = |p: &&Program| self.selected_ids.contains(&p.entry.id) && !matches_query(p, &q);
-        hidden_by_search(self.programs.iter().filter(hidden).count())
+        Some(Selection {
+            count: self.selected_ids.len(),
+            note: hidden_by_search(self.programs.iter().filter(hidden).count()),
+            actions: vec![
+                button(Mode::Remove, tr!("startup.remove"), ButtonStyle::Default),
+                button(Mode::Disable, tr!("startup.disable"), ButtonStyle::Accent),
+            ],
+        })
     }
 
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {

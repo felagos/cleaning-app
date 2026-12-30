@@ -5,7 +5,7 @@ use super::cleanup::{Action as Cleanup, CleanupPage};
 use super::registry::{Action as Registry, RegistryPage};
 use super::{Cc, Page, PageView, category_view, msg};
 use crate::request::{Counts, Environment, Files, Leftovers};
-use crate::ui::{Control, Vc, beside, frame, glyph, group_title, loading, message, paragraph, small};
+use crate::ui::{Control, Vc, beside, frame, glyph, group_title, loading, message, paragraph, scale, small};
 use crate::window::Msg;
 use cleaner_core::catalog::Category;
 use cleaner_i18n::{size, tr};
@@ -95,13 +95,27 @@ fn rows(e: &Environment) -> Vec<Row> {
     rows
 }
 
-fn card(row: Row, e: &Environment, cx: &Vc) -> View {
+/// `compact` puts everything on one line, if it fits.
+fn line(row: Row, compact: bool, e: &Environment, cx: &Vc) -> View {
     let title = tr!(row.title);
-    let texts = StackPanel::new().grid_column(1).children((paragraph(title), small(row.text)));
-    let text = Grid::new()
-        .columns([GridLength::Auto, GridLength::STAR])
-        .column_spacing(16.0)
-        .children((glyph(row.glyph).vertical_alignment(VerticalAlignment::Center), texts));
+    let stacked = e.layout().stacked();
+    let texts: View = if compact && !stacked {
+        Grid::new()
+            // The explanations line up.
+            .columns([GridLength::Pixel(150.0 * scale()), GridLength::STAR])
+            .column_spacing(12.0)
+            .children((
+                paragraph(title).vertical_alignment(VerticalAlignment::Center),
+                small(row.text).grid_column(1).vertical_alignment(VerticalAlignment::Center),
+            ))
+            .into()
+    } else {
+        StackPanel::new().children((paragraph(title), small(row.text))).into()
+    };
+    let text = Grid::new().columns([GridLength::Auto, GridLength::STAR]).column_spacing(16.0).children((
+        glyph(row.glyph).vertical_alignment(VerticalAlignment::Center),
+        Border::new().grid_column(1).content(texts),
+    ));
     let button = match row.action {
         Some((text, action)) => {
             let text = tr!(text);
@@ -119,7 +133,20 @@ fn card(row: Row, e: &Environment, cx: &Vc) -> View {
                 .content(tr!("summary.open"))
         }
     };
-    frame(beside(text, Some(button.into()), e.layout().stacked())).into()
+    beside(text, Some(button.into()), stacked)
+}
+
+/// What is not urgent takes up a single card.
+fn together(rows: Vec<Row>, e: &Environment, cx: &Vc) -> View {
+    let lines = rows.into_iter().enumerate().map(|(i, r)| {
+        let line = Border::new().padding(Thickness::xy(16.0, 6.0)).content(line(r, true, e, cx));
+        if i == 0 {
+            return line.into();
+        }
+        line.border_brush(ThemeBrush::CardStroke).border_thickness(Thickness::new(0.0, 1.0, 0.0, 0.0)).into()
+    });
+    let lines: Vec<View> = lines.collect();
+    frame(StackPanel::new().children(lines)).padding(Thickness::xy(0.0, 4.0)).into()
 }
 
 impl Page for SummaryPage {
@@ -151,12 +178,14 @@ impl Page for SummaryPage {
             .filter(|r| q.is_empty() || tr!(r.title).to_lowercase().contains(&q))
             .partition(|r| r.pending);
         let mut list = Vec::new();
-        for (title, rows) in [("summary.pending", pending), ("summary.rest", rest)] {
-            if rows.is_empty() {
-                continue;
-            }
-            list.push(keyed(title, group_title(tr!(title)).margin(Thickness::new(0.0, 20.0, 0.0, 4.0))));
-            list.extend(rows.into_iter().map(|r| keyed(r.key, card(r, e, cx))));
+        let title = |key| keyed(key, group_title(tr!(key)).margin(Thickness::new(0.0, 20.0, 0.0, 4.0)));
+        if !pending.is_empty() {
+            list.push(title("summary.pending"));
+            list.extend(pending.into_iter().map(|r| keyed(r.key, frame(line(r, false, e, cx)))));
+        }
+        if !rest.is_empty() {
+            list.push(title("summary.rest"));
+            list.push(keyed("rest", together(rest, e, cx)));
         }
         if list.is_empty() { message(tr!("common.noMatch")) } else { list }
     }

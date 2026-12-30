@@ -36,6 +36,8 @@
     "enableItem": "Volver a activar {{name}}",
     "filtering": "Filtrando por «{{text}}».",
     "clearSearch": "Quitar el filtro",
+    "chosen_one": "{{count}} seleccionado",
+    "chosen_other": "{{count}} seleccionados",
     "hidden_one": "La búsqueda oculta {{count}} elemento seleccionado.",
     "hidden_other": "La búsqueda oculta {{count}} elementos seleccionados."
   },
@@ -127,6 +129,7 @@
     "risk": "Riesgo",
     "riskLow": "Bajo. Poca gente lo echa en falta.",
     "riskMedium": "Medio. Comprueba antes que no usas lo que depende de él.",
+    "mediumRisk": "Riesgo medio",
     "mediumStatus": "{{status}}, riesgo medio",
     "mediumReview": "Riesgo medio: comprueba antes que no usas lo que depende de él.",
     "readAgain": "Actualizar",

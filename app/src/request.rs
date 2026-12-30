@@ -192,6 +192,11 @@ impl Environment {
         !self.layout().floating && self.height / scale() >= 480.0
     }
 
+    /// The bar of what is chosen stays in sight below the list, unless there would be no list left.
+    pub fn fixed_selection(&self) -> bool {
+        self.height / scale() >= 400.0
+    }
+
     pub fn open_menu(&mut self, open: bool) {
         if !self.settled {
             return;

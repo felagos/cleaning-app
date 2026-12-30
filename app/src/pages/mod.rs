@@ -69,10 +69,12 @@ pub trait Page: Default + 'static {
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView>;
     fn update(&mut self, action: Self::Action, e: &mut Environment, cx: &Cc);
 
-    /// Fixed message above the list.
-    fn notice(&self, _page_view: &str, _e: &Environment) -> Option<String> {
+    /// What is chosen, for the bar that goes with it. `None` if nothing is.
+    fn selection(&self, _page_view: &str, _e: &Environment, _cx: &Vc) -> Option<Selection> {
         None
     }
+
+    fn clear_selection(&mut self, _page_view: &str) {}
 
     /// Reads again what it shows. Returns false if everything has to be read.
     fn refresh(&mut self, _e: &mut Environment, _cx: &Cc) -> bool {
@@ -107,7 +109,8 @@ pub trait DynPage {
     fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<Control>;
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView>;
     fn update(&mut self, action: Box<dyn Any + Send>, e: &mut Environment, cx: &Cc);
-    fn notice(&self, page_view: &str, e: &Environment) -> Option<String>;
+    fn selection(&self, page_view: &str, e: &Environment, cx: &Vc) -> Option<Selection>;
+    fn clear_selection(&mut self, page_view: &str);
     fn refresh(&mut self, e: &mut Environment, cx: &Cc) -> bool;
     fn review(&self, e: &Environment, cx: &Vc) -> Option<Review>;
     fn loader(&self) -> fn() -> Option<Msg>;
@@ -133,8 +136,11 @@ impl<P: Page> DynPage for P {
             Page::update(self, *a, e, cx);
         }
     }
-    fn notice(&self, page_view: &str, e: &Environment) -> Option<String> {
-        Page::notice(self, page_view, e)
+    fn selection(&self, page_view: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
+        Page::selection(self, page_view, e, cx)
+    }
+    fn clear_selection(&mut self, page_view: &str) {
+        Page::clear_selection(self, page_view);
     }
     fn refresh(&mut self, e: &mut Environment, cx: &Cc) -> bool {
         Page::refresh(self, e, cx)
@@ -151,6 +157,15 @@ impl<P: Page> DynPage for P {
     fn after_change(&mut self, e: &mut Environment, cx: &Cc) {
         Page::after_change(self, e, cx);
     }
+}
+
+/// What is chosen in a view and what can be done with it.
+pub struct Selection {
+    pub count: usize,
+    /// Where the chosen items that are out of sight are.
+    pub note: Option<String>,
+    /// The main one goes last.
+    pub actions: Vec<Control>,
 }
 
 /// Notice about what was chosen but the search hides.

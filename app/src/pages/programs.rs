@@ -1,6 +1,6 @@
 //! Programs page: uninstall one with its own uninstaller, and then review what it left.
 
-use super::{Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
+use super::{Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg};
 use crate::machine;
 use crate::request::{Environment, Notice, Stop};
 use crate::ui::{
@@ -33,7 +33,6 @@ pub enum Action {
     OpenFolder(PathBuf),
     Select(String, bool),
     SelectSure,
-    ClearSelection,
     Review,
     Remove(ContentDialogResult),
     Back,
@@ -185,19 +184,26 @@ impl Left {
         let press = |text: &str, enabled, style, action: fn() -> Action| {
             button(text, enabled && !e.busy, style, cx.callback(move |()| msg::<ProgramsPage>(action())))
         };
-        let n = self.chosen().len();
         let mut buttons = vec![press(tr!("remains.back"), true, ButtonStyle::Default, || Action::Back)];
-        if self.all().is_empty() {
-            return buttons;
-        }
-        if n > 0 {
-            let text = tr!("cleanup.clearSelection");
-            buttons.push(press(text, true, ButtonStyle::Default, || Action::ClearSelection));
-        } else if self.all().iter().any(|r| r.certainty == Certainty::Sure) {
+        if self.all().iter().any(|r| r.certainty == Certainty::Sure) {
             buttons.push(press(tr!("remains.selectSure"), true, ButtonStyle::Default, || Action::SelectSure));
         }
-        buttons.push(press(&with_count(tr!("common.review"), n), n > 0, ButtonStyle::Accent, || Action::Review));
         buttons
+    }
+
+    fn selection(&self, e: &Environment, cx: &Vc) -> Option<Selection> {
+        let chosen = self.chosen();
+        if chosen.is_empty() {
+            return None;
+        }
+        let q = e.needle();
+        let review = cx.callback(|()| msg::<ProgramsPage>(Action::Review));
+        let text = with_count(tr!("common.review"), chosen.len());
+        Some(Selection {
+            count: chosen.len(),
+            note: hidden_by_search(chosen.iter().filter(|r| !is_found(r, &q)).count()),
+            actions: vec![button(&text, !e.busy, ButtonStyle::Accent, review)],
+        })
     }
 
     fn review(&self, cx: &Vc) -> Review {
@@ -461,11 +467,6 @@ impl Page for ProgramsPage {
                 let sure = left.all().iter().filter(|r| r.certainty == Certainty::Sure && is_found(r, &q));
                 left.selected_ids = sure.map(Remain::id).collect();
             }
-            Action::ClearSelection => {
-                if let Some(left) = &mut self.left {
-                    left.selected_ids.clear();
-                }
-            }
             Action::Review => {
                 if let Some(left) = &mut self.left {
                     left.reviewing = true;
@@ -512,9 +513,14 @@ impl Page for ProgramsPage {
         buttons
     }
 
-    fn notice(&self, _: &str, e: &Environment) -> Option<String> {
-        let q = e.needle();
-        hidden_by_search(self.left.as_ref()?.chosen().iter().filter(|r| !is_found(r, &q)).count())
+    fn clear_selection(&mut self, _: &str) {
+        if let Some(left) = &mut self.left {
+            left.selected_ids.clear();
+        }
+    }
+
+    fn selection(&self, _: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
+        self.left.as_ref()?.selection(e, cx)
     }
 
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {

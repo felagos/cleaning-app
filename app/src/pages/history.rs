@@ -50,6 +50,8 @@ impl Page for HistoryPage {
             title: "history.title",
             description: "history.description",
             glyph: "\u{E81C}",
+            // Always in sight, however low the window is: it is the way back.
+            at_the_end: true,
             ..Default::default()
         }]
     }

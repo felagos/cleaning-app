@@ -191,7 +191,11 @@ pub fn flow(controls: Vec<Control>, room: f64) -> StackPanel {
     let rows: Vec<View> = rows(&widths, room)
         .into_iter()
         .map(|n| {
-            let row: Vec<View> = controls.by_ref().take(n).map(|c| c.view).collect();
+            let mut row: Vec<View> = controls.by_ref().take(n).map(|c| c.view).collect();
+            // On its own, it can use a second line if it is wider than the page.
+            if n == 1 {
+                return row.remove(0);
+            }
             StackPanel::new().orientation(Orientation::Horizontal).spacing(SPACING).children(row).into()
         })
         .collect();
@@ -262,7 +266,12 @@ pub fn search_row(search: AutoSuggestBox, mut controls: Vec<Control>, room: f64)
 // ---- Controls ------------------------------------------------------------------------------
 
 pub fn button(text: &str, enabled: bool, style: ButtonStyle, on_click: Callback<()>) -> Control {
-    Control::new(Button::new().style(style).is_enabled(enabled).on_click(on_click).content(text), text, 26.0)
+    Control::new(Button::new().style(style).is_enabled(enabled).on_click(on_click).content(paragraph(text)), text, 26.0)
+}
+
+/// Height of the button that opens the menu, with its margins.
+pub fn menu_button_height() -> f64 {
+    36.0 * scale() + 4.0
 }
 
 /// Opens and closes the menu, in line with its icons.
@@ -275,6 +284,7 @@ pub fn menu_button(open: bool, on_click: Callback<()>) -> Button {
         .padding(0.0)
         .margin(Thickness::new(4.0 * scale(), 2.0, 0.0, 2.0))
         .horizontal_alignment(HorizontalAlignment::Left)
+        .vertical_alignment(VerticalAlignment::Top)
         .on_click(on_click)
         .content(glyph("\u{E700}"))
 }
@@ -391,6 +401,20 @@ pub fn beside(text: impl Into<View>, control: Option<View>, stacked: bool) -> Vi
             Border::new().grid_column(1).vertical_alignment(VerticalAlignment::Center).content(control),
         ))
         .into()
+}
+
+/// How many items are chosen and what can be done with them. The main button goes last, at the edge of the page:
+/// it does not move when the text of the others changes.
+pub fn selection_bar(count: usize, note: Option<&str>, buttons: Vec<Control>, layout: &Layout) -> View {
+    // The least that is left for the text next to the buttons.
+    const TEXT: f64 = 160.0;
+    let mut texts: Vec<View> =
+        vec![paragraph(tr!("common.chosen", count = count)).font_weight(FontWeight::SEMI_BOLD).into()];
+    texts.extend(note.map(|n| small(n).into()));
+    let taken: f64 = buttons.iter().map(|c| c.width + SPACING).sum();
+    let stacked = taken + TEXT * scale() > layout.content;
+    let buttons = flow(buttons, layout.content);
+    beside(StackPanel::new().children(texts), Some(buttons.into()), stacked)
 }
 
 // ---- Notices -------------------------------------------------------------------------------

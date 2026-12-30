@@ -2,7 +2,7 @@
 
 use crate::pages::{self, DynPage, Group, PageView};
 use crate::request::{Environment, Notice};
-use crate::ui::{self, Severity, flow, page_title, paragraph, scale};
+use crate::ui::{self, flow, page_title, paragraph, scale};
 use cleaner_core::preferences::Theme;
 use cleaner_i18n::tr;
 use std::any::{Any, TypeId};
@@ -28,6 +28,7 @@ pub enum Msg {
     /// Undo what the notice says was done.
     UndoNotice,
     Refresh,
+    ClearSelection,
     Navigate(Option<String>),
     Search(String),
     Resize(WindowSize),
@@ -185,6 +186,12 @@ impl Component for MainWindow {
                     self.load_all(cx);
                 }
             }
+            Msg::ClearSelection => {
+                let key = self.page_view;
+                if let Some(p) = self.pages.iter_mut().find(|p| p.page_views().iter().any(|v| v.key == key)) {
+                    p.clear_selection(key);
+                }
+            }
             Msg::Navigate(key) => {
                 let mut page_views = self.pages.iter().flat_map(|p| p.page_views());
                 let found = page_views.find(|v| Some(v.key) == key.as_deref()).map(|v| v.key);
@@ -270,9 +277,12 @@ impl Component for MainWindow {
             };
             notices.push(keyed("result", result));
         }
-        if let Some(text) = open_view.notice(self.page_view, e) {
-            notices.push(keyed("page", ui::notice(Severity::Information, "", &text, None, None)));
-        }
+        let selection = open_view.selection(self.page_view, e, cx).map(|s| {
+            let clear = cx.callback(|()| Msg::ClearSelection);
+            let mut buttons = vec![ui::button(tr!("cleanup.clearSelection"), !e.busy, ButtonStyle::Default, clear)];
+            buttons.extend(s.actions);
+            ui::selection_bar(s.count, s.note.as_deref(), buttons, &layout)
+        });
         // With the menu closed, the search box is out of sight, unless the view has its own.
         if !e.query.trim().is_empty() && !layout.menu_open && page_view.search.is_none() {
             let clear = Button::new()
@@ -305,6 +315,19 @@ impl Component for MainWindow {
             true => StackPanel::new().width(layout.content).horizontal_alignment(HorizontalAlignment::Left),
             false => StackPanel::new(),
         };
+        let selection = if e.fixed_selection() {
+            selection.map(|s| {
+                Border::new()
+                    .background(ThemeBrush::CardBackground)
+                    .border_brush(ThemeBrush::CardStroke)
+                    .border_thickness(Thickness::new(0.0, 1.0, 0.0, 0.0))
+                    .padding(margin(12.0, 12.0))
+                    .content(column().children((s,)))
+            })
+        } else {
+            notices.extend(selection.map(|s| keyed("selection", s)));
+            None
+        };
         let above = column().children((
             paragraph(tr!(page_view.description)),
             actions,
@@ -321,15 +344,18 @@ impl Component for MainWindow {
             let mut rows = vec![keyed("above", above.margin(margin(4.0, 4.0)))];
             rows.extend(working.map(|w| keyed("working", w.grid_row(1))));
             rows.push(keyed("line", Border::new().grid_row(2).height(1.0).background(ThemeBrush::CardStroke)));
+            // Before the list, so that the keyboard gets there without going through all of it.
+            rows.extend(selection.map(|s| keyed("selection", s.grid_row(4))));
             rows.push(keyed(format!("list-{key}"), list));
             Grid::new()
-                .rows([GridLength::Auto, GridLength::Auto, GridLength::Auto, GridLength::STAR])
+                .rows([GridLength::Auto, GridLength::Auto, GridLength::Auto, GridLength::STAR, GridLength::Auto])
                 .keyed_children(rows)
         } else {
             let all = StackPanel::new().margin(margin(4.0, 32.0)).children((above, list));
             let mut rows: Vec<_> = working.map(|w| keyed("working", w)).into_iter().collect();
+            rows.extend(selection.map(|s| keyed("selection", s.grid_row(2))));
             rows.push(keyed(format!("page-{key}"), ScrollViewer::new().grid_row(1).content(all)));
-            Grid::new().rows([GridLength::Auto, GridLength::STAR]).keyed_children(rows)
+            Grid::new().rows([GridLength::Auto, GridLength::STAR, GridLength::Auto]).keyed_children(rows)
         };
         let dialog = self.pages.iter().find_map(|p| p.review(&self.environment, cx));
         // A dialog without a title of its own has no name for a screen reader.
@@ -341,10 +367,11 @@ impl Component for MainWindow {
             }
             None
         });
-        // The button of WinUI that opens the menu cannot grow. With larger text, there is another above.
+        // The button of WinUI that opens the menu cannot grow. With larger text, there is another over its place.
         let own_button = scale() > 1.0;
         // Without its button, WinUI moves the title over the place it had.
         let title_margin = if own_button && layout.floating { 40.0 } else { 0.0 };
+        let above_menu = if own_button { ui::menu_button_height() } else { 0.0 };
         let (menu, last) = self.menu();
         let nav = NavigationView::new()
             .is_settings_visible(false)
@@ -362,7 +389,7 @@ impl Component for MainWindow {
                 search_box(tr!("common.search"))
                     .element_ref(&self.search)
                     .automation_name(tr!("common.searchList"))
-                    .margin(Thickness::xy(12.0, 8.0)),
+                    .margin(Thickness::new(12.0, 8.0 + above_menu, 12.0, 8.0)),
             )
             .menu_items(menu)
             .footer_menu_items(last)
@@ -371,13 +398,12 @@ impl Component for MainWindow {
         // The controls only take a new text size when they are created.
         let drawing = e.drawing;
         let nav = nav.is_pane_toggle_button_visible(!own_button).on_is_pane_open_changed(cx.callback(Msg::MenuOpen));
-        let nav_view =
-            nav.grid_row(1).content_dialog(dialog.map_or_else(|| ContentDialog::new().is_open(false), |d| d.view));
+        let nav_view = nav.content_dialog(dialog.map_or_else(|| ContentDialog::new().is_open(false), |d| d.view));
         let mut rows = vec![keyed(format!("drawing-{drawing}"), nav_view)];
         if own_button {
             rows.push(keyed("menu-button", ui::menu_button(layout.menu_open, cx.callback(|()| Msg::ToggleMenu))));
         }
-        let content = Grid::new().rows([GridLength::Auto, GridLength::STAR]).keyed_children(rows);
+        let content = Grid::new().keyed_children(rows);
         let (find, refresh) = (cx.callback(|()| Msg::Find), cx.callback(|()| Msg::Refresh));
         let shortcuts = RoutedCallback::new(move |k: KeyEventInfo| {
             const F: VirtualKey = VirtualKey(0x46);

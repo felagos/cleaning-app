@@ -1,6 +1,6 @@
 //! Registry cleanup page: search, choose, review and remove.
 
-use super::{CLEANUP, Cc, Page, PageView, Review, dialog, hidden_by_search, msg};
+use super::{CLEANUP, Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg};
 use crate::machine::{self, REGISTRY};
 use crate::request::{Environment, Leftovers};
 use crate::ui::{Card, Control, Mark, Vc, button, fact, group_title, message, paragraph, small, with_count};
@@ -17,7 +17,6 @@ pub enum Action {
     SelectSection(LeftoverKind, bool),
     /// Everything in sight.
     SelectAll,
-    ClearSelection,
     Review,
     Decide(ContentDialogResult),
 }
@@ -164,7 +163,6 @@ impl Page for RegistryPage {
                     self.every_leftover().iter().filter(|r| matches_query(r, &q)).map(|r| r.id.clone()).collect();
                 self.selected_ids.extend(ids);
             }
-            Action::ClearSelection => self.selected_ids.clear(),
             Action::Review => self.reviewing = true,
             Action::Decide(result) => {
                 self.reviewing = false;
@@ -182,17 +180,11 @@ impl Page for RegistryPage {
         if self.leftovers.is_none() {
             return vec![search(tr!("registry.search"), ButtonStyle::Accent)];
         }
-        let n = self.chosen().len();
-        let review = cx.callback(|()| msg::<Self>(Action::Review));
         let mut buttons = vec![search(tr!("registry.searchAgain"), ButtonStyle::Default)];
-        if n > 0 {
-            let clear = cx.callback(|()| msg::<Self>(Action::ClearSelection));
-            buttons.push(button(tr!("cleanup.clearSelection"), idle, ButtonStyle::Default, clear));
-        } else if !self.every_leftover().is_empty() {
+        if !self.every_leftover().is_empty() {
             let all = cx.callback(|()| msg::<Self>(Action::SelectAll));
             buttons.push(button(tr!("registry.selectAll"), idle, ButtonStyle::Default, all));
         }
-        buttons.push(button(&with_count(tr!("common.review"), n), idle && n > 0, ButtonStyle::Accent, review));
         buttons
     }
 
@@ -203,9 +195,23 @@ impl Page for RegistryPage {
         true
     }
 
-    fn notice(&self, _: &str, e: &Environment) -> Option<String> {
+    fn clear_selection(&mut self, _: &str) {
+        self.selected_ids.clear();
+    }
+
+    fn selection(&self, _: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
+        let chosen = self.chosen();
+        if chosen.is_empty() {
+            return None;
+        }
         let q = e.needle();
-        hidden_by_search(self.chosen().iter().filter(|r| !matches_query(r, &q)).count())
+        let review = cx.callback(|()| msg::<Self>(Action::Review));
+        let text = with_count(tr!("common.review"), chosen.len());
+        Some(Selection {
+            count: chosen.len(),
+            note: hidden_by_search(chosen.iter().filter(|r| !matches_query(r, &q)).count()),
+            actions: vec![button(&text, !e.busy && !self.searching, ButtonStyle::Accent, review)],
+        })
     }
 
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
