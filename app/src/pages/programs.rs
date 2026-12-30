@@ -4,8 +4,8 @@ use super::{Cc, Page, PageView, Review, Selection, dialog, msg};
 use crate::machine;
 use crate::request::{Environment, Notice, Stop};
 use crate::ui::{
-    Card, Control, Mark, Severity, Vc, button, fact, flow, frame, glyph, group_title, loading, message, paragraph,
-    with_count,
+    Card, Control, Mark, Severity, Vc, button, fact, flow, frame, glyph, group_header, list_title, loading, message,
+    paragraph, with_count,
 };
 use cleaner_core::ports::Failure;
 use cleaner_core::registry::Target;
@@ -152,14 +152,11 @@ impl Left {
     }
 
     fn list(&self, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
-        let title = |key: &str, text: &str| {
-            keyed(key.to_string(), group_title(text).margin(Thickness::new(0.0, 20.0, 0.0, 4.0)))
-        };
         let Some(remains) = &self.remains else { return loading(&tr!("remains.searching", name = self.program.name)) };
         if remains.is_empty() {
             return message(&tr!("remains.none", name = self.program.name));
         }
-        let mut list = Vec::new();
+        let mut list = vec![keyed("program", list_title(tr!("remains.of", name = self.program.name)))];
         for (certainty, key, detail) in [
             (Certainty::Sure, "remains.sure", "remains.sureDetail"),
             (Certainty::Possible, "remains.possible", "remains.possibleDetail"),
@@ -168,8 +165,7 @@ impl Left {
             if group.is_empty() {
                 continue;
             }
-            list.push(title(key, &with_count(tr!(key), group.len())));
-            list.push(keyed(detail, paragraph(tr!(detail)).margin(Thickness::new(0.0, 0.0, 0.0, 4.0))));
+            list.push(keyed(key, group_header(with_count(tr!(key), group.len()), tr!(detail))));
             list.extend(group.into_iter().map(|r| keyed(r.id(), e.enlarged(|| self.row(r, e, cx)))));
         }
         list
@@ -526,8 +522,8 @@ impl Page for ProgramsPage {
         if found.is_empty() {
             return message(if q.is_empty() { tr!("programs.none") } else { tr!("common.noMatch") });
         }
-        let title = group_title(tr!("programs.count", count = found.len()));
-        let mut list = vec![keyed("count", title.margin(Thickness::new(0.0, 20.0, 0.0, 4.0)))];
+        let title = group_header(tr!("programs.count", count = found.len()), "");
+        let mut list = vec![keyed("count", title)];
         list.extend(found.into_iter().map(|p| keyed(p.id.clone(), e.enlarged(|| self.card(p, e, cx)))));
         list
     }

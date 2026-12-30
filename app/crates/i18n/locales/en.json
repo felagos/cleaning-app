@@ -245,7 +245,7 @@
     "search": "Search",
     "searchAgain": "Search again",
     "selectAll": "Select all",
-    "searching": "Searching",
+    "searching": "Looking for broken entries",
     "start": "Select “Search” to check the registry and the shortcuts. Searching does not change anything.",
     "none": "No broken entries were found.",
     "found_one": "{{count}} broken entry found.",
@@ -295,6 +295,7 @@
     "stillThereDetail": "{{name}} is still in the Windows list. If you cancelled, nothing has changed. If its uninstaller is still open, finish it and choose “Find leftovers”."
   },
   "remains": {
+    "of": "What {{name}} left behind",
     "searching": "Looking for what {{name}} left behind",
     "none": "Nothing is left of {{name}}.",
     "back": "Back to the list",
@@ -928,6 +929,8 @@
     "startup_one": "{{count}} program opens when you sign in.",
     "startup_other": "{{count}} programs open when you sign in.",
     "files": "Analyze to find out how much you can free up. The analysis changes nothing.",
+    "registry": "Check for broken entries. The search changes nothing.",
+    "noChanges": "You have not changed anything yet.",
     "changes_one": "{{count}} change you can undo.",
     "changes_other": "{{count}} changes you can undo.",
     "open": "View",

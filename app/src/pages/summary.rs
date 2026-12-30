@@ -5,7 +5,7 @@ use super::cleanup::{Action as Cleanup, CleanupPage};
 use super::registry::{Action as Registry, RegistryPage};
 use super::{Cc, Page, PageView, category_view, msg};
 use crate::request::{Counts, Environment, Files, Leftovers};
-use crate::ui::{Control, Vc, beside, frame, glyph, group_title, loading, paragraph, scale, small};
+use crate::ui::{Control, Vc, beside, frame, glyph, group_header, loading, paragraph, scale, small};
 use crate::window::Msg;
 use cleaner_core::catalog::Category;
 use cleaner_i18n::{size, tr};
@@ -76,7 +76,7 @@ fn rows(e: &Environment) -> Vec<Row> {
     // It takes a second, but it is never urgent.
     let (text, action): (String, Option<Press>) = match o.leftovers {
         Leftovers::NotSearched => {
-            (tr!("registry.start").into(), Some(("registry.search", || msg::<RegistryPage>(Registry::Search))))
+            (tr!("summary.registry").into(), Some(("registry.search", || msg::<RegistryPage>(Registry::Search))))
         }
         Leftovers::Searching => (tr!("registry.searching").into(), None),
         Leftovers::Found(0) => (tr!("registry.none").into(), None),
@@ -88,7 +88,7 @@ fn rows(e: &Environment) -> Vec<Row> {
         key: "history",
         title: "history.title",
         glyph: "\u{E81C}",
-        text: if changes > 0 { tr!("summary.changes", count = changes) } else { tr!("history.none").into() },
+        text: if changes > 0 { tr!("summary.changes", count = changes) } else { tr!("summary.noChanges").into() },
         pending: false,
         action: None,
     });
@@ -174,7 +174,7 @@ impl Page for SummaryPage {
         }
         let (pending, rest): (Vec<_>, Vec<_>) = rows(e).into_iter().partition(|r| r.pending);
         let mut list = Vec::new();
-        let title = |key| keyed(key, group_title(tr!(key)).margin(Thickness::new(0.0, 20.0, 0.0, 4.0)));
+        let title = |key| keyed(key, group_header(tr!(key), ""));
         if !pending.is_empty() {
             list.push(title("summary.pending"));
             list.extend(pending.into_iter().map(|r| keyed(r.key, frame(line(r, false, e, cx)))));

@@ -3,7 +3,9 @@
 use super::{CLEANUP, Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg};
 use crate::machine::{self, REGISTRY};
 use crate::request::{Environment, Leftovers};
-use crate::ui::{Card, Control, Mark, Vc, button, fact, group_title, message, paragraph, small, with_count};
+use crate::ui::{
+    Card, Control, Mark, Vc, button, fact, group_header, message, paragraph, searching, small, with_count,
+};
 use cleaner_core::area::Mode;
 use cleaner_core::registry::{Leftover, LeftoverKind};
 use cleaner_i18n::{message as words, tr};
@@ -137,6 +139,8 @@ impl Page for RegistryPage {
 
     fn update(&mut self, action: Action, e: &mut Environment, cx: &Cc) {
         match action {
+            // The button stays on so that it does not lose the keyboard.
+            Action::Search if self.searching => {}
             Action::Search => {
                 e.notice = None;
                 self.begin(e, cx);
@@ -177,7 +181,7 @@ impl Page for RegistryPage {
 
     fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
         let idle = !e.busy && !self.searching;
-        let search = |text, style| button(text, idle, style, cx.callback(|()| msg::<Self>(Action::Search)));
+        let search = |text, style| button(text, !e.busy, style, cx.callback(|()| msg::<Self>(Action::Search)));
         if self.leftovers.is_none() {
             return vec![search(tr!("registry.search"), ButtonStyle::Accent)];
         }
@@ -217,13 +221,7 @@ impl Page for RegistryPage {
 
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         if self.searching {
-            return vec![keyed(
-                "searching",
-                ProgressBar::new()
-                    .is_indeterminate(true)
-                    .automation_name(tr!("registry.searching"))
-                    .margin(Thickness::xy(0.0, 24.0)),
-            )];
+            return searching(tr!("registry.searching"), tr!("registry.searching"));
         }
         let Some(leftovers) = &self.leftovers else {
             return message(tr!("registry.start"));
@@ -232,8 +230,8 @@ impl Page for RegistryPage {
             return message(tr!("registry.none"));
         }
         let q = e.needle();
-        let found = group_title(tr!("registry.found", count = leftovers.len()));
-        let mut list = vec![keyed("found", found.margin(Thickness::new(0.0, 20.0, 0.0, 4.0)))];
+        let found = group_header(tr!("registry.found", count = leftovers.len()), "");
+        let mut list = vec![keyed("found", found)];
         for s in LeftoverKind::ALL {
             let group: Vec<_> = leftovers.iter().filter(|r| r.kind == s).filter(|r| matches_query(r, &q)).collect();
             if !group.is_empty() {

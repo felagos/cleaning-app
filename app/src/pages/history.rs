@@ -4,7 +4,7 @@ use super::{Cc, Page, PageView, Review, dialog, msg};
 use crate::machine::{self, local_date};
 use crate::request::{Environment, name_of};
 use crate::ui::{
-    Control, Vc, beside, button, fact, failure, frame, group_title, message, paragraph, small, with_count,
+    Control, Vc, beside, button, fact, failure, frame, group_header, message, paragraph, small, with_count,
 };
 use cleaner_core::area::Mode;
 use cleaner_core::engine::{Entry, Situation};
@@ -84,8 +84,11 @@ impl Page for HistoryPage {
 
     fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
         let n = self.undoable().len();
+        if n == 0 {
+            return Vec::new();
+        }
         let review = cx.callback(|()| msg::<Self>(Action::Review));
-        vec![button(&with_count(tr!("history.undoAll"), n), !e.busy && n > 0, ButtonStyle::Default, review)]
+        vec![button(&with_count(tr!("history.undoAll"), n), !e.busy, ButtonStyle::Default, review)]
     }
 
     fn list(&self, _: &str, environment: &Environment, cx: &Vc) -> Vec<KeyedView> {
@@ -134,8 +137,7 @@ impl Page for HistoryPage {
             if group.is_empty() {
                 continue;
             }
-            let title_view = group_title(with_count(tr!(title), group.len()));
-            list.push(keyed(title, title_view.margin(Thickness::new(0.0, 20.0, 0.0, 4.0))));
+            list.push(keyed(title, group_header(with_count(tr!(title), group.len()), "")));
             list.extend(group.into_iter().map(card));
         }
         if list.is_empty() { message(tr!("common.noMatch")) } else { list }

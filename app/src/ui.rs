@@ -84,8 +84,25 @@ pub fn dialog_title(text: &str) -> TextBlock {
 }
 
 /// Title of a group of cards.
-pub fn group_title(text: impl AsRef<str>) -> TextBlock {
+fn group_title(text: impl AsRef<str>) -> TextBlock {
     paragraph(text).font_weight(FontWeight::SEMI_BOLD).automation_heading_level(AutomationHeadingLevel::Level2)
+}
+
+/// Goes before the cards of a group, with an explanation if the title is not enough.
+pub fn group_header(title: impl AsRef<str>, note: &str) -> StackPanel {
+    let mut texts: Vec<View> = vec![group_title(title).into()];
+    if !note.is_empty() {
+        texts.push(small(note).into());
+    }
+    StackPanel::new().margin(Thickness::new(0.0, 20.0, 0.0, 4.0)).children(texts)
+}
+
+/// What the whole list is about, when the title of the page does not say it.
+pub fn list_title(text: impl AsRef<str>) -> TextBlock {
+    sized(text, 20.0)
+        .font_weight(FontWeight::SEMI_BOLD)
+        .automation_heading_level(AutomationHeadingLevel::Level2)
+        .margin(Thickness::new(0.0, 16.0, 0.0, 0.0))
 }
 
 pub fn fact(title: &str, text: impl AsRef<str>) -> View {
@@ -514,6 +531,13 @@ pub fn loading(text: &str) -> Vec<KeyedView> {
     let ring = ProgressRing::new().width(side).height(side).automation_name(text);
     let row = StackPanel::new().orientation(Orientation::Horizontal).spacing(12.0).margin(Thickness::xy(0.0, 24.0));
     vec![keyed("loading", row.children((ring, paragraph(text).vertical_alignment(VerticalAlignment::Center))))]
+}
+
+/// Something that may take long is being looked at. `name` says it to a screen reader.
+pub fn searching(text: &str, name: &str) -> Vec<KeyedView> {
+    let bar = ProgressBar::new().is_indeterminate(true).automation_name(name);
+    let both = StackPanel::new().spacing(12.0).margin(Thickness::xy(0.0, 24.0)).children((paragraph(text), bar));
+    vec![keyed("searching", both)]
 }
 
 /// Empty list, with its explanation.

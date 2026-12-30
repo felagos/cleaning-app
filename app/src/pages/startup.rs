@@ -3,7 +3,7 @@
 use super::{Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg};
 use crate::machine::{self, STARTUP};
 use crate::request::Environment;
-use crate::ui::{Card, Control, Mark, Vc, button, enable_button, fact, group_title, message, paragraph, with_count};
+use crate::ui::{Card, Control, Mark, Vc, button, enable_button, fact, group_header, message, paragraph, with_count};
 use cleaner_core::area::Mode;
 use cleaner_core::change::Root;
 use cleaner_core::ports::FileState;
@@ -216,10 +216,7 @@ impl Page for StartupPage {
                 continue;
             }
             group.sort_by_key(|p| name_of(p).to_lowercase());
-            list.push(keyed(
-                title,
-                group_title(with_count(tr!(title), group.len())).margin(Thickness::new(0.0, 20.0, 0.0, 4.0)),
-            ));
+            list.push(keyed(title, group_header(with_count(tr!(title), group.len()), "")));
             list.extend(group.into_iter().map(|p| keyed(p.entry.id.clone(), e.enlarged(|| self.card(p, e, cx)))));
         }
         if list.is_empty() {

@@ -2,7 +2,7 @@
 
 use super::{Cc, Page, PageView, msg};
 use crate::request::Environment;
-use crate::ui::{Control, Vc, beside, choices, enlarged, fact, frame, group_title, paragraph, scale, small};
+use crate::ui::{Control, Vc, beside, choices, enlarged, fact, frame, group_header, paragraph, scale, small};
 use cleaner_core::preferences::{Language, Preferences, TEXT_SIZES, Theme};
 use cleaner_i18n::tr;
 use windows_reactor::*;
@@ -158,8 +158,8 @@ impl Page for SettingsPage {
             (tr!("settings.shortcuts"), tr!("settings.shortcutsDetail")),
         ];
         let about: Vec<View> = about.iter().map(|(t, d)| fact(t, d)).collect();
-        let title = group_title(tr!("settings.about"));
-        list.push(keyed("settings.about", title.margin(Thickness::new(0.0, 20.0, 0.0, 4.0))));
+        let title = group_header(tr!("settings.about"), "");
+        list.push(keyed("settings.about", title));
         list.push(keyed("about", frame(StackPanel::new().spacing(12.0).children(about))));
         list
     }

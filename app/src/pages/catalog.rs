@@ -5,7 +5,7 @@ use super::{Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg
 use crate::machine::{self, CATALOG};
 use crate::request::{Counts, Environment};
 use crate::ui::{
-    Card, Control, Mark, Vc, button, enable_button, fact, failure, group_title, loading, message, paragraph, small,
+    Card, Control, Mark, Vc, button, enable_button, fact, failure, group_header, loading, message, paragraph,
     with_count,
 };
 use crate::window::Msg;
@@ -171,7 +171,11 @@ impl CatalogPage {
         let off = l.status == Status::Disabled;
         let lose = if off { tr!("services.whatYouMiss") } else { tr!("services.whatYouLose") };
         let mut detail = vec![fact(lose, tr!(&l.item.text_key("lose"))), fact(tr!("services.risk"), risk)];
-        detail.extend(l.technical.iter().map(|(t, v)| fact(tr!(t), words(v))));
+        // Several values of the same kind go under a single title.
+        for same in l.technical.chunk_by(|a, b| a.0 == b.0) {
+            let values: Vec<String> = same.iter().map(|(_, v)| words(v)).collect();
+            detail.push(fact(tr!(same[0].0), values.join("\n")));
+        }
         // The button is off until the change is read: undoing twice would do nothing.
         match environment.overview.disabled_here(id) {
             _ if can_be_disabled(l) => {}
@@ -200,6 +204,11 @@ impl Page for CatalogPage {
 
     fn load() -> Option<Action> {
         Some(Action::Loaded(machine::for_current_user(|_, s| CATALOG.read(s)).and_then(|l| l)))
+    }
+
+    /// Already reading: the button stays on so that it does not lose the keyboard.
+    fn refresh(&mut self, _: &mut Environment, _: &Cc) -> bool {
+        matches!(self.contents, Contents::Loading)
     }
 
     fn wait_for_data(&mut self) {
@@ -241,9 +250,8 @@ impl Page for CatalogPage {
     }
 
     fn buttons(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
-        let can_read = !e.busy && !matches!(self.contents, Contents::Loading);
         let mut buttons =
-            vec![button(tr!("services.readAgain"), can_read, ButtonStyle::Default, cx.callback(|()| Msg::Refresh))];
+            vec![button(tr!("services.readAgain"), !e.busy, ButtonStyle::Default, cx.callback(|()| Msg::Refresh))];
         if let Some(c) = category_of(page_view).filter(|c| self.low_risk(*c).next().is_some()) {
             let select = cx.callback(move |()| msg::<Self>(Action::SelectLow(c)));
             buttons.push(button(tr!("services.selectLow"), !e.busy, ButtonStyle::Default, select));
@@ -302,11 +310,8 @@ impl Page for CatalogPage {
             if group.is_empty() {
                 continue;
             }
-            let mut header: Vec<View> = vec![group_title(with_count(tr!(title), group.len())).into()];
-            if !note.is_empty() {
-                header.push(small(tr!(note)).into());
-            }
-            list.push(keyed(title, StackPanel::new().margin(Thickness::new(0.0, 20.0, 0.0, 4.0)).children(header)));
+            let note = if note.is_empty() { "" } else { tr!(note) };
+            list.push(keyed(title, group_header(with_count(tr!(title), group.len()), note)));
             list.extend(group.into_iter().map(|l| keyed(l.item.id, e.enlarged(|| self.card(l, room, e, cx)))));
         }
         if list.is_empty() {

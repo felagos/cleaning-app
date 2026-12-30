@@ -681,13 +681,7 @@ impl Page for CleanupPage {
                 return message(tr!("cleanup.start"));
             }
             Phase::Analyzing => {
-                return vec![keyed(
-                    "analyzing",
-                    StackPanel::new().spacing(12.0).margin(Thickness::xy(0.0, 24.0)).children((
-                        paragraph(tr!("cleanup.measuring")),
-                        ProgressBar::new().is_indeterminate(true).automation_name(tr!("cleanup.analyzing")),
-                    )),
-                )];
+                return ui::searching(tr!("cleanup.measuring"), tr!("cleanup.analyzing"));
             }
             Phase::Ready => {}
         }
@@ -699,7 +693,7 @@ impl Page for CleanupPage {
             Section::Files => tr!("cleanup.total", size = size(zones.iter().map(|h| h.bytes()).sum())),
             Section::Traces => with_count(tr!("traces.found"), zones.len()),
         };
-        let mut list = vec![keyed("total", ui::group_title(title).margin(Thickness::new(0.0, 20.0, 0.0, 4.0)))];
+        let mut list = vec![keyed("total", ui::group_header(title, ""))];
         list.extend(zones.into_iter().map(|h| keyed(h.zone.id, e.enlarged(|| self.card(h, e, cx)))));
         list
     }

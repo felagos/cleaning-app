@@ -280,7 +280,9 @@ impl Component for MainWindow {
             ui::selection_bar(s.count, s.note.as_deref(), buttons, &layout)
         });
         let controls = open_view.buttons(self.page_view, e, cx);
-        let around = Thickness::new(0.0, 12.0, 0.0, 8.0);
+        // Without controls, there is nothing to separate from the description.
+        let empty = controls.is_empty() && page_view.search.is_none();
+        let around = Thickness::new(0.0, if empty { 0.0 } else { 12.0 }, 0.0, 8.0);
         let search = page_view.search.map(|hint| {
             AutoSuggestBox::new()
                 .placeholder_text(tr!(hint))
