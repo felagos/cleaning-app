@@ -75,6 +75,9 @@ pub trait Page: Default + 'static {
 
     fn clear_selection(&mut self, _page_view: &str) {}
 
+    /// Selects what can be selected without looking at it one by one.
+    fn select_many(&mut self, _page_view: &str, _e: &Environment) {}
+
     /// Reads again what it shows. Returns false if everything has to be read.
     fn refresh(&mut self, _e: &mut Environment, _cx: &Cc) -> bool {
         false
@@ -110,6 +113,7 @@ pub trait DynPage {
     fn update(&mut self, action: Box<dyn Any + Send>, e: &mut Environment, cx: &Cc);
     fn selection(&self, page_view: &str, e: &Environment, cx: &Vc) -> Option<Selection>;
     fn clear_selection(&mut self, page_view: &str);
+    fn select_many(&mut self, page_view: &str, e: &Environment);
     fn refresh(&mut self, e: &mut Environment, cx: &Cc) -> bool;
     fn review(&self, e: &Environment, cx: &Vc) -> Option<Review>;
     fn loader(&self) -> fn() -> Option<Msg>;
@@ -141,6 +145,9 @@ impl<P: Page> DynPage for P {
     fn clear_selection(&mut self, page_view: &str) {
         Page::clear_selection(self, page_view);
     }
+    fn select_many(&mut self, page_view: &str, e: &Environment) {
+        Page::select_many(self, page_view, e);
+    }
     fn refresh(&mut self, e: &mut Environment, cx: &Cc) -> bool {
         Page::refresh(self, e, cx)
     }
@@ -160,11 +167,16 @@ impl<P: Page> DynPage for P {
 
 /// What is chosen in a view and what can be done with it.
 pub struct Selection {
-    pub count: usize,
+    /// How much is chosen, in words.
+    pub what: String,
     /// Where the chosen items that are out of sight are.
     pub note: Option<String>,
     /// The main one goes last.
     pub actions: Vec<Control>,
+}
+
+fn chosen_items(n: usize) -> String {
+    tr!("common.chosen", count = n)
 }
 
 /// Notice about what was chosen but the search hides.
@@ -184,9 +196,21 @@ fn dialog<P: Page>(
     title: &str,
     button: &str,
     way_back: bool,
-    mut body: Vec<View>,
+    body: Vec<View>,
     close: fn(ContentDialogResult) -> P::Action,
     cx: &Vc,
+) -> Review {
+    question(title, button, tr!("common.cancel"), way_back, body, cx.callback(move |r| msg::<P>(close(r))))
+}
+
+/// Same as [`dialog`], for the window too.
+pub fn question(
+    title: &str,
+    button: &str,
+    cancel: &str,
+    way_back: bool,
+    mut body: Vec<View>,
+    close: Callback<ContentDialogResult>,
 ) -> Review {
     let mut view = ContentDialog::new();
     // WinUI cannot enlarge the title of its dialogs, so then it goes with the content.
@@ -198,10 +222,10 @@ fn dialog<P: Page>(
     }
     let view = view
         .primary_button_text(button)
-        .close_button_text(tr!("common.cancel"))
+        .close_button_text(cancel)
         .default_button(if way_back { ContentDialogButton::Primary } else { ContentDialogButton::Close })
         .is_open(true)
-        .on_closed(cx.callback(move |r| msg::<P>(close(r))))
+        .on_closed(close)
         .content(ScrollViewer::new().content(StackPanel::new().spacing(12.0).children(body)));
     Review { view, unnamed: enlarged.then(|| title.to_string()) }
 }

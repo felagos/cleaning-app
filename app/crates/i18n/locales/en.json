@@ -19,7 +19,8 @@
       "10": "Oct",
       "11": "Nov",
       "12": "Dec"
-    }
+    },
+    "time": "{{hour12}}:{{minute}} {{half}}"
   },
   "common": {
     "items_one": "{{count}} item",
@@ -36,7 +37,11 @@
     "chosen_one": "{{count}} selected",
     "chosen_other": "{{count}} selected",
     "hidden_one": "The search hides {{count}} selected item.",
-    "hidden_other": "The search hides {{count}} selected items."
+    "hidden_other": "The search hides {{count}} selected items.",
+    "clearSearch": "Clear the search",
+    "fold": "Hide {{name}}",
+    "unfold": "Show {{name}}",
+    "pressF5": "Press F5 to try again."
   },
   "menu": {
     "open": "Open menu",
@@ -61,7 +66,7 @@
     "removed_other": "{{count}} entries removed.",
     "disabled_one": "{{count}} item disabled.",
     "disabled_other": "{{count}} items disabled.",
-    "mayNeedRestart": "Some settings take effect after you restart or sign in again.",
+    "mayNeedRestart": "This may not take effect until you restart or sign in again: {{names}}.",
     "applied": "Changes applied",
     "undone": "Changes undone",
     "incomplete": "Not everything could be finished",
@@ -138,15 +143,17 @@
     "reviewIntro": "Windows will ask for administrator permission. The current state is saved before each change, and you can undo it from History.",
     "reviewItem": "Now: {{now}}. After: {{after}}. {{lose}}",
     "disableButton": "Disable ({{count}})",
-    "selectLow": "Select active low-risk items",
+    "selectLow": "Select low-risk items",
     "elsewhere": "You also selected items on other pages: {{pages}}.",
     "disabledElsewhere": "It was not disabled from this app, so it does not know how it was before. Enable it where it was disabled.",
     "whatYouMiss": "What you lose while it is disabled",
-    "howToEnable": "How to enable it again"
+    "howToEnable": "How to enable it again",
+    "cameBack": "Enabled again",
+    "cameBackDetail": "You disabled it from this app and it is active again. A Windows update or another program may have enabled it."
   },
   "startup": {
-    "title": "Startup",
-    "description": "What opens on its own when you sign in. Disabling or removing an entry does not uninstall the program.",
+    "title": "Startup programs",
+    "description": "What opens on its own when you sign in. Removing it here does not uninstall it.",
     "windowsSecurity": "Windows Security icon",
     "windowsSecurityNote": "Shows the Windows Security icon. Your PC will still be protected, but you will see fewer alerts. Better to leave it.",
     "realtekNote": "Handles Realtek audio features, such as detecting headphones when you plug them in. Better to leave it.",
@@ -173,12 +180,16 @@
     "removeTitle": "Remove from startup",
     "removeButton": "Remove",
     "removeIntro": "Their entry will disappear from this list and from Task Manager. The program stays installed, and some add themselves again when opened or updated.",
-    "reviewPermission": "Windows will ask for administrator permission. You can undo it from History."
+    "reviewPermission": "Windows will ask for administrator permission. You can undo it from History.",
+    "betterLeft": "Better to leave it",
+    "loading": "Reading the startup programs",
+    "notRead": "Could not read the startup programs",
+    "enable": "Enable"
   },
   "files": {
     "title": "Files",
     "deleting": "Deleting files",
-    "description": "Files that take up space and you can delete. What you delete cannot be recovered."
+    "description": "Files you can delete. They cannot be recovered afterwards."
   },
   "traces": {
     "title": "Traces",
@@ -211,7 +222,6 @@
     "couldNotDelete": "Nothing could be deleted",
     "unknownSize": "Unknown size",
     "whatHappens": "What happens if you delete it",
-    "permissionTitle": "Permission",
     "wholeZone": "Contents only visible with administrator permission",
     "chooseOne": "Choose one by one",
     "hideList": "Hide the list",
@@ -219,11 +229,10 @@
     "analyze": "Analyze",
     "analyzeAgain": "Analyze again",
     "clearSelection": "Clear selection",
-    "selectRegenerable": "Select what regenerates",
     "start": "Select “Analyze” to see what can be deleted. Analyzing does not change anything.",
     "measuring": "Measuring folders. It may take a while if there are many files.",
     "analyzing": "Analyzing",
-    "analyzed": "Analysis finished: {{size}} can be deleted.",
+    "analyzed": "Analysis finished: deleting {{size}} is recommended.",
     "none": "There is nothing to clean here.",
     "noUndo": "This cannot be undone",
     "noUndoDetail": "What you delete will not go to the Recycle Bin or to History.",
@@ -232,7 +241,15 @@
     "delete": "Delete",
     "deleteSize": "Delete {{size}}",
     "reviewTitle": "Review what will be deleted",
-    "total": "{{size}} can be deleted."
+    "total": "Deleting {{size}} is recommended.",
+    "recommended": "Recommended",
+    "recommendedNote": "Leftovers and copies that few people miss.",
+    "apart": "Only if you know what it is",
+    "apartNote": "What you threw in the Recycle Bin and what developer tools use, among others. Open it before deleting it.",
+    "selectRecommended": "Select recommended",
+    "chosen_one": "{{items}} in {{count}} category",
+    "chosen_other": "{{items}} in {{count}} categories",
+    "last": "Last cleanup: {{date}}, {{size}} freed."
   },
   "registry": {
     "title": "Registry",
@@ -253,11 +270,12 @@
     "reviewTitle": "Remove broken entries",
     "reviewIntro": "Windows will ask for administrator permission. A copy of each entry is saved before removing it, and you can recover it from History.",
     "reviewItem": "{{kind}}. Missing: {{path}}",
-    "removeButton": "Remove ({{count}})"
+    "removeButton": "Remove ({{count}})",
+    "notRead": "Could not search"
   },
   "programs": {
     "title": "Uninstaller",
-    "description": "Uninstall programs and review what they leave behind. Each one is removed with its own uninstaller.",
+    "description": "Uninstall programs and review what they leave behind.",
     "loading": "Reading the installed programs",
     "none": "No installed programs were found.",
     "count_one": "{{count}} program",
@@ -292,7 +310,11 @@
     "leftSome_one": "It left {{count}} item behind, which you can review here.",
     "leftSome_other": "It left {{count}} items behind, which you can review here.",
     "stillThere": "The program is still installed",
-    "stillThereDetail": "{{name}} is still in the Windows list. If you cancelled, nothing has changed. If its uninstaller is still open, finish it and choose “Find leftovers”."
+    "stillThereDetail": "{{name}} is still in the Windows list. If you cancelled, nothing has changed. If its uninstaller is still open, finish it and choose “Find leftovers”.",
+    "notRead": "Could not read the installed programs",
+    "neededShort": "Other programs need it",
+    "unknownDate": "Unknown date",
+    "size": "Size"
   },
   "remains": {
     "of": "What {{name}} left behind",
@@ -355,7 +377,7 @@
   },
   "history": {
     "title": "History",
-    "description": "What you changed in Windows with this app. Undoing leaves each item as it was before.",
+    "description": "What you changed in Windows from here and can put back as it was.",
     "undo": "Undo",
     "undoItem": "Undo {{name}}",
     "undoAll": "Undo all",
@@ -375,7 +397,11 @@
     "enabled": "Enabled",
     "enabledOn": "Enabled on {{date}}",
     "groupUndoable": "You can undo",
-    "groupPast": "Already undone or unchanged"
+    "groupPast": "Already undone or unchanged",
+    "loading": "Reading the history",
+    "service": "Service",
+    "ai": "AI feature",
+    "startup": "Startup program"
   },
   "settings": {
     "title": "Settings",
@@ -402,9 +428,17 @@
     "privacy": "Privacy",
     "privacyDetail": "It works on this PC, offline. It does not collect or send any data.",
     "shortcuts": "Keyboard shortcuts",
-    "shortcutsDetail": "Ctrl+F: search the list. F5: refresh the page.",
+    "shortcutsDetail": "Ctrl+1 to Ctrl+9: go to a page of the menu. Ctrl+F: search the list. Esc: clear the search. Ctrl+A: select what the page recommends. Ctrl+Z: undo what was just done. F5: refresh the page.",
     "license": "License",
-    "licenseDetail": "Copyright © 2026 Felipe Lagos. Free software under the GPL-3.0 license: you can use it, change it and share it under the same license. It comes with no warranty."
+    "licenseDetail": "Copyright © 2026 Felipe Lagos. Free software under the GPL-3.0 license: you can use it, change it and share it under the same license. It comes with no warranty.",
+    "help": "Help",
+    "helpStart": "Where to start",
+    "helpStartDetail": "In Summary, choose “Analyze everything” and look at “To review”. Nothing changes until you review it and accept.",
+    "helpUndo": "If something stops working",
+    "helpUndoDetail": "Go to History and undo the change. Deleted files and traces cannot be recovered.",
+    "linksDetail": "These links open in your browser:",
+    "code": "Source code",
+    "problems": "Report a problem"
   },
   "notes": {
     "stopsOnRestart": "It will stop when you restart the PC.",
@@ -933,7 +967,23 @@
     "noChanges": "You have not changed anything yet.",
     "changes_one": "{{count}} change you can undo.",
     "changes_other": "{{count}} changes you can undo.",
-    "open": "View",
-    "openItem": "View {{name}}"
+    "unchecked": "Not checked yet",
+    "analyzeAll": "Analyze everything",
+    "back_one": "{{count}} item you disabled is active again.",
+    "back_other": "{{count}} items you disabled are active again.",
+    "startupFine_one": "{{count}} program opens when you sign in, and it is better to leave it.",
+    "startupFine_other": "{{count}} programs open when you sign in, and it is better to leave them.",
+    "filesBoth": "Deleting {{size}} is recommended. Another {{apart}} is worth checking first.",
+    "filesApart": "Nothing recommended. {{size}} is worth checking first.",
+    "traces": "They are found when files are analyzed.",
+    "programs_one": "{{count}} installed program.",
+    "programs_other": "{{count}} installed programs."
+  },
+  "closing": {
+    "title": "Still working",
+    "detail": "If you close now, whatever is left will not be done.",
+    "elevated": "What Windows is already doing with administrator permission will continue.",
+    "close": "Close anyway",
+    "wait": "Wait"
   }
 }

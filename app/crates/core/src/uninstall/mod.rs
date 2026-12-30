@@ -12,7 +12,8 @@ mod remains;
 
 use crate::area::identifier;
 use crate::change::Root;
-use crate::ports::{FileState, System};
+use crate::message::Message;
+use crate::ports::{FileState, System, failure_reading};
 use crate::programs::split;
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
@@ -125,8 +126,15 @@ pub fn list(places: &Places, s: &System) -> Vec<Installed> {
 }
 
 /// The list for that user of this machine.
-pub fn of_windows(sid: &str, s: &System) -> Vec<Installed> {
-    list(&Places::from_windows(sid, s), s)
+///
+/// An empty one may only mean that it could not be read.
+pub fn of_windows(sid: &str, s: &System) -> Result<Vec<Installed>, Message> {
+    let places = Places::from_windows(sid, s);
+    let programs = list(&places, s);
+    match failure_reading(&*s.registry, &places.installed) {
+        Some(reason) if programs.is_empty() => Err(reason),
+        _ => Ok(programs),
+    }
 }
 
 /// Also those Windows hides: what they use cannot be taken away from them.

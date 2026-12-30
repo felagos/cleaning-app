@@ -3,9 +3,12 @@
 use super::{
     CLEANUP, Cc, Page, PageView, Review, Selection, choice_dialog, dialog, hidden_by_search, msg, room_in_dialog,
 };
-use crate::machine::{self, WindowsApps, WindowsCleaner};
+use crate::machine::{self, UserPreferences, WindowsApps, WindowsCleaner, local_day};
 use crate::request::{Environment, Files, Notice, Stop, Work};
-use crate::ui::{self, Card, Control, Mark, Severity, Vc, button, fact, message, paragraph, small, with_count};
+use crate::ui::{
+    self, Card, Control, Mark, Severity, Vc, button, fact, message, no_match, paragraph, permission, refresh_button,
+    small, with_count,
+};
 use cleaner_core::cleanup::{
     self, App, Balance, Chosen, CleanupRequest, Finding, Moment, Piece, Progress, Section, Stage, Target,
 };
@@ -14,7 +17,7 @@ use cleaner_core::ports::{Apps as _, Failure};
 use cleaner_i18n::{message as words, size, tr};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use windows_reactor::*;
 
 /// Rows shown when opening a category. The largest go first.
@@ -27,10 +30,11 @@ pub enum Action {
     Open(&'static str, bool),
     SelectZone(&'static str, bool),
     Select(&'static str, usize, bool),
-    SelectRegenerable(Section),
+    SelectRecommended,
     Review(Section),
     Decide(ContentDialogResult),
-    Finished(Notice, Vec<Finding>),
+    /// With the bytes that were freed.
+    Finished(Notice, u64, Vec<Finding>),
     /// Look at how the deletion is going.
     Look,
     /// Leave what is not deleted yet.
@@ -131,7 +135,9 @@ enum Phase {
 pub struct CleanupPage {
     phase: Phase,
     task: Option<ComponentTask>,
+    /// Those of the last analysis that ended, also while there is another.
     findings: Vec<Finding>,
+    analyzed: bool,
     /// Positions chosen inside each zone.
     selected_by_zone: HashMap<&'static str, HashSet<usize>>,
     expanded: HashSet<&'static str>,
@@ -162,6 +168,20 @@ fn describe_balance(b: Balance) -> String {
     t
 }
 
+/// The pieces a search leaves in sight, with their position. If only the category matches, all of them.
+fn matching<'a>(h: &'a Finding, q: &str) -> Vec<(usize, &'a Piece)> {
+    let all = || h.pieces.iter().enumerate();
+    if q.is_empty() {
+        return all().collect();
+    }
+    let found: Vec<_> = all().filter(|(_, p)| name_of(p).to_lowercase().contains(q)).collect();
+    if found.is_empty() { all().collect() } else { found }
+}
+
+fn weight(pieces: &[(usize, &Piece)]) -> u64 {
+    pieces.iter().map(|(_, p)| p.bytes).sum()
+}
+
 /// "Brave, Firefox and Microsoft Edge".
 fn names(list: &[App]) -> String {
     let all: Vec<&str> = list.iter().map(|b| b.name()).collect();
@@ -173,7 +193,7 @@ fn names(list: &[App]) -> String {
 
 /// Deletes the user's files in this process and asks the elevated one for the system's. `left_out` are
 /// the browsers the user chose to skip.
-fn clean(job: &Job, mut left_out: Vec<App>, progress: &Progress) -> Notice {
+fn clean(job: &Job, mut left_out: Vec<App>, progress: &Progress) -> (Notice, u64) {
     let requests = &job.requests;
     let mut total = Balance::default();
     let mut problem = None;
@@ -215,7 +235,7 @@ fn clean(job: &Job, mut left_out: Vec<App>, progress: &Progress) -> Notice {
         message.push(' ');
         message.push_str(&tr!("apps.omitted", count = left_out.len(), names = names(&left_out)));
     }
-    Notice::new(severity, title, message)
+    (Notice::new(severity, title, message), total.bytes)
 }
 
 const VIEWS: [(Section, &str); 2] = [(Section::Files, "files"), (Section::Traces, "traces")];
@@ -228,23 +248,48 @@ fn analyze(cancelled: &(dyn Fn() -> bool + Sync)) -> Vec<Finding> {
     cleanup::analyze(&WindowsCleaner::for_this_machine(), cancelled)
 }
 
+/// When files were last cleaned up and how much it freed, if they ever were.
+fn last_cleanup(page_view: &str) -> Option<KeyedView> {
+    let (date, bytes) = UserPreferences::of_this_user().last_cleanup().filter(|_| page_view == "files")?;
+    let text = tr!("cleanup.last", date = local_day(date), size = size(bytes));
+    Some(keyed("last", small(text).margin(Thickness::new(0.0, 16.0, 0.0, 0.0))))
+}
+
 impl CleanupPage {
-    fn clear_findings(&mut self) {
-        self.findings.clear();
-        self.selected_by_zone.clear();
+    /// Bytes of the files on offer that are recommended, or of the others.
+    fn total(&self, recommended: bool) -> u64 {
+        let zones = self.visible_zones(Section::Files, "");
+        zones.iter().filter(|h| h.zone.is_recommended() == recommended).map(|h| h.bytes()).sum()
     }
 
-    /// Bytes of the files on offer.
-    fn total(&self) -> u64 {
-        self.visible_zones(Section::Files, "").iter().map(|h| h.bytes()).sum()
-    }
-
+    /// What was chosen and is still there stays chosen. What is new does not become so: nobody has seen it.
     fn receive(&mut self, findings: Vec<Finding>, e: &mut Environment) {
-        self.clear_findings();
+        let mut selected = HashMap::new();
+        for new in &findings {
+            let Some(old) = self.findings.iter().find(|h| h.zone.id == new.zone.id) else { continue };
+            let chosen = old.pieces.iter().enumerate().filter(|(i, _)| self.is_selected(old.zone.id, *i));
+            let chosen: HashSet<&Target> = chosen.map(|(_, p)| &p.target).collect();
+            let kept = new.pieces.iter().enumerate().filter(|(_, p)| chosen.contains(&p.target)).map(|(i, _)| i);
+            let kept: HashSet<usize> = kept.collect();
+            if !kept.is_empty() {
+                selected.insert(new.zone.id, kept);
+            }
+        }
+        self.selected_by_zone = selected;
         self.findings = findings;
+        self.analyzed = true;
+        self.rest(e);
+    }
+
+    /// Nothing is being analyzed: what is shown is the last analysis, if there was one.
+    fn rest(&mut self, e: &mut Environment) {
         self.task = None;
-        self.phase = Phase::Ready;
-        e.overview.files = Files::Ready(self.total());
+        (self.phase, e.overview.files) = if self.analyzed {
+            (Phase::Ready, Files::Ready { recommended: self.total(true), apart: self.total(false) })
+        } else {
+            (Phase::NotAnalyzed, Files::NotAnalyzed)
+        };
+        e.overview.traces = self.visible_zones(Section::Traces, "").len();
     }
 
     fn run(&mut self, job: Job, left_out: Vec<App>, e: &mut Environment, cx: &Cc) {
@@ -258,9 +303,9 @@ impl CleanupPage {
         self.deletion =
             Some(Deletion { section: job.section, progress: progress.clone(), stage, timer: look_again(cx) });
         let _ = cx.spawn_background(move |_| {
-            let notice = clean(&job, left_out, &progress);
+            let (notice, freed) = clean(&job, left_out, &progress);
             progress.enter(Stage::Checking);
-            msg::<Self>(Action::Finished(notice, analyze(&|| false)))
+            msg::<Self>(Action::Finished(notice, freed, analyze(&|| false)))
         });
     }
 
@@ -289,13 +334,23 @@ impl CleanupPage {
         });
     }
 
-    fn select_zone(&mut self, zone: &'static str, on: bool) {
-        let total = self.findings.iter().find(|h| h.zone.id == zone).map_or(0, |h| h.pieces.len());
+    /// Only the pieces in sight: what the search hides is not changed.
+    fn select_zone(&mut self, zone: &'static str, q: &str, on: bool) {
+        let Some(h) = self.findings.iter().find(|h| h.zone.id == zone) else { return };
+        let pieces = matching(h, q).into_iter().map(|(i, _)| i);
+        let selected = self.selected_by_zone.entry(zone).or_default();
         if on {
-            self.selected_by_zone.insert(zone, (0..total).collect());
+            selected.extend(pieces);
         } else {
-            self.selected_by_zone.remove(zone);
+            pieces.for_each(|i| {
+                selected.remove(&i);
+            });
         }
+    }
+
+    /// Nothing of that section is chosen any more.
+    fn forget(&mut self, section: Section) {
+        self.selected_by_zone.retain(|z, _| cleanup::find(z).is_some_and(|z| z.section != section));
     }
 
     fn is_selected(&self, zone: &str, i: usize) -> bool {
@@ -335,21 +390,21 @@ impl CleanupPage {
 
     fn card(&self, h: &Finding, e: &Environment, cx: &Vc) -> View {
         let (z, id) = (h.zone, h.zone.id);
-        let selected_pieces = self.selected_by_zone.get(id).map_or(0, HashSet::len);
-        let mark = match selected_pieces {
+        let pieces = matching(h, &e.needle());
+        let mark = match pieces.iter().filter(|(i, _)| self.is_selected(id, *i)).count() {
             0 => Some(false),
-            n if n == h.pieces.len() => Some(true),
+            n if n == pieces.len() => Some(true),
             _ => None,
         };
         let unknown = h.pieces.iter().any(|p| p.target == Target::WholeZone);
         let measure = if unknown {
             tr!("cleanup.unknownSize").to_string()
         } else if z.section == Section::Traces && z.app.is_some() {
-            tr!("apps.profiles", count = h.pieces.len())
+            tr!("apps.profiles", count = pieces.len())
         } else if z.section == Section::Traces {
-            tr!("common.items", count = h.pieces.iter().map(|p| p.items).sum::<u64>())
+            tr!("common.items", count = pieces.iter().map(|(_, p)| p.items).sum::<u64>())
         } else {
-            size(h.bytes())
+            size(weight(&pieces))
         };
         let name = tr!(&z.text_key("name"));
         let card = Card {
@@ -364,11 +419,12 @@ impl CleanupPage {
             name,
             explanation: tr!(&z.text_key("what")),
             status: &measure,
+            action: None,
         };
         let listed = self.expanded.contains(id);
         let mut detail = vec![keyed("consequence", fact(tr!("cleanup.whatHappens"), tr!(&z.text_key("consequence"))))];
         if z.system {
-            detail.push(keyed("permission", fact(tr!("cleanup.permissionTitle"), tr!("common.permission"))));
+            detail.push(keyed("permission", permission(tr!("common.permission"))));
         }
         // With the details always open, the list is asked for apart: it may be very long.
         let always_open = e.preferences().always_show_details;
@@ -426,15 +482,7 @@ impl CleanupPage {
 
     fn rows(&self, h: &Finding, titled: bool, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         let id = h.zone.id;
-        let q = e.needle();
-        // The search filters the files if any matches; if only the category does, they are all shown.
-        let matching: Vec<_> = h
-            .pieces
-            .iter()
-            .enumerate()
-            .filter(|(_, p)| q.is_empty() || name_of(p).to_lowercase().contains(&q))
-            .collect();
-        let pieces = if matching.is_empty() { h.pieces.iter().enumerate().collect() } else { matching };
+        let pieces = matching(h, &e.needle());
         let mut rows = Vec::new();
         if titled {
             rows.push(keyed("title", paragraph(tr!("cleanup.chooseOne")).font_weight(FontWeight::SEMI_BOLD)));
@@ -461,6 +509,7 @@ impl CleanupPage {
                 name,
                 explanation: &p.location,
                 status: &measure,
+                action: None,
             };
             keyed(format!("piece-{i}"), row.view(e.layout().stacked()))
         }));
@@ -489,7 +538,6 @@ impl Page for CleanupPage {
     fn update(&mut self, action: Action, e: &mut Environment, cx: &Cc) {
         match action {
             Action::Analyze => {
-                self.clear_findings();
                 self.phase = Phase::Analyzing;
                 e.notice = None;
                 e.overview.files = Files::Analyzing;
@@ -501,12 +549,11 @@ impl Page for CleanupPage {
                 if let Some(t) = self.task.take() {
                     t.cancel();
                 }
-                self.phase = Phase::NotAnalyzed;
-                e.overview.files = Files::NotAnalyzed;
+                self.rest(e);
             }
             Action::Analyzed(h) => {
                 self.receive(h, e);
-                e.announcement = Some(tr!("cleanup.analyzed", size = size(self.total())));
+                e.announcement = Some(tr!("cleanup.analyzed", size = size(self.total(true))));
             }
             Action::Open(zone, on) => {
                 if on {
@@ -515,7 +562,7 @@ impl Page for CleanupPage {
                     self.expanded.remove(zone);
                 }
             }
-            Action::SelectZone(zone, on) => self.select_zone(zone, on),
+            Action::SelectZone(zone, on) => self.select_zone(zone, &e.needle(), on),
             Action::Select(zone, i, on) => {
                 let m = self.selected_by_zone.entry(zone).or_default();
                 if on {
@@ -524,17 +571,7 @@ impl Page for CleanupPage {
                     m.remove(&i);
                 }
             }
-            Action::SelectRegenerable(section) => {
-                let zones: Vec<_> = self
-                    .findings
-                    .iter()
-                    .filter(|h| h.zone.section == section && h.zone.regenerates && !h.zone.apart)
-                    .map(|h| h.zone.id)
-                    .collect();
-                for z in zones {
-                    self.select_zone(z, true);
-                }
-            }
+            Action::SelectRecommended => self.select_many("files", e),
             Action::Review(section) => self.reviewing = Some(section),
             Action::Decide(result) => {
                 let Some(section) = self.reviewing.take() else { return };
@@ -611,8 +648,16 @@ impl Page for CleanupPage {
                 }
                 self.look(e);
             }
-            Action::Finished(notice, h) => {
-                self.deletion = None;
+            Action::Finished(notice, freed, h) => {
+                let section = self.deletion.take().map(|d| d.section);
+                // What could not be deleted has to be chosen again; what waits in the other page does not.
+                if let Some(section) = section {
+                    self.forget(section);
+                }
+                if section == Some(Section::Files) && freed > 0 {
+                    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+                    UserPreferences::of_this_user().save_last_cleanup(now, freed);
+                }
                 self.receive(h, e);
                 e.busy = false;
                 e.show(notice);
@@ -631,10 +676,11 @@ impl Page for CleanupPage {
         if !matches!(self.phase, Phase::Ready) {
             return vec![action(tr!("cleanup.analyze"), !e.busy, ButtonStyle::Accent, |_| Action::Analyze)];
         }
-        let mut buttons = vec![action(tr!("cleanup.analyzeAgain"), !e.busy, ButtonStyle::Default, |_| Action::Analyze)];
-        if self.visible_zones(section, "").iter().any(|h| h.zone.regenerates && !h.zone.apart) {
-            let text = tr!("cleanup.selectRegenerable");
-            buttons.push(action(text, !e.busy, ButtonStyle::Default, Action::SelectRegenerable));
+        let again = cx.callback(|()| msg::<Self>(Action::Analyze));
+        let mut buttons = vec![refresh_button(tr!("cleanup.analyzeAgain"), !e.busy, again)];
+        if section == Section::Files && self.total(true) > 0 {
+            let text = tr!("cleanup.selectRecommended");
+            buttons.push(action(text, !e.busy, ButtonStyle::Default, |_| Action::SelectRecommended));
         }
         buttons
     }
@@ -647,8 +693,19 @@ impl Page for CleanupPage {
     }
 
     fn clear_selection(&mut self, page_view: &str) {
-        let section = section_of(page_view);
-        self.selected_by_zone.retain(|z, _| cleanup::find(z).is_some_and(|z| z.section != section));
+        self.forget(section_of(page_view));
+    }
+
+    /// The recommended ones in sight. No trace is: that is up to each user.
+    fn select_many(&mut self, page_view: &str, e: &Environment) {
+        if !matches!(self.phase, Phase::Ready) {
+            return;
+        }
+        let zones = self.visible_zones(section_of(page_view), &e.query).into_iter();
+        let zones: Vec<_> = zones.filter(|h| h.zone.is_recommended()).map(|h| h.zone.id).collect();
+        for z in zones {
+            self.select_zone(z, &e.needle(), true);
+        }
     }
 
     fn selection(&self, page_view: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
@@ -658,9 +715,9 @@ impl Page for CleanupPage {
             return None;
         }
         let shown = self.visible_zones(section, &e.query);
-        let hidden = chosen.iter().filter(|(h, _)| !shown.iter().any(|s| s.zone.id == h.zone.id)).count();
-        // Categories, as in the list and in the review: one may have thousands of files.
-        let count = chosen.len();
+        let count: usize = chosen.iter().map(|(_, p)| p.len()).sum();
+        let seen = shown.iter().flat_map(|h| matching(h, &e.needle()).into_iter().map(|(i, _)| (h.zone.id, i)));
+        let hidden = count - seen.filter(|(z, i)| self.is_selected(z, *i)).count();
         let bytes: u64 = chosen.iter().flat_map(|(_, p)| p).map(|p| p.bytes).sum();
         let text = if bytes > 0 {
             format!("{} ({})", tr!("common.review"), size(bytes))
@@ -669,7 +726,8 @@ impl Page for CleanupPage {
         };
         let review = cx.callback(move |()| msg::<Self>(Action::Review(section)));
         Some(Selection {
-            count,
+            // One category may have thousands of files.
+            what: tr!("cleanup.chosen", count = chosen.len(), items = tr!("common.items", count = count)),
             note: hidden_by_search(hidden),
             actions: vec![button(&text, !e.busy, ButtonStyle::Accent, review)],
         })
@@ -678,7 +736,9 @@ impl Page for CleanupPage {
     fn list(&self, page_view: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
         match self.phase {
             Phase::NotAnalyzed => {
-                return message(tr!("cleanup.start"));
+                let mut list = message(tr!("cleanup.start"));
+                list.extend(last_cleanup(page_view));
+                return list;
             }
             Phase::Analyzing => {
                 return ui::searching(tr!("cleanup.measuring"), tr!("cleanup.analyzing"));
@@ -687,14 +747,26 @@ impl Page for CleanupPage {
         }
         let zones = self.visible_zones(section_of(page_view), &e.query);
         if zones.is_empty() {
-            return message(if e.needle().is_empty() { tr!("cleanup.none") } else { tr!("common.noMatch") });
+            return if e.needle().is_empty() { message(tr!("cleanup.none")) } else { no_match(cx) };
         }
-        let title = match section_of(page_view) {
-            Section::Files => tr!("cleanup.total", size = size(zones.iter().map(|h| h.bytes()).sum())),
-            Section::Traces => with_count(tr!("traces.found"), zones.len()),
-        };
-        let mut list = vec![keyed("total", ui::group_header(title, ""))];
-        list.extend(zones.into_iter().map(|h| keyed(h.zone.id, e.enlarged(|| self.card(h, e, cx)))));
+        let mut list = Vec::new();
+        let (recommended, apart): (Vec<_>, Vec<_>) = zones.into_iter().partition(|h| h.zone.is_recommended());
+        for (key, note, group) in [
+            ("cleanup.recommended", "cleanup.recommendedNote", recommended),
+            ("cleanup.apart", "cleanup.apartNote", apart),
+        ] {
+            if group.is_empty() {
+                continue;
+            }
+            let bytes = group.iter().map(|h| weight(&matching(h, &e.needle()))).sum();
+            let header = match section_of(page_view) {
+                Section::Files => ui::group_header(format!("{} ({})", tr!(key), size(bytes)), tr!(note)),
+                Section::Traces => ui::group_header(with_count(tr!("traces.found"), group.len()), ""),
+            };
+            list.push(keyed(key, header));
+            list.extend(group.into_iter().map(|h| keyed(h.zone.id, e.enlarged(|| self.card(h, e, cx)))));
+        }
+        list.extend(last_cleanup(page_view));
         list
     }
 
@@ -710,7 +782,7 @@ impl Page for CleanupPage {
         let mut body: Vec<View> =
             vec![ui::notice(Severity::Warning, tr!("cleanup.noUndo"), tr!("cleanup.noUndoDetail"), None, None).into()];
         if selected_pieces.iter().any(|(h, _)| h.zone.system) {
-            body.push(paragraph(tr!("cleanup.systemPermission")).into());
+            body.push(permission(tr!("cleanup.systemPermission")));
         }
         body.extend(selected_pieces.iter().map(|(h, p)| {
             let weight: u64 = p.iter().map(|p| p.bytes).sum();
@@ -736,6 +808,49 @@ impl Page for CleanupPage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn finding(zone: &str, names: &[&str]) -> Finding {
+        let piece = |name: &&str| Piece {
+            target: Target::FilePath(name.into()),
+            name: name.to_string(),
+            location: String::new(),
+            bytes: 10,
+            items: 1,
+        };
+        Finding { zone: cleanup::find(zone).unwrap(), pieces: names.iter().map(piece).collect() }
+    }
+
+    #[test]
+    fn a_category_only_selects_what_the_search_shows() {
+        let mut page = CleanupPage {
+            findings: vec![finding("recycle-bin", &["report", "photo", "old photo"])],
+            ..Default::default()
+        };
+        page.select_zone("recycle-bin", "photo", true);
+        assert!(
+            !page.is_selected("recycle-bin", 0)
+                && page.is_selected("recycle-bin", 1)
+                && page.is_selected("recycle-bin", 2)
+        );
+        page.select_zone("recycle-bin", "old", false);
+        assert_eq!(page.selected_by_zone["recycle-bin"], [1].into());
+        page.select_zone("recycle-bin", "no such file", true);
+        assert_eq!(page.selected_by_zone["recycle-bin"].len(), 3, "the search found the category, not its files");
+    }
+
+    #[test]
+    fn analyzing_again_keeps_what_was_chosen_and_nothing_else() {
+        let mut page = CleanupPage {
+            findings: vec![finding("temp", &["a", "b"]), finding("recent", &["c"])],
+            selected_by_zone: [("temp", [1].into()), ("recent", [0].into())].into(),
+            ..Default::default()
+        };
+        let mut e = Environment::default();
+        page.receive(vec![finding("temp", &["new", "b"]), finding("recent", &["other"])], &mut e);
+        assert_eq!(page.selected_by_zone, [("temp", [1].into())].into());
+        page.forget(Section::Files);
+        assert!(page.selected_by_zone.is_empty());
+    }
 
     #[test]
     fn the_notice_says_how_much_is_done_and_when_it_can_be_stopped() {

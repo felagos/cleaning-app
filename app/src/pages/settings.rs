@@ -155,9 +155,35 @@ impl Page for SettingsPage {
             (tr!("app.name"), version.as_str()),
             (tr!("settings.license"), tr!("settings.licenseDetail")),
             (tr!("settings.privacy"), tr!("settings.privacyDetail")),
-            (tr!("settings.shortcuts"), tr!("settings.shortcutsDetail")),
         ];
-        let about: Vec<View> = about.iter().map(|(t, d)| fact(t, d)).collect();
+        let mut about: Vec<View> = about.iter().map(|(t, d)| fact(t, d)).collect();
+        let links = [
+            ("settings.code", "https://github.com/felagos/cleaning-app"),
+            ("settings.problems", "https://github.com/felagos/cleaning-app/issues"),
+        ];
+        about.push(small(tr!("settings.linksDetail")).into());
+        about.push(
+            StackPanel::new()
+                .children(
+                    links
+                        .into_iter()
+                        .filter_map(|(key, address)| {
+                            HyperlinkButton::new().navigate_uri(address).ok().map(|l| (key, l))
+                        })
+                        .map(|(key, link)| link.content(paragraph(tr!(key))).into())
+                        .collect::<Vec<View>>(),
+                )
+                .into(),
+        );
+        let help: Vec<View> = [
+            ("settings.helpStart", "settings.helpStartDetail"),
+            ("settings.helpUndo", "settings.helpUndoDetail"),
+            ("settings.shortcuts", "settings.shortcutsDetail"),
+        ]
+        .map(|(title, text)| fact(tr!(title), tr!(text)))
+        .into();
+        list.push(keyed("settings.help", group_header(tr!("settings.help"), "")));
+        list.push(keyed("help", frame(StackPanel::new().spacing(12.0).children(help))));
         let title = group_header(tr!("settings.about"), "");
         list.push(keyed("settings.about", title));
         list.push(keyed("about", frame(StackPanel::new().spacing(12.0).children(about))));

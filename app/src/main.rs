@@ -4,6 +4,7 @@
 #![windows_subsystem = "windows"]
 
 mod machine;
+mod native;
 mod pages;
 mod request;
 mod text_size;

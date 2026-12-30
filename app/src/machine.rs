@@ -8,7 +8,7 @@ use cleaner_core::engine::Entry;
 use cleaner_core::message::Message;
 use cleaner_core::ports::{Failure, HistoryStore as _, System, Uninstaller as _};
 use cleaner_core::registry::Registry;
-use cleaner_core::startup::Startup;
+use cleaner_core::startup::{Program, Startup};
 use cleaner_core::uninstall::{self, Installed, Remain, Removal};
 use cleaner_windows::{
     History, RegistryMailbox, Runas, WindowsUninstaller, current_sid, is_admin, refuse_untrusted_links, system,
@@ -51,12 +51,17 @@ pub fn request_cleanup(operation: &str, requests: &[CleanupRequest]) -> Result<B
     commands::request_cleanup(&Runas, &RegistryMailbox, operation, requests)
 }
 
+/// What opens when signing in.
+pub fn startup_programs() -> Result<Vec<Program>, Message> {
+    for_current_user(|sid, s| STARTUP.programs(sid, s))?
+}
+
 /// Installed programs, except this one: it cannot uninstall itself while it is open.
-pub fn programs() -> Vec<Installed> {
+pub fn programs() -> Result<Vec<Installed>, Message> {
     let own = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.to_string_lossy().to_lowercase()));
-    let mut programs = for_current_user(uninstall::of_windows).unwrap_or_default();
+    let mut programs = for_current_user(uninstall::of_windows)??;
     programs.retain(|p| p.folder.as_ref().is_none_or(|f| Some(f.to_string_lossy().to_lowercase()) != own));
-    programs
+    Ok(programs)
 }
 
 /// The icons of those programs, by identifier. Not all of them have one.
@@ -103,6 +108,16 @@ pub fn local_date(seconds: u64) -> String {
     cleaner_windows::local_time(seconds)
         .map(|t| cleaner_i18n::date(t.year, t.month, t.day, t.hour, t.minute))
         .unwrap_or_default()
+}
+
+/// Only the time.
+pub fn local_hour(seconds: u64) -> String {
+    cleaner_windows::local_time(seconds).map(|t| cleaner_i18n::time(t.hour, t.minute)).unwrap_or_default()
+}
+
+/// Only the day.
+pub fn local_day(seconds: u64) -> String {
+    cleaner_windows::local_time(seconds).map(|t| cleaner_i18n::day(t.year, t.month, t.day)).unwrap_or_default()
 }
 
 /// Serves a request from the window. Returns `None` if the application was opened normally.

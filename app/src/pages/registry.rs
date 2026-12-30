@@ -1,12 +1,14 @@
 //! Registry cleanup page: search, choose, review and remove.
 
-use super::{CLEANUP, Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg};
+use super::{CLEANUP, Cc, Page, PageView, Review, Selection, chosen_items, dialog, hidden_by_search, msg};
 use crate::machine::{self, REGISTRY};
 use crate::request::{Environment, Leftovers};
 use crate::ui::{
-    Card, Control, Mark, Vc, button, fact, group_header, message, paragraph, searching, small, with_count,
+    Card, Control, Mark, Vc, button, fact, failure, group_header, message, no_match, paragraph, permission,
+    refresh_button, searching, small, with_count,
 };
 use cleaner_core::area::Mode;
+use cleaner_core::message::Message;
 use cleaner_core::registry::{Leftover, LeftoverKind};
 use cleaner_i18n::{message as words, tr};
 use std::collections::HashSet;
@@ -14,7 +16,7 @@ use windows_reactor::*;
 
 pub enum Action {
     Search,
-    Found(Vec<Leftover>),
+    Found(Result<Vec<Leftover>, Message>),
     Select(String, bool),
     SelectSection(LeftoverKind, bool),
     /// Everything in sight.
@@ -28,6 +30,8 @@ pub struct RegistryPage {
     /// `None` until the first search.
     leftovers: Option<Vec<Leftover>>,
     searching: bool,
+    /// Why the last search could not be done.
+    failure: Option<Message>,
     selected_ids: HashSet<String>,
     reviewing: bool,
 }
@@ -37,7 +41,7 @@ fn matches_query(r: &Leftover, q: &str) -> bool {
 }
 
 fn search() -> Action {
-    Action::Found(machine::for_current_user(|sid, s| REGISTRY.search(sid, s)).unwrap_or_default())
+    Action::Found(machine::for_current_user(|sid, s| REGISTRY.search(sid, s)))
 }
 
 impl RegistryPage {
@@ -55,8 +59,10 @@ impl RegistryPage {
         self.every_leftover().iter().filter(|r| self.selected_ids.contains(&r.id)).collect()
     }
 
-    fn select_section(&mut self, kind: LeftoverKind, on: bool) {
-        let ids: Vec<_> = self.every_leftover().iter().filter(|r| r.kind == kind).map(|r| r.id.clone()).collect();
+    /// Only those in sight: what the search hides is not changed.
+    fn select_section(&mut self, kind: LeftoverKind, q: &str, on: bool) {
+        let of_kind = |r: &&Leftover| r.kind == kind && matches_query(r, q);
+        let ids: Vec<_> = self.every_leftover().iter().filter(of_kind).map(|r| r.id.clone()).collect();
         for id in ids {
             if on {
                 self.selected_ids.insert(id);
@@ -67,8 +73,8 @@ impl RegistryPage {
     }
 
     fn card(&self, s: LeftoverKind, group: &[&Leftover], e: &Environment, cx: &Vc) -> View {
-        let total = self.every_leftover().iter().filter(|r| r.kind == s).count();
-        let chosen = self.chosen().iter().filter(|r| r.kind == s).count();
+        let total = group.len();
+        let chosen = group.iter().filter(|r| self.selected_ids.contains(&r.id)).count();
         let mark = match chosen {
             0 => Some(false),
             n if n == total => Some(true),
@@ -87,6 +93,7 @@ impl RegistryPage {
             name: title,
             explanation: tr!(&s.text_key("what")),
             status: &account,
+            action: None,
         };
         let rows =
             group.iter().map(|r| {
@@ -145,7 +152,16 @@ impl Page for RegistryPage {
                 e.notice = None;
                 self.begin(e, cx);
             }
-            Action::Found(leftovers) => {
+            Action::Found(Err(reason)) => {
+                e.announcement = Some(tr!("registry.notRead").into());
+                e.overview.leftovers = Leftovers::NotSearched;
+                self.leftovers = None;
+                self.selected_ids.clear();
+                self.failure = Some(reason);
+                self.searching = false;
+            }
+            Action::Found(Ok(leftovers)) => {
+                self.failure = None;
                 self.selected_ids.retain(|id| leftovers.iter().any(|r| r.id == *id));
                 e.announcement = Some(match leftovers.len() {
                     0 => tr!("registry.none").into(),
@@ -161,13 +177,8 @@ impl Page for RegistryPage {
             Action::Select(id, false) => {
                 self.selected_ids.remove(&id);
             }
-            Action::SelectSection(s, on) => self.select_section(s, on),
-            Action::SelectAll => {
-                let q = e.needle();
-                let ids: Vec<_> =
-                    self.every_leftover().iter().filter(|r| matches_query(r, &q)).map(|r| r.id.clone()).collect();
-                self.selected_ids.extend(ids);
-            }
+            Action::SelectSection(s, on) => self.select_section(s, &e.needle(), on),
+            Action::SelectAll => self.select_many("", e),
             Action::Review => self.reviewing = true,
             Action::Decide(result) => {
                 self.reviewing = false;
@@ -181,11 +192,11 @@ impl Page for RegistryPage {
 
     fn buttons(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<Control> {
         let idle = !e.busy && !self.searching;
-        let search = |text, style| button(text, !e.busy, style, cx.callback(|()| msg::<Self>(Action::Search)));
+        let search = cx.callback(|()| msg::<Self>(Action::Search));
         if self.leftovers.is_none() {
-            return vec![search(tr!("registry.search"), ButtonStyle::Accent)];
+            return vec![button(tr!("registry.search"), !e.busy, ButtonStyle::Accent, search)];
         }
-        let mut buttons = vec![search(tr!("registry.searchAgain"), ButtonStyle::Default)];
+        let mut buttons = vec![refresh_button(tr!("registry.searchAgain"), !e.busy, search)];
         if !self.every_leftover().is_empty() {
             let all = cx.callback(|()| msg::<Self>(Action::SelectAll));
             buttons.push(button(tr!("registry.selectAll"), idle, ButtonStyle::Default, all));
@@ -204,6 +215,12 @@ impl Page for RegistryPage {
         self.selected_ids.clear();
     }
 
+    fn select_many(&mut self, _: &str, e: &Environment) {
+        let q = e.needle();
+        let ids: Vec<_> = self.every_leftover().iter().filter(|r| matches_query(r, &q)).map(|r| r.id.clone()).collect();
+        self.selected_ids.extend(ids);
+    }
+
     fn selection(&self, _: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
         let chosen = self.chosen();
         if chosen.is_empty() {
@@ -213,7 +230,7 @@ impl Page for RegistryPage {
         let review = cx.callback(|()| msg::<Self>(Action::Review));
         let text = with_count(tr!("common.review"), chosen.len());
         Some(Selection {
-            count: chosen.len(),
+            what: chosen_items(chosen.len()),
             note: hidden_by_search(chosen.iter().filter(|r| !matches_query(r, &q)).count()),
             actions: vec![button(&text, !e.busy && !self.searching, ButtonStyle::Accent, review)],
         })
@@ -224,6 +241,9 @@ impl Page for RegistryPage {
             return searching(tr!("registry.searching"), tr!("registry.searching"));
         }
         let Some(leftovers) = &self.leftovers else {
+            if let Some(reason) = &self.failure {
+                return failure(tr!("registry.notRead"), &words(reason));
+            }
             return message(tr!("registry.start"));
         };
         if leftovers.is_empty() {
@@ -239,7 +259,7 @@ impl Page for RegistryPage {
             }
         }
         if list.len() == 1 {
-            return message(tr!("common.noMatch"));
+            return no_match(cx);
         }
         list
     }
@@ -249,7 +269,7 @@ impl Page for RegistryPage {
             return None;
         }
         let chosen = self.chosen();
-        let mut body: Vec<View> = vec![paragraph(tr!("registry.reviewIntro")).into()];
+        let mut body: Vec<View> = vec![permission(tr!("registry.reviewIntro"))];
         body.extend(chosen.iter().map(|r| {
             fact(&r.name, tr!("registry.reviewItem", kind = tr!(&r.kind.text_key("title")), path = r.missing))
         }));

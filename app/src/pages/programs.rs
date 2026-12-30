@@ -1,12 +1,13 @@
 //! Programs page: uninstall one with its own uninstaller, and then review what it left.
 
-use super::{Cc, Page, PageView, Review, Selection, dialog, msg};
+use super::{Cc, Page, PageView, Review, Selection, chosen_items, dialog, msg};
 use crate::machine;
-use crate::request::{Environment, Notice, Stop};
+use crate::request::{Environment, Notice, Read, Stop};
 use crate::ui::{
-    Card, Control, Mark, Severity, Vc, button, fact, flow, frame, glyph, group_header, list_title, loading, message,
-    paragraph, with_count,
+    Card, Control, Mark, Severity, Vc, button, fact, failure, flow, frame, glyph, group_header, list_title, loading,
+    message, no_match, paragraph, permission, with_count,
 };
+use cleaner_core::message::Message;
 use cleaner_core::ports::Failure;
 use cleaner_core::registry::Target;
 use cleaner_core::uninstall::{Certainty, Installed, Remain, Removal, What};
@@ -18,7 +19,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use windows_reactor::*;
 
 pub enum Action {
-    Loaded(Vec<Installed>),
+    Loaded(Result<Vec<Installed>, Message>),
     /// They come after the list, which does not wait for them.
     Icons(HashMap<String, EncodedImage>),
     Sort(Option<usize>),
@@ -77,6 +78,8 @@ struct Left {
 pub struct ProgramsPage {
     /// `None` until they are read.
     programs: Option<Vec<Installed>>,
+    /// Why they could not be read.
+    failure: Option<Message>,
     icons: HashMap<String, EncodedImage>,
     order: Order,
     /// The one that was asked to be uninstalled, until it is confirmed.
@@ -147,6 +150,7 @@ impl Left {
             name: &name,
             explanation: &explanation_of(r),
             status: &status,
+            action: None,
         };
         frame(card.view(e.layout().stacked())).into()
     }
@@ -190,7 +194,7 @@ impl Left {
         let review = cx.callback(|()| msg::<ProgramsPage>(Action::Review));
         let text = with_count(tr!("common.review"), chosen.len());
         Some(Selection {
-            count: chosen.len(),
+            what: chosen_items(chosen.len()),
             note: None,
             actions: vec![button(&text, !e.busy, ButtonStyle::Accent, review)],
         })
@@ -204,7 +208,7 @@ impl Left {
             body.push(paragraph(tr!("remains.reviewFolders")).into());
         }
         if has(false) {
-            body.push(paragraph(tr!("remains.reviewEntries")).into());
+            body.push(permission(tr!("remains.reviewEntries")));
         }
         body.extend(chosen.iter().map(|r| fact(&name_of(r), explanation_of(r))));
         let button = with_count(tr!("remains.remove"), chosen.len());
@@ -297,12 +301,40 @@ impl ProgramsPage {
 
     fn card(&self, p: &Installed, e: &Environment, cx: &Vc) -> View {
         let publisher = if p.publisher.is_empty() { tr!("startup.unknownCompany") } else { &p.publisher };
-        let status = match p.removal {
-            Removal::Missing => tr!("programs.noUninstaller").to_string(),
-            _ if p.bytes == 0 => String::new(),
-            _ => size(p.bytes),
+        // Said without opening it: this one is better left alone.
+        let publisher = match p.needed_by_others {
+            true => format!("{publisher}. {}", tr!("programs.neededShort")),
+            false => publisher.to_string(),
         };
-        let card = Card { mark: Mark::Picture(self.icon(p)), name: &p.name, explanation: publisher, status: &status };
+        let date = p.date.map(|(y, m, d)| day(y, m, d));
+        let bytes = if p.bytes == 0 { tr!("cleanup.unknownSize").to_string() } else { size(p.bytes) };
+        // What the list is sorted by is always there, also when it is not known.
+        let status = match (&p.removal, self.order) {
+            (Removal::Missing, Order::Name) => tr!("programs.noUninstaller").to_string(),
+            (_, Order::Date) => date.clone().unwrap_or_else(|| tr!("programs.unknownDate").to_string()),
+            (_, Order::Name) if p.bytes == 0 => String::new(),
+            _ => bytes.clone(),
+        };
+        let press = |text: &'static str, action: fn(&Installed) -> Action| {
+            let program = p.clone();
+            let view = Button::new()
+                .is_enabled(!e.busy)
+                .automation_name(format!("{text}, {}", p.name))
+                .on_click(cx.callback(move |()| msg::<Self>(action(&program))))
+                .content(paragraph(text));
+            Control::new(view, text, 26.0)
+        };
+        let action = match p.removal {
+            Removal::Command { .. } => Some(press(tr!("programs.uninstall"), |p| Action::Ask(p.id.clone()))),
+            Removal::Missing | Removal::NotOffered => None,
+        };
+        let card = Card {
+            mark: Mark::Picture(self.icon(p)),
+            name: &p.name,
+            explanation: &publisher,
+            status: &status,
+            action: action.map(Control::into_view),
+        };
         let mut detail = Vec::new();
         if p.needed_by_others {
             detail.push(fact(tr!("programs.before"), tr!("programs.neededByOthers")));
@@ -315,26 +347,12 @@ impl ProgramsPage {
         if !p.version.is_empty() {
             detail.push(fact(tr!("programs.version"), &p.version));
         }
-        detail.extend(p.date.map(|(y, m, d)| fact(tr!("programs.installed"), day(y, m, d))));
+        detail.push(fact(tr!("programs.size"), bytes));
+        detail.extend(date.map(|d| fact(tr!("programs.installed"), d)));
         detail.extend(p.folder.as_ref().map(|f| fact(tr!("programs.folder"), f.display().to_string())));
-        let press = |text: &'static str, action: fn(&Installed) -> Action| {
-            let program = p.clone();
-            let view = Button::new()
-                .is_enabled(!e.busy)
-                .automation_name(format!("{text}, {}", p.name))
-                .on_click(cx.callback(move |()| msg::<Self>(action(&program))))
-                .content(paragraph(text));
-            Control::new(view, text, 26.0)
-        };
         let mut buttons = Vec::new();
-        match p.removal {
-            Removal::Command { .. } => {
-                buttons.push(press(tr!("programs.uninstall"), |p| Action::Ask(p.id.clone())));
-            }
-            Removal::Missing => {
-                buttons.push(press(tr!("programs.searchRemains"), |p| Action::Search(Box::new(p.clone()))))
-            }
-            Removal::NotOffered => {}
+        if matches!(p.removal, Removal::Missing) {
+            buttons.push(press(tr!("programs.searchRemains"), |p| Action::Search(Box::new(p.clone()))));
         }
         if p.folder.is_some() {
             buttons
@@ -380,7 +398,14 @@ impl Page for ProgramsPage {
 
     fn update(&mut self, action: Action, e: &mut Environment, cx: &Cc) {
         match action {
-            Action::Loaded(programs) => {
+            Action::Loaded(Err(reason)) => {
+                e.overview.programs = Read::Failed;
+                self.programs = None;
+                self.failure = Some(reason);
+            }
+            Action::Loaded(Ok(programs)) => {
+                e.overview.programs = Read::Ready(programs.len());
+                self.failure = None;
                 // It was finished on its own.
                 if self.unfinished.as_ref().is_some_and(|u| programs.iter().all(|p| p.id != u.id)) {
                     self.unfinished = None;
@@ -451,11 +476,7 @@ impl Page for ProgramsPage {
                     left.selected_ids.remove(&id);
                 }
             }
-            Action::SelectSure => {
-                let Some(left) = &mut self.left else { return };
-                let sure = left.all().iter().filter(|r| r.certainty == Certainty::Sure);
-                left.selected_ids = sure.map(Remain::id).collect();
-            }
+            Action::SelectSure => self.select_many("", e),
             Action::Review => {
                 if let Some(left) = &mut self.left {
                     left.reviewing = true;
@@ -508,6 +529,12 @@ impl Page for ProgramsPage {
         }
     }
 
+    fn select_many(&mut self, _: &str, _: &Environment) {
+        let Some(left) = &mut self.left else { return };
+        let sure = left.all().iter().filter(|r| r.certainty == Certainty::Sure);
+        left.selected_ids = sure.map(Remain::id).collect();
+    }
+
     fn selection(&self, _: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
         self.left.as_ref()?.selection(e, cx)
     }
@@ -516,11 +543,15 @@ impl Page for ProgramsPage {
         if let Some(left) = &self.left {
             return left.list(e, cx);
         }
+        if let Some(reason) = &self.failure {
+            let text = words(&reason.clone().then(Message::new("common.pressF5")));
+            return failure(tr!("programs.notRead"), &text);
+        }
         let Some(programs) = &self.programs else { return loading(tr!("programs.loading")) };
         let q = e.needle();
         let found: Vec<_> = programs.iter().filter(|p| matches_query(p, &q)).collect();
         if found.is_empty() {
-            return message(if q.is_empty() { tr!("programs.none") } else { tr!("common.noMatch") });
+            return if q.is_empty() { message(tr!("programs.none")) } else { no_match(cx) };
         }
         let title = group_header(tr!("programs.count", count = found.len()), "");
         let mut list = vec![keyed("count", title)];

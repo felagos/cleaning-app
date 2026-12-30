@@ -1,28 +1,36 @@
 //! Startup programs page: choose, review and disable or remove.
 
-use super::{Cc, Page, PageView, Review, Selection, dialog, hidden_by_search, msg};
+use super::{Cc, Page, PageView, Review, Selection, chosen_items, dialog, hidden_by_search, msg};
 use crate::machine::{self, STARTUP};
-use crate::request::Environment;
-use crate::ui::{Card, Control, Mark, Vc, button, enable_button, fact, group_header, message, paragraph, with_count};
+use crate::request::{Environment, Read, Starting};
+use crate::ui::{
+    Card, Control, Mark, Vc, button, enable_button, fact, failure, group_header, loading, message, no_match, paragraph,
+    permission, shield_button, with_count,
+};
 use cleaner_core::area::Mode;
 use cleaner_core::change::Root;
+use cleaner_core::message::Message;
 use cleaner_core::ports::FileState;
 use cleaner_core::startup::{Location, Program, WINDOWS_SECURITY};
-use cleaner_i18n::tr;
+use cleaner_i18n::{message as words, tr};
 use std::collections::HashSet;
 use windows_reactor::*;
 
 pub enum Action {
-    Loaded(Vec<Program>),
+    Loaded(Result<Vec<Program>, Message>),
     Select(String, bool),
-    Enable(String),
+    Enable(Vec<String>),
+    /// Those chosen that are disabled.
+    EnableChosen,
     Review(Mode),
     Decide(ContentDialogResult),
 }
 
 #[derive(Default)]
 pub struct StartupPage {
-    programs: Vec<Program>,
+    programs: Read<Vec<Program>>,
+    /// Why they could not be read.
+    failure: Message,
     selected_ids: HashSet<String>,
     reviewing: Option<Mode>,
 }
@@ -44,16 +52,28 @@ fn matches_query(p: &Program, q: &str) -> bool {
     q.is_empty() || [name_of(p), &p.company, &p.entry.name].iter().any(|t| t.to_lowercase().contains(q))
 }
 
+/// It does not open what it should, or never did.
+fn can_enable(p: &Program) -> bool {
+    !p.entry.active && p.file != FileState::Missing
+}
+
 impl StartupPage {
+    fn every_program(&self) -> &[Program] {
+        match &self.programs {
+            Read::Ready(p) => p,
+            _ => &[],
+        }
+    }
+
     /// Selected ones the action can be applied to.
     fn chosen(&self, action: Mode) -> Vec<&Program> {
-        self.programs
+        self.every_program()
             .iter()
             .filter(|p| self.selected_ids.contains(&p.entry.id))
             .filter(|p| match action {
                 Mode::Disable => p.entry.active,
                 Mode::Remove => p.entry.can_remove(),
-                Mode::Enable => false,
+                Mode::Enable => can_enable(p),
             })
             .collect()
     }
@@ -65,10 +85,16 @@ impl StartupPage {
             (_, true) => tr!("status.active"),
             _ => tr!("status.disabled"),
         };
+        let back = environment.overview.came_back(&e.id);
         // The title of the group already says the rest.
-        let shown = if p.file == FileState::Missing { status } else { "" };
-        // A disabled Microsoft Store entry can only be allowed again.
-        let available = e.active || e.can_remove();
+        let shown = match p.file {
+            FileState::Missing => status,
+            _ if back => tr!("services.cameBack"),
+            _ if e.active && notice(p).is_some() => tr!("startup.betterLeft"),
+            _ => "",
+        };
+        let status = if shown.is_empty() || shown == status { status.into() } else { format!("{status}. {shown}") };
+        let available = e.active || e.can_remove() || can_enable(p);
         let id = e.id.clone();
         let company = if p.company.is_empty() { tr!("startup.unknownCompany") } else { &p.company };
         let name = name_of(p);
@@ -93,8 +119,12 @@ impl StartupPage {
                     _ => company,
                 },
                 status: shown,
+                action: None,
             };
         let mut detail = Vec::new();
+        if back {
+            detail.push(fact(tr!("services.cameBack"), tr!("services.cameBackDetail")));
+        }
         if let Some(t) = notice(p) {
             detail.push(fact(tr!("startup.beforeChanging"), t));
         }
@@ -116,12 +146,12 @@ impl StartupPage {
             fact(tr!("startup.opens"), &e.command),
         ]);
         // With its program gone, there is nothing to open.
-        if !e.active && p.file != FileState::Missing {
+        if can_enable(p) {
             let id = e.id.clone();
             detail.push(enable_button(
                 name,
                 environment,
-                cx.callback(move |()| msg::<Self>(Action::Enable(id.clone()))),
+                cx.callback(move |()| msg::<Self>(Action::Enable(vec![id.clone()]))),
             ));
         }
         let expander = card.expander(environment.layout().stacked()).automation_name(format!("{name}, {status}"));
@@ -144,15 +174,23 @@ impl Page for StartupPage {
     }
 
     fn load() -> Option<Action> {
-        Some(Action::Loaded(machine::for_current_user(|sid, s| STARTUP.programs(sid, s)).unwrap_or_default()))
+        Some(Action::Loaded(machine::startup_programs()))
     }
 
     fn update(&mut self, action: Action, e: &mut Environment, cx: &Cc) {
         match action {
-            Action::Loaded(programs) => {
+            Action::Loaded(Err(reason)) => {
+                e.overview.startup = Read::Failed;
+                self.programs = Read::Failed;
+                self.failure = reason;
+            }
+            Action::Loaded(Ok(programs)) => {
                 self.selected_ids.retain(|id| programs.iter().any(|p| p.entry.id == *id));
-                e.overview.startup = programs.iter().filter(|p| p.entry.active).count();
-                self.programs = programs;
+                let active = || programs.iter().filter(|p| p.entry.active);
+                let better_left = active().filter(|p| notice(p).is_some()).count();
+                e.overview.startup = Read::Ready(Starting { active: active().count(), better_left });
+                e.overview.set_enabled("startup", active().map(|p| p.entry.id.clone()));
+                self.programs = Read::Ready(programs);
             }
             Action::Select(id, true) => {
                 self.selected_ids.insert(id);
@@ -160,11 +198,19 @@ impl Page for StartupPage {
             Action::Select(id, false) => {
                 self.selected_ids.remove(&id);
             }
-            Action::Enable(id) => match e.overview.disabled_here(&id).map(Into::into) {
-                Some(reference) => e.undo(vec![reference], cx),
-                // Disabled elsewhere, such as in Task Manager.
-                None => e.change(&STARTUP, Mode::Enable, vec![id], cx),
-            },
+            Action::Enable(ids) => {
+                let here = ids.iter().map(|id| e.overview.disabled_here(id).map(String::from));
+                match here.collect::<Option<Vec<_>>>() {
+                    Some(references) => e.undo(references, cx),
+                    // Some were disabled elsewhere, such as in Task Manager. All together ask for permission once.
+                    None => e.change(&STARTUP, Mode::Enable, ids, cx),
+                }
+            }
+            Action::EnableChosen => {
+                let ids = self.chosen(Mode::Enable).iter().map(|p| p.entry.id.clone()).collect();
+                self.selected_ids.clear();
+                self.update(Action::Enable(ids), e, cx);
+            }
             Action::Review(mode) => self.reviewing = Some(mode),
             Action::Decide(result) => {
                 let Some(mode) = self.reviewing.take() else { return };
@@ -185,6 +231,12 @@ impl Page for StartupPage {
         self.selected_ids.clear();
     }
 
+    fn select_many(&mut self, _: &str, e: &Environment) {
+        let q = e.needle();
+        let ids = self.every_program().iter().filter(|p| p.entry.active && notice(p).is_none() && matches_query(p, &q));
+        self.selected_ids.extend(ids.map(|p| p.entry.id.clone()).collect::<Vec<_>>());
+    }
+
     fn selection(&self, _: &str, e: &Environment, cx: &Vc) -> Option<Selection> {
         if self.selected_ids.is_empty() {
             return None;
@@ -194,24 +246,41 @@ impl Page for StartupPage {
             let review = cx.callback(move |()| msg::<Self>(Action::Review(mode)));
             button(&with_count(text, n), !e.busy && n > 0, style, review)
         };
+        let mut actions = vec![button(Mode::Remove, tr!("startup.remove"), ButtonStyle::Default)];
+        let (off, on) = (self.chosen(Mode::Enable).len(), self.chosen(Mode::Disable).len());
+        if off > 0 {
+            let style = if on > 0 { ButtonStyle::Default } else { ButtonStyle::Accent };
+            let enable = cx.callback(|()| msg::<Self>(Action::EnableChosen));
+            actions.push(shield_button(&with_count(tr!("startup.enable"), off), !e.busy, style, enable));
+        }
+        if on > 0 || off == 0 {
+            actions.push(button(Mode::Disable, tr!("startup.disable"), ButtonStyle::Accent));
+        }
         let q = e.needle();
         let hidden = |p: &&Program| self.selected_ids.contains(&p.entry.id) && !matches_query(p, &q);
         Some(Selection {
-            count: self.selected_ids.len(),
-            note: hidden_by_search(self.programs.iter().filter(hidden).count()),
-            actions: vec![
-                button(Mode::Remove, tr!("startup.remove"), ButtonStyle::Default),
-                button(Mode::Disable, tr!("startup.disable"), ButtonStyle::Accent),
-            ],
+            what: chosen_items(self.selected_ids.len()),
+            note: hidden_by_search(self.every_program().iter().filter(hidden).count()),
+            actions,
         })
     }
 
     fn list(&self, _: &str, e: &Environment, cx: &Vc) -> Vec<KeyedView> {
+        match &self.programs {
+            Read::Waiting => return loading(tr!("startup.loading")),
+            Read::Failed => {
+                return failure(
+                    tr!("startup.notRead"),
+                    &words(&self.failure.clone().then(Message::new("common.pressF5"))),
+                );
+            }
+            Read::Ready(_) => {}
+        }
         let q = e.needle();
         let mut list = Vec::new();
         for (active, title) in [(true, "services.groupActive"), (false, "services.groupDisabled")] {
             let mut group: Vec<_> =
-                self.programs.iter().filter(|p| p.entry.active == active && matches_query(p, &q)).collect();
+                self.every_program().iter().filter(|p| p.entry.active == active && matches_query(p, &q)).collect();
             if group.is_empty() {
                 continue;
             }
@@ -220,8 +289,7 @@ impl Page for StartupPage {
             list.extend(group.into_iter().map(|p| keyed(p.entry.id.clone(), e.enlarged(|| self.card(p, e, cx)))));
         }
         if list.is_empty() {
-            let text = if q.is_empty() { tr!("startup.none") } else { tr!("common.noMatch") };
-            return message(text);
+            return if q.is_empty() { message(tr!("startup.none")) } else { no_match(cx) };
         }
         list
     }
@@ -235,7 +303,7 @@ impl Page for StartupPage {
             }
             Mode::Remove => (tr!("startup.removeTitle"), tr!("startup.removeButton"), tr!("startup.removeIntro")),
         };
-        let mut body: Vec<View> = vec![paragraph(text).into(), paragraph(tr!("startup.reviewPermission")).into()];
+        let mut body: Vec<View> = vec![paragraph(text).into(), permission(tr!("startup.reviewPermission"))];
         body.extend(chosen.iter().map(|p| match notice(p) {
             Some(t) => fact(name_of(p), t),
             None => fact(name_of(p), if p.company.is_empty() { &p.entry.name } else { &p.company }),

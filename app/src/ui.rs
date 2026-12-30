@@ -1,10 +1,10 @@
 //! Pieces shared by the pages. All the text goes through here, so that it grows as each user chose.
 
 use crate::request::{Environment, Work};
-use crate::window::MainWindow;
+use crate::window::{MainWindow, Msg};
 use cleaner_i18n::tr;
 use std::cell::Cell;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
 use windows_reactor::*;
 
 pub type Vc = ViewContext<MainWindow>;
@@ -14,6 +14,38 @@ static TEXT_SIZE: AtomicU32 = AtomicU32::new(100);
 /// Text size of what is drawn from now on, in percent.
 pub fn set_text_size(percent: u32) {
     TEXT_SIZE.store(percent, Ordering::Relaxed);
+}
+
+/// The colors of the screen, for the few that WinUI does not offer by name.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    Light,
+    Dark,
+    /// A contrast theme of Windows: only its own colors may be used.
+    Contrast,
+}
+
+static LOOK: AtomicU8 = AtomicU8::new(Look::Contrast as u8);
+
+pub fn set_look(look: Look) {
+    LOOK.store(look as u8, Ordering::Relaxed);
+}
+
+/// One of the two colors, which are those of WinUI for the same use.
+fn by_look(light: Color, dark: Color) -> Brush {
+    match LOOK.load(Ordering::Relaxed) {
+        l if l == Look::Light as u8 => light.into(),
+        l if l == Look::Dark as u8 => dark.into(),
+        _ => ThemeBrush::PrimaryText.into(),
+    }
+}
+
+fn success_color() -> Brush {
+    by_look(Color::argb(255, 0x0f, 0x7b, 0x0f), Color::argb(255, 0x6c, 0xcb, 0x5f))
+}
+
+fn caution_color() -> Brush {
+    by_look(Color::argb(255, 0x9d, 0x5d, 0x00), Color::argb(255, 0xfc, 0xe1, 0x00))
 }
 
 /// How much bigger the text is than normal.
@@ -45,7 +77,6 @@ pub fn enlarged(width: Option<f64>, create: impl FnOnce() -> View) -> View {
     match width {
         Some(w) => Viewbox::new()
             .horizontal_alignment(HorizontalAlignment::Left)
-            .horizontal_alignment(HorizontalAlignment::Left)
             .content(Border::new().width((w / scale()).max(1.0)).content(view))
             .into(),
         None => {
@@ -68,9 +99,10 @@ pub fn paragraph(text: impl AsRef<str>) -> TextBlock {
     sized(text, 14.0)
 }
 
-/// Explanations and secondary data.
+/// Explanations and secondary data. Softer than the names, except with a contrast theme.
 pub fn small(text: impl AsRef<str>) -> TextBlock {
-    sized(text, 12.0)
+    let soft = LOOK.load(Ordering::Relaxed) != Look::Contrast as u8;
+    sized(text, 12.0).opacity(if soft { 0.8 } else { 1.0 })
 }
 
 /// Title of the open page.
@@ -95,6 +127,27 @@ pub fn group_header(title: impl AsRef<str>, note: &str) -> StackPanel {
         texts.push(small(note).into());
     }
     StackPanel::new().margin(Thickness::new(0.0, 20.0, 0.0, 4.0)).children(texts)
+}
+
+/// Header of a group that can be folded.
+pub fn folding_header(title: &str, note: &str, open: bool, on_click: Callback<()>) -> StackPanel {
+    let arrow = glyph(if open { "\u{E70D}" } else { "\u{E76C}" }).font_size(12.0 * text_scale());
+    let row = StackPanel::new()
+        .orientation(Orientation::Horizontal)
+        .spacing(8.0)
+        .children((arrow.vertical_alignment(VerticalAlignment::Center), group_title(title)));
+    let name = if open { tr!("common.fold", name = title) } else { tr!("common.unfold", name = title) };
+    let button = Button::new()
+        .style(ButtonStyle::Subtle)
+        .automation_name(name)
+        .padding(Thickness::xy(4.0, 4.0))
+        .on_click(on_click)
+        .content(row);
+    let mut parts: Vec<View> = vec![button.into()];
+    if open && !note.is_empty() {
+        parts.push(small(note).into());
+    }
+    StackPanel::new().margin(Thickness::new(0.0, 16.0, 0.0, 4.0)).children(parts)
 }
 
 /// What the whole list is about, when the title of the page does not say it.
@@ -146,7 +199,8 @@ impl Layout {
         let folded_menu = 48.0 * scale();
         let menu_width = (280.0 * scale()).min(width - 40.0);
         let room = width / scale();
-        let floating = room < COMPACT;
+        // With larger text the icons of the menu still fit, as long as the page has room.
+        let floating = width < COMPACT || room < 480.0;
         let menu_open = asked.unwrap_or(width - menu_width - 2.0 * 56.0 >= PAGE * scale());
         let (margin, taken) = match (floating, menu_open) {
             (true, _) => (16.0, 0.0),
@@ -187,6 +241,11 @@ fn rows(widths: &[f64], room: f64) -> Vec<usize> {
 
 const SPACING: f64 = 8.0;
 
+/// That of a text box, for what goes next to one.
+fn row_height() -> f64 {
+    (13.0 + 19.0 * scale()).ceil()
+}
+
 /// A control and, roughly, how much room it takes.
 pub struct Control {
     view: View,
@@ -200,6 +259,10 @@ impl Control {
     pub fn new(view: impl Into<View>, text: &str, extra: f64) -> Self {
         const LETTER: f64 = 7.6;
         Self { view: view.into(), width: text.chars().count() as f64 * LETTER * scale() + extra, list: false }
+    }
+
+    pub fn into_view(self) -> View {
+        self.view
     }
 
     /// `longest` is the longest of its options.
@@ -270,8 +333,8 @@ pub fn search_row(search: Option<AutoSuggestBox>, mut controls: Vec<Control>, ro
     let buttons: f64 = controls.iter().map(|c| c.width + SPACING).sum::<f64>() - SPACING;
     let row = SearchRow::new(list.as_ref().map(|l| l.width), (!controls.is_empty()).then_some(buttons), room);
     let sized = |width: Option<f64>| {
-        // That of a text box. The list would be a little shorter.
-        let view = Border::new().min_height((13.0 + 19.0 * scale()).ceil());
+        // The list would be a little shorter.
+        let view = Border::new().min_height(row_height());
         if let Some(w) = width { view.width(w) } else { view }
     };
     let place = |view: Border, beside: bool, column, line| {
@@ -296,6 +359,42 @@ pub fn search_row(search: Option<AutoSuggestBox>, mut controls: Vec<Control>, ro
 
 pub fn button(text: &str, enabled: bool, style: ButtonStyle, on_click: Callback<()>) -> Control {
     Control::new(Button::new().style(style).is_enabled(enabled).on_click(on_click).content(paragraph(text)), text, 26.0)
+}
+
+/// Reads again. It only has an icon: the rest of the row is for what is used more.
+pub fn refresh_button(name: &str, enabled: bool, on_click: Callback<()>) -> Control {
+    let view = Button::new()
+        .is_enabled(enabled)
+        .automation_name(name)
+        .height(row_height())
+        .on_click(on_click)
+        .content(glyph("\u{E72C}"))
+        .tooltip(name);
+    Control::new(view, "", 24.0 + 16.0 * scale())
+}
+
+/// The shield of Windows, before the text of what needs administrator rights.
+fn shield(text: TextBlock) -> StackPanel {
+    let shield = glyph("\u{EA18}").vertical_alignment(VerticalAlignment::Center);
+    StackPanel::new().orientation(Orientation::Horizontal).spacing(8.0).children((shield, text))
+}
+
+/// Same as [`button`], for what Windows asks permission for.
+pub fn shield_button(text: &str, enabled: bool, style: ButtonStyle, on_click: Callback<()>) -> Control {
+    let view = Button::new().style(style).is_enabled(enabled).on_click(on_click).content(shield(paragraph(text)));
+    Control::new(view, text, 26.0 + 24.0 * scale())
+}
+
+/// Says in a dialog that Windows will ask for permission.
+pub fn permission(text: &str) -> View {
+    Grid::new()
+        .columns([GridLength::Auto, GridLength::STAR])
+        .column_spacing(12.0)
+        .children((
+            glyph("\u{EA18}").margin(Thickness::new(0.0, 2.0, 0.0, 0.0)),
+            Border::new().grid_column(1).content(paragraph(text)),
+        ))
+        .into()
 }
 
 /// Height of the button that opens the menu, with its margins.
@@ -353,6 +452,8 @@ pub struct Card<'a> {
     pub name: &'a str,
     pub explanation: &'a str,
     pub status: &'a str,
+    /// What can be done with it without opening it.
+    pub action: Option<View>,
 }
 
 impl Card<'_> {
@@ -364,9 +465,22 @@ impl Card<'_> {
         let status = (!self.status.is_empty()).then(|| paragraph(self.status));
         let beside = if stacked {
             texts.extend(status.map(|s| s.margin(Thickness::new(0.0, 4.0, 0.0, 0.0)).into()));
-            None
+            // Below everything: next to a picture, its text might not fit.
+            let below = self.action.map(|a| {
+                Border::new()
+                    .grid_row(1)
+                    .grid_column_span(4)
+                    .margin(Thickness::new(0.0, 8.0, 0.0, 0.0))
+                    .content(a)
+                    .into()
+            });
+            below.into_iter().collect()
         } else {
-            status.map(|s| s.grid_column(2).vertical_alignment(VerticalAlignment::Center).into())
+            let status = status.map(|s| s.grid_column(2).vertical_alignment(VerticalAlignment::Center).into());
+            let action = self
+                .action
+                .map(|a| Border::new().grid_column(3).vertical_alignment(VerticalAlignment::Center).content(a).into());
+            status.into_iter().chain(action).collect::<Vec<View>>()
         };
         let bare = matches!(self.mark, Mark::Nothing);
         let pictured = matches!(self.mark, Mark::Picture(_));
@@ -379,7 +493,8 @@ impl Card<'_> {
         let mut children: Vec<View> = vec![check, StackPanel::new().grid_column(1).children(texts).into()];
         children.extend(beside);
         Grid::new()
-            .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
+            .rows([GridLength::Auto, GridLength::Auto])
+            .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto, GridLength::Auto])
             // Every bit counts when there is little room.
             .column_spacing(if bare || stacked && !pictured { 0.0 } else { 12.0 })
             .children(children)
@@ -401,7 +516,7 @@ pub fn enable_button(name: &str, e: &Environment, on_click: Callback<()>) -> Vie
         .is_enabled(!e.busy)
         .automation_name(tr!("common.enableItem", name = name))
         .on_click(on_click)
-        .content(paragraph(tr!("common.enable")))
+        .content(shield(paragraph(tr!("common.enable"))))
         .into()
 }
 
@@ -434,11 +549,10 @@ pub fn beside(text: impl Into<View>, control: Option<View>, stacked: bool) -> Vi
 
 /// How many items are chosen and what can be done with them. The main button goes last, at the edge of the page:
 /// it does not move when the text of the others changes.
-pub fn selection_bar(count: usize, note: Option<&str>, buttons: Vec<Control>, layout: &Layout) -> View {
+pub fn selection_bar(what: &str, note: Option<&str>, buttons: Vec<Control>, layout: &Layout) -> View {
     // The least that is left for the text next to the buttons.
     const TEXT: f64 = 160.0;
-    let mut texts: Vec<View> =
-        vec![paragraph(tr!("common.chosen", count = count)).font_weight(FontWeight::SEMI_BOLD).into()];
+    let mut texts: Vec<View> = vec![paragraph(what).font_weight(FontWeight::SEMI_BOLD).into()];
     texts.extend(note.map(|n| small(n).into()));
     let taken: f64 = buttons.iter().map(|c| c.width + SPACING).sum();
     let stacked = taken + TEXT * scale() > layout.content;
@@ -466,10 +580,10 @@ pub fn notice(
     close: Option<Callback<()>>,
 ) -> Border {
     let (icon, name, color) = match severity {
-        Severity::Information => ("\u{E946}", tr!("notice.information"), ThemeBrush::AccentText),
-        Severity::Success => ("\u{E930}", tr!("notice.success"), ThemeBrush::AccentText),
-        Severity::Warning => ("\u{E7BA}", tr!("notice.warning"), ThemeBrush::PrimaryText),
-        Severity::Error => ("\u{EA39}", tr!("notice.error"), ThemeBrush::SystemCritical),
+        Severity::Information => ("\u{E946}", tr!("notice.information"), ThemeBrush::AccentText.into()),
+        Severity::Success => ("\u{E930}", tr!("notice.success"), success_color()),
+        Severity::Warning => ("\u{E7BA}", tr!("notice.warning"), caution_color()),
+        Severity::Error => ("\u{EA39}", tr!("notice.error"), Brush::from(ThemeBrush::SystemCritical)),
     };
     let mut texts: Vec<View> = Vec::new();
     if !title.is_empty() {
@@ -482,7 +596,7 @@ pub fn notice(
         Button::new()
             .margin(Thickness::new(0.0, 8.0, 0.0, 0.0))
             .on_click(on_click)
-            .content(paragraph(tr!("history.undo")))
+            .content(shield(paragraph(tr!("history.undo"))))
             .into()
     }));
     let mut children: Vec<View> = vec![
@@ -543,6 +657,16 @@ pub fn searching(text: &str, name: &str) -> Vec<KeyedView> {
 /// Empty list, with its explanation.
 pub fn message(text: &str) -> Vec<KeyedView> {
     vec![keyed("message", paragraph(text).margin(Thickness::xy(0.0, 24.0)))]
+}
+
+/// The search leaves nothing. It is cleared from here too.
+pub fn no_match(cx: &Vc) -> Vec<KeyedView> {
+    let clear = Button::new()
+        .horizontal_alignment(HorizontalAlignment::Left)
+        .on_click(cx.callback(|()| Msg::ClearSearch))
+        .content(paragraph(tr!("common.clearSearch")));
+    let both = StackPanel::new().spacing(12.0).margin(Thickness::xy(0.0, 24.0));
+    vec![keyed("no-match", both.children((paragraph(tr!("common.noMatch")), clear)))]
 }
 
 pub fn failure(title: &str, text: &str) -> Vec<KeyedView> {

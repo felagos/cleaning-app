@@ -57,7 +57,7 @@ pub struct Zone {
     pub section: Section,
     /// Windows or the programs create it again on their own. If false, it must be chosen by hand.
     pub regenerates: bool,
-    /// The button that selects what regenerates leaves it out: it has to be chosen on purpose.
+    /// It is not recommended: it has to be chosen on purpose.
     pub apart: bool,
     /// It is in Windows folders and requires administrator rights.
     pub system: bool,
@@ -72,7 +72,7 @@ pub fn find(id: &str) -> Option<&'static Zone> {
     ZONES.iter().find(|z| z.id == id)
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Target {
     FilePath(PathBuf),
     /// The file kept in the Recycle Bin and its info file with the original name.
@@ -108,6 +108,11 @@ pub struct Finding {
 }
 
 impl Zone {
+    /// Nobody will miss it. The rest has to be chosen by someone who knows what it is.
+    pub fn is_recommended(&self) -> bool {
+        self.regenerates && !self.apart
+    }
+
     /// Key of one of its texts: `name`, `what` or `consequence`.
     pub fn text_key(&self, field: &str) -> String {
         format!("zones.{}.{field}", self.id)

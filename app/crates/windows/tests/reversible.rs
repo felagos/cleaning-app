@@ -455,3 +455,14 @@ fn preferences_are_remembered() {
     store.save(&Preferences::default()).unwrap();
     assert_eq!(store.load(), Preferences::default());
 }
+
+#[test]
+fn the_window_and_the_last_cleanup_are_remembered() {
+    let z = Zone::new("window");
+    let store = UserPreferences::for_tests(z.0);
+    assert_eq!((store.window(), store.last_cleanup()), (None, None));
+    store.save_window([-1200, 40, 900, 700], true);
+    store.save_last_cleanup(1_700_000_000, 5_000_000_000);
+    assert_eq!(store.window(), Some(([-1200, 40, 900, 700], true)), "a screen to the left has negative positions");
+    assert_eq!(store.last_cleanup(), Some((1_700_000_000, 5_000_000_000)));
+}

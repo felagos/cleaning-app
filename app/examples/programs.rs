@@ -9,7 +9,7 @@ use cleaner_windows::{current_sid, system};
 fn main() {
     let sid = current_sid().expect("user");
     let s = system(&sid);
-    let programs = uninstall::of_windows(&sid, &s);
+    let programs = uninstall::of_windows(&sid, &s).expect("the programs can be read");
     let Some(name) = std::env::args().nth(1).map(|n| n.to_lowercase()) else {
         let count = |f: fn(&uninstall::Installed) -> bool| programs.iter().filter(|p| f(p)).count();
         println!("total {}", programs.len());

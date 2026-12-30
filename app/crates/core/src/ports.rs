@@ -35,6 +35,14 @@ impl SystemError {
 
 pub type SysResult<T> = Result<T, SystemError>;
 
+/// Why none of these keys could be read. A missing one is fine: it only means that there is nothing in it.
+pub fn failure_reading(registry: &dyn Registry, keys: &[(Root, String)]) -> Option<Message> {
+    keys.iter().find_map(|(root, key)| match registry.subkeys(*root, key) {
+        Err(e) if e.cause != Cause::NotFound => Some(e.message),
+        _ => None,
+    })
+}
+
 /// The Windows registry. `Root::User` is the branch of the user the adapter was created for.
 pub trait Registry {
     fn exists(&self, root: Root, key: &str) -> bool;

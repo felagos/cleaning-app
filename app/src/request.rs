@@ -5,14 +5,14 @@ use crate::pages::Cc;
 use crate::ui::{Layout, Severity, enlarged, scale, set_text_size};
 use crate::window::Msg;
 use cleaner_core::area::{Mode, ReversibleArea};
-use cleaner_core::catalog;
+use cleaner_core::catalog::{self, Mechanism};
 use cleaner_core::commands::Recycled;
 use cleaner_core::engine::{Entry, Situation, new_operation};
 use cleaner_core::message::Message;
 use cleaner_core::ports::Failure;
 use cleaner_core::preferences::Preferences;
 use cleaner_i18n::{message, set_language, tr};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use windows_reactor::{ComboBox, ElementRef, Expander, View};
 
@@ -22,11 +22,13 @@ pub struct Notice {
     pub message: String,
     /// History references of what was just done, to undo it from the notice.
     pub undo: Vec<String>,
+    /// The view it was shown in. It makes no sense on another, but it is still there when coming back.
+    page: &'static str,
 }
 
 impl Notice {
     pub fn new(severity: Severity, title: &'static str, message: impl Into<String>) -> Self {
-        Self { severity, title, message: message.into(), undo: Vec::new() }
+        Self { severity, title, message: message.into(), undo: Vec::new(), page: "" }
     }
 }
 
@@ -44,8 +46,28 @@ pub enum Files {
     #[default]
     NotAnalyzed,
     Analyzing,
-    /// How many bytes can be deleted.
-    Ready(u64),
+    /// How many bytes can be deleted: those nobody misses and those to look at first.
+    Ready {
+        recommended: u64,
+        apart: u64,
+    },
+}
+
+/// What a page read when the application opened.
+#[derive(Default)]
+pub enum Read<T> {
+    #[default]
+    Waiting,
+    Failed,
+    Ready(T),
+}
+
+/// Programs that open when signing in.
+#[derive(Clone, Copy, Default)]
+pub struct Starting {
+    pub active: usize,
+    /// Those of them that are better left alone.
+    pub better_left: usize,
 }
 
 /// Broken entries of the registry.
@@ -60,19 +82,46 @@ pub enum Leftovers {
 /// What each page last read, for the others.
 #[derive(Default)]
 pub struct Overview {
-    /// The first reading is over.
-    pub read: bool,
-    /// In the order of `Category::ALL`. `None` if they could not be read.
-    pub categories: Option<[Counts; 3]>,
-    /// Programs that open when signing in.
-    pub startup: usize,
+    /// In the order of `Category::ALL`.
+    pub categories: Read<[Counts; 3]>,
+    pub startup: Read<Starting>,
+    /// How many programs are installed.
+    pub programs: Read<usize>,
+    pub history_read: bool,
     pub files: Files,
+    /// How many kinds of traces the analysis of the files found.
+    pub traces: usize,
     pub leftovers: Leftovers,
     /// History reference of the last change to each item, among those that can be undone.
     pub undoable: HashMap<String, (Mode, String)>,
+    /// What this user disabled with this application, and did not undo.
+    pub disabled: HashSet<String>,
+    /// What is enabled now, with the view it is in.
+    enabled: HashMap<String, &'static str>,
 }
 
 impl Overview {
+    /// What the summary cannot do without.
+    pub fn is_read(&self) -> bool {
+        self.history_read && !matches!(self.categories, Read::Waiting) && !matches!(self.startup, Read::Waiting)
+    }
+
+    /// Replaces what is enabled in a view.
+    pub fn set_enabled(&mut self, view: &'static str, ids: impl Iterator<Item = String>) {
+        self.enabled.retain(|_, v| *v != view);
+        self.enabled.extend(ids.map(|id| (id, view)));
+    }
+
+    /// It was disabled here, but something enabled it again, such as an update of Windows.
+    pub fn came_back(&self, id: &str) -> bool {
+        self.disabled.contains(id) && self.enabled.contains_key(id)
+    }
+
+    /// How many of a view came back.
+    pub fn back_in(&self, view: &str) -> usize {
+        self.enabled.iter().filter(|(id, v)| **v == view && self.disabled.contains(*id)).count()
+    }
+
     /// How to undo that this application disabled something.
     pub fn disabled_here(&self, id: &str) -> Option<&str> {
         self.undoable.get(id).filter(|(m, _)| *m == Mode::Disable).map(|(_, r)| r.as_str())
@@ -106,6 +155,8 @@ pub struct Environment {
     pub busy: bool,
     pub working: Work,
     pub notice: Option<Notice>,
+    /// Key of the open view.
+    pub page: &'static str,
     /// Said by screen readers after the current message, without moving the focus.
     pub announcement: Option<String>,
     /// How each page reads its data.
@@ -168,7 +219,12 @@ impl Environment {
     /// Shows a result, also to whoever cannot see it.
     pub fn show(&mut self, notice: Notice) {
         self.announcement = Some(format!("{}. {}", notice.title, notice.message));
-        self.notice = Some(notice);
+        self.notice = Some(Notice { page: self.page, ..notice });
+    }
+
+    /// The result of what was done in the open view.
+    pub fn visible_notice(&self) -> Option<&Notice> {
+        self.notice.as_ref().filter(|n| n.page == self.page)
     }
 
     /// Opens the details of an item from the start, if this user wants it that way.
@@ -241,10 +297,12 @@ impl Environment {
         self.request(refs, Task::Undo, machine::request_undo, cx);
     }
 
-    /// Reads everything again, after something this application did not do itself.
+    /// Reads everything again. Each page is shown as soon as it is read, without waiting for the slowest.
     pub fn reload(&self, cx: &Cc) {
-        let loaders = self.loaders.clone();
-        let _ = cx.spawn_background(move |_| Msg::Loaded(loaders.iter().filter_map(|l| l()).collect()));
+        for load in self.loaders.iter().copied() {
+            // The task is delivered on its own; there is no need to be able to cancel it.
+            let _ = cx.spawn_background(move |_| Msg::Several(load().into_iter().collect()));
+        }
     }
 
     /// Sends folders to the Recycle Bin and removes registry entries, keeping a backup.
@@ -324,12 +382,17 @@ fn summary(entries: &Result<Vec<Entry>, Message>, refs: &[String], task: Task) -
         Ok(e) => e,
         Err(m) => return Notice::new(Severity::Error, tr!("notice.notChecked"), message(m)),
     };
-    let (mut succeeded_count, mut lines, mut can_undo) = (0, Vec::new(), Vec::new());
+    let (mut succeeded_count, mut lines, mut can_undo, mut later) = (0, Vec::new(), Vec::new(), Vec::new());
     for e in entries.iter().filter(|e| refs.contains(&e.reference())) {
         let succeeded = e.situation == if undo { Situation::Undone } else { Situation::Applied };
         succeeded_count += usize::from(succeeded);
         if succeeded && e.can_undo() {
             can_undo.push(e.reference());
+        }
+        // Programs read their settings when they open. Services say it in their own note.
+        let is_setting = catalog::find(&e.id).is_some_and(|c| matches!(c.mechanism, Mechanism::Settings { .. }));
+        if succeeded && task == Task::Disable && is_setting {
+            later.push(name_of(e));
         }
         let detail = if succeeded { &e.note } else { &e.error };
         if !succeeded || !detail.is_empty() {
@@ -341,11 +404,12 @@ fn summary(entries: &Result<Vec<Entry>, Message>, refs: &[String], task: Task) -
         Task::Undo => tr!("notice.restored", count = succeeded_count),
         Task::Remove => tr!("notice.removed", count = succeeded_count),
         Task::Enable => tr!("notice.enabled", count = succeeded_count),
-        Task::Disable => {
-            format!("{} {}", tr!("notice.disabled", count = succeeded_count), tr!("notice.mayNeedRestart"))
-        }
+        Task::Disable => tr!("notice.disabled", count = succeeded_count),
     };
     lines.insert(0, sentence);
+    if !later.is_empty() {
+        lines.push(tr!("notice.mayNeedRestart", names = later.join(", ")));
+    }
     let (severity, title) = match (failures, undo) {
         (0, false) => (Severity::Success, tr!("notice.applied")),
         (0, true) => (Severity::Success, tr!("notice.undone")),
@@ -406,6 +470,16 @@ mod tests {
         assert_eq!(summary(&entries, &refs, Task::Remove).undo, ["1/a"], "neither what failed nor other changes");
         let undone = Ok(vec![entry("a", Situation::Undone)]);
         assert!(summary(&undone, &refs[..1], Task::Undo).undo.is_empty());
+    }
+
+    #[test]
+    fn what_was_disabled_here_and_is_enabled_came_back() {
+        let mut o = Overview { disabled: ["a", "b"].map(String::from).into(), ..Default::default() };
+        o.set_enabled("services", ["a", "c"].map(String::from).into_iter());
+        assert!(o.came_back("a") && !o.came_back("b") && !o.came_back("c"));
+        assert_eq!((o.back_in("services"), o.back_in("startup")), (1, 0));
+        o.set_enabled("services", std::iter::empty());
+        assert_eq!(o.back_in("services"), 0);
     }
 
     #[test]

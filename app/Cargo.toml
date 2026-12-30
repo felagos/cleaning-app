@@ -20,7 +20,7 @@ cleaner-windows = { path = "crates/windows" }
 # Preliminary library: exact version so that an update does not change the interface.
 windows-reactor = "=0.101.0"
 
-# Only for the window icon and the text size of the controls.
+# Only for the icon and the closing of the window, the contrast themes and the text size of the controls.
 [dependencies.windows]
 version = "0.101"
 features = [
@@ -29,7 +29,9 @@ features = [
     "Win32_Foundation",
     "Win32_System_LibraryLoader",
     "Win32_System_WinRT",
+    "Win32_UI_Accessibility",
     "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ]
 

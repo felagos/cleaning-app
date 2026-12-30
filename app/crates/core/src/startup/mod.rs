@@ -5,7 +5,8 @@
 
 use crate::area::{Mode, Proposal, ReversibleArea, identifier, is_identifier, one_of_each};
 use crate::change::{Action, Backup, RegValue, Root, Step};
-use crate::ports::{FileState, SysResult, System, SystemError};
+use crate::message::Message;
+use crate::ports::{FileState, SysResult, System, SystemError, failure_reading};
 use crate::programs::program_of;
 use std::path::PathBuf;
 
@@ -127,11 +128,20 @@ impl Startup {
         }
     }
 
-    /// Complete list for the window, by name.
-    pub fn programs(&self, sid: &str, s: &System) -> Vec<Program> {
+    /// Complete list for the window, by name. Without any, it says if that is because they could not be read.
+    pub fn programs(&self, sid: &str, s: &System) -> Result<Vec<Program>, Message> {
         let mut list: Vec<_> = self.list(sid, s).into_iter().map(|e| describe(e, s)).collect();
         list.sort_by_key(|p| p.name.to_lowercase());
-        list
+        if list.is_empty() {
+            let registry = match &self.0 {
+                Some(f) => f.registry.clone(),
+                None => Sources::from_windows(sid, s).registry,
+            };
+            if let Some(reason) = failure_reading(&*s.registry, &registry) {
+                return Err(reason);
+            }
+        }
+        Ok(list)
     }
 }
 

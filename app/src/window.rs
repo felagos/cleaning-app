@@ -1,8 +1,10 @@
 //! The window frame: menu, notices and review dialogs. It does not know what each page does.
 
-use crate::pages::{self, DynPage, Group, PageView};
+use crate::machine::UserPreferences;
+use crate::native;
+use crate::pages::{self, DynPage, Group, PageView, Review};
 use crate::request::{Environment, Notice};
-use crate::ui::{self, page_title, paragraph, scale};
+use crate::ui::{self, Look, page_title, paragraph, scale};
 use cleaner_core::preferences::Theme;
 use cleaner_i18n::tr;
 use std::any::{Any, TypeId};
@@ -22,7 +24,8 @@ const SIZE: (f64, f64) = (1120.0, 760.0);
 pub enum Msg {
     /// Action of a page, identified by its type.
     Page(TypeId, Box<dyn Any + Send>),
-    Loaded(Vec<Msg>),
+    /// What was read, or several things at once.
+    Several(Vec<Msg>),
     Finished(Notice, Vec<Msg>),
     CloseNotice,
     /// Undo what the notice says was done.
@@ -31,6 +34,14 @@ pub enum Msg {
     ClearSelection,
     Navigate(Option<String>),
     Search(String),
+    ClearSearch,
+    /// Select what the open view can select at once.
+    SelectMany,
+    Placed(WindowPlacement),
+    Scheme(ColorScheme),
+    /// The user closes the window while something is being done.
+    AskToClose,
+    Close(ContentDialogResult),
     Resize(WindowSize),
     /// The menu opened or closed, for whatever reason.
     MenuOpen(bool),
@@ -52,6 +63,11 @@ pub struct MainWindow {
     /// The search box of the open view, if it has one.
     search: ElementRef<AutoSuggestBox>,
     restoring: Option<ComponentTimer>,
+    /// Where the window was the last time.
+    placement: Option<WindowPlacement>,
+    scheme: ColorScheme,
+    /// The question about closing the window is open.
+    closing: bool,
 }
 
 /// Gives the window the icon embedded in the executable, at the size each use requires.
@@ -77,6 +93,11 @@ fn announcement(text: String) -> AutomationNotification {
         .processing(AutomationNotificationProcessing::ImportantMostRecent)
 }
 
+fn closing_question(answer: Callback<ContentDialogResult>) -> Review {
+    let body = vec![paragraph(tr!("closing.detail")).into(), paragraph(tr!("closing.elevated")).into()];
+    pages::question(tr!("closing.title"), tr!("closing.close"), tr!("closing.wait"), false, body, answer)
+}
+
 fn menu_item(key: &str, title: &str, glyph: &str) -> NavigationViewItem {
     NavigationViewItem::new().tag(key).icon(Icon::font(glyph)).content(title)
 }
@@ -86,9 +107,7 @@ impl MainWindow {
         for p in &mut self.pages {
             p.wait_for_data();
         }
-        let loaders = self.environment.loaders.clone();
-        // The task is delivered on its own; there is no need to be able to cancel it.
-        let _ = cx.spawn_background(move |_| Msg::Loaded(loaders.iter().filter_map(|l| l()).collect()));
+        self.environment.reload(cx);
     }
 
     fn open_view(&self) -> (&dyn DynPage, PageView) {
@@ -146,11 +165,19 @@ impl Component for MainWindow {
             menu_button: ElementRef::new(),
             search: ElementRef::new(),
             restoring: None,
+            placement: UserPreferences::of_this_user()
+                .window()
+                .filter(|([_, _, width, height], _)| (100..20_000).contains(width) && (100..20_000).contains(height))
+                .map(|([x, y, width, height], maximized)| WindowPlacement { x, y, width, height, maximized }),
+            scheme: ColorScheme::default(),
+            closing: false,
         };
+        this.environment.page = this.page_view;
         this.load_all(cx);
         // Without a window only the icon would be lost; the application works the same.
         let _ = cx.run_window(|window| {
             set_icon(HWND(window.as_raw()));
+            native::watch_closing(HWND(window.as_raw()));
             Msg::IconSet
         });
         this
@@ -164,10 +191,7 @@ impl Component for MainWindow {
                     p.update(action, &mut self.environment, cx);
                 }
             }
-            Msg::Loaded(readings) => {
-                readings.into_iter().for_each(|m| self.update(m, cx));
-                self.environment.overview.read = true;
-            }
+            Msg::Several(all) => all.into_iter().for_each(|m| self.update(m, cx)),
             Msg::Finished(notice, readings) => {
                 self.environment.busy = false;
                 self.environment.show(notice);
@@ -178,8 +202,10 @@ impl Component for MainWindow {
             }
             Msg::CloseNotice => self.environment.notice = None,
             Msg::UndoNotice => {
-                let undo = self.environment.notice.as_mut().map(|n| std::mem::take(&mut n.undo));
-                self.environment.undo(undo.unwrap_or_default(), cx);
+                if self.environment.visible_notice().is_some() && !self.environment.busy {
+                    let undo = self.environment.notice.as_mut().map(|n| std::mem::take(&mut n.undo));
+                    self.environment.undo(undo.unwrap_or_default(), cx);
+                }
             }
             Msg::Refresh if self.environment.busy => {}
             Msg::Refresh => {
@@ -199,14 +225,35 @@ impl Component for MainWindow {
             Msg::Navigate(key) => {
                 let mut page_views = self.pages.iter().flat_map(|p| p.page_views());
                 let found = page_views.find(|v| Some(v.key) == key.as_deref()).map(|v| v.key);
-                // The result of one page makes no sense on another.
                 if let Some(v) = found.filter(|v| *v != self.page_view) {
                     self.page_view = v;
-                    self.environment.notice = None;
+                    self.environment.page = v;
                     self.environment.query.clear();
                 }
             }
             Msg::Search(text) => self.environment.query = text,
+            Msg::ClearSearch => {
+                self.environment.query.clear();
+                // The button that had the keyboard is gone.
+                let _ = self.search.request_focus();
+            }
+            Msg::SelectMany => {
+                let key = self.page_view;
+                if let Some(p) = self.pages.iter_mut().find(|p| p.page_views().iter().any(|v| v.key == key)) {
+                    p.select_many(key, &self.environment);
+                }
+            }
+            Msg::Placed(p) => {
+                UserPreferences::of_this_user().save_window([p.x, p.y, p.width, p.height], p.maximized);
+            }
+            Msg::Scheme(scheme) => self.scheme = scheme,
+            Msg::AskToClose => self.closing = true,
+            Msg::Close(answer) => {
+                self.closing = false;
+                if answer == ContentDialogResult::Primary {
+                    let _ = cx.close_window();
+                }
+            }
             Msg::Resize(size) => {
                 self.environment.width = size.width;
                 self.environment.height = size.height;
@@ -224,6 +271,8 @@ impl Component for MainWindow {
                 let _ = self.environment.focus.request_focus();
             }
         }
+        // It ended on its own: there is nothing left to ask about.
+        self.closing &= self.environment.busy;
         if self.environment.drawing != drawing {
             // An element only accepts the keyboard once it is laid out.
             self.restoring = Some(cx.set_timeout(Duration::from_millis(100), Msg::RestoreFocus));
@@ -234,23 +283,35 @@ impl Component for MainWindow {
     }
 
     fn view(&self, _: &(), cx: &mut ViewContext<Self>) -> View {
+        ui::set_look(match self.scheme {
+            _ if native::high_contrast() => Look::Contrast,
+            ColorScheme::Light => Look::Light,
+            ColorScheme::Dark => Look::Dark,
+        });
+        native::before_closing(self.environment.busy, cx.callback(|()| Msg::AskToClose));
+        let visuals = WindowVisuals::new();
         cx.window_visuals(
-            WindowVisuals::new()
-                .backdrop(SystemBackdrop::Mica)
-                .client_size(SIZE.0, SIZE.1)
-                .theme(match self.environment.preferences().theme {
-                    None => WindowTheme::System,
-                    Some(Theme::Light) => WindowTheme::Light,
-                    Some(Theme::Dark) => WindowTheme::Dark,
-                })
-                .constraints(WindowConstraints {
-                    min_width: Some(480.0),
-                    min_height: Some(400.0),
-                    ..Default::default()
-                }),
+            match self.placement {
+                Some(p) => visuals.initial_placement(p),
+                None => visuals,
+            }
+            .backdrop(SystemBackdrop::Mica)
+            .client_size(SIZE.0, SIZE.1)
+            .theme(match self.environment.preferences().theme {
+                None => WindowTheme::System,
+                Some(Theme::Light) => WindowTheme::Light,
+                Some(Theme::Dark) => WindowTheme::Dark,
+            })
+            .constraints(WindowConstraints {
+                min_width: Some(480.0),
+                min_height: Some(400.0),
+                ..Default::default()
+            }),
         );
 
         cx.on_window_size(cx.callback(Msg::Resize));
+        cx.on_window_placement(cx.callback(Msg::Placed));
+        cx.on_color_scheme(cx.callback(Msg::Scheme));
 
         let e = &self.environment;
         let layout = e.layout();
@@ -261,7 +322,7 @@ impl Component for MainWindow {
             let stop = stop.map(|action| cx.callback(move |()| action()));
             ui::working(&e.working, stop, layout.stacked())
         });
-        if let Some(a) = &e.notice {
+        if let Some(a) = e.visible_notice() {
             let close = cx.callback(|()| Msg::CloseNotice);
             let undo = (!a.undo.is_empty() && !e.busy).then(|| cx.callback(|()| Msg::UndoNotice));
             let result = ui::notice(a.severity, a.title, &a.message, undo, Some(close));
@@ -277,7 +338,7 @@ impl Component for MainWindow {
             let clear = cx.callback(|()| Msg::ClearSelection);
             let mut buttons = vec![ui::button(tr!("cleanup.clearSelection"), !e.busy, ButtonStyle::Default, clear)];
             buttons.extend(s.actions);
-            ui::selection_bar(s.count, s.note.as_deref(), buttons, &layout)
+            ui::selection_bar(&s.what, s.note.as_deref(), buttons, &layout)
         });
         let controls = open_view.buttons(self.page_view, e, cx);
         // Without controls, there is nothing to separate from the description.
@@ -342,7 +403,10 @@ impl Component for MainWindow {
             rows.push(keyed(format!("page-{key}"), ScrollViewer::new().grid_row(1).content(all)));
             Grid::new().rows([GridLength::Auto, GridLength::STAR, GridLength::Auto]).keyed_children(rows)
         };
-        let dialog = self.pages.iter().find_map(|p| p.review(&self.environment, cx));
+        let dialog = match self.closing {
+            true => Some(closing_question(cx.callback(Msg::Close))),
+            false => self.pages.iter().find_map(|p| p.review(&self.environment, cx)),
+        };
         // A dialog without a title of its own has no name for a screen reader.
         let title = dialog.as_ref().and_then(|d| d.unnamed.clone());
         let announcer = self.menu_button.clone();
@@ -382,15 +446,30 @@ impl Component for MainWindow {
             keyed("menu-button", menu_button.element_ref(&self.menu_button)),
         ];
         let content = Grid::new().keyed_children(rows);
-        let (find, refresh) = (cx.callback(|()| Msg::Find), cx.callback(|()| Msg::Refresh));
+        let send = cx.callback(|m: Msg| m);
+        // With something typed, these keys belong to the search box.
+        let typing = !e.query.is_empty();
+        let can_undo = !typing && !e.busy && e.visible_notice().is_some_and(|n| !n.undo.is_empty());
+        let idle = !e.busy;
+        // In menu order, with what goes at its end last.
+        let views = || self.pages.iter().flat_map(|p| p.page_views());
+        let first = views().filter(|v| !v.at_the_end);
+        let order: Vec<&str> = first.chain(views().filter(|v| v.at_the_end)).map(|v| v.key).collect();
         let shortcuts = RoutedCallback::new(move |k: KeyEventInfo| {
-            const F: VirtualKey = VirtualKey(0x46);
             const F5: VirtualKey = VirtualKey(0x74);
-            match (k.key, k.modifiers) {
-                (F, InputModifiers::CONTROL) => find.call(()),
-                (F5, InputModifiers::NONE) => refresh.call(()),
+            const DIGITS: std::ops::RangeInclusive<u32> = 0x31..=0x39;
+            send.call(match (k.key, k.modifiers) {
+                (VirtualKey::F, InputModifiers::CONTROL) => Msg::Find,
+                (F5, InputModifiers::NONE) => Msg::Refresh,
+                (VirtualKey::ESCAPE, InputModifiers::NONE) if typing => Msg::ClearSearch,
+                (VirtualKey::A, InputModifiers::CONTROL) if !typing && idle => Msg::SelectMany,
+                (VirtualKey::Z, InputModifiers::CONTROL) if can_undo => Msg::UndoNotice,
+                (VirtualKey(d), InputModifiers::CONTROL) if DIGITS.contains(&d) => {
+                    let Some(key) = order.get((d - DIGITS.start()) as usize) else { return false };
+                    Msg::Navigate(Some((*key).to_string()))
+                }
                 _ => return false,
-            }
+            });
             true
         });
         cx.window_frame(tr!("app.name"), Border::new().on_preview_key_down(shortcuts).content(content))

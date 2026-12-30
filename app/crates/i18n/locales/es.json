@@ -19,7 +19,8 @@
       "10": "oct",
       "11": "nov",
       "12": "dic"
-    }
+    },
+    "time": "{{hour}}:{{minute}}"
   },
   "common": {
     "items_one": "{{count}} elemento",
@@ -36,7 +37,11 @@
     "chosen_one": "{{count}} seleccionado",
     "chosen_other": "{{count}} seleccionados",
     "hidden_one": "La búsqueda oculta {{count}} elemento seleccionado.",
-    "hidden_other": "La búsqueda oculta {{count}} elementos seleccionados."
+    "hidden_other": "La búsqueda oculta {{count}} elementos seleccionados.",
+    "clearSearch": "Borrar la búsqueda",
+    "fold": "Ocultar {{name}}",
+    "unfold": "Mostrar {{name}}",
+    "pressF5": "Pulsa F5 para intentarlo de nuevo."
   },
   "menu": {
     "open": "Abrir el menú",
@@ -61,7 +66,7 @@
     "removed_other": "{{count}} entradas quitadas.",
     "disabled_one": "{{count}} elemento desactivado.",
     "disabled_other": "{{count}} elementos desactivados.",
-    "mayNeedRestart": "Algunos ajustes se notan al reiniciar o volver a iniciar sesión.",
+    "mayNeedRestart": "Puede que no se note hasta reiniciar o volver a iniciar sesión: {{names}}.",
     "applied": "Cambios aplicados",
     "undone": "Cambios deshechos",
     "incomplete": "No se ha podido completar todo",
@@ -138,15 +143,17 @@
     "reviewIntro": "Windows te pedirá permiso de administrador. Antes de cada cambio se guarda el estado actual y podrás deshacerlo desde Historial.",
     "reviewItem": "Ahora: {{now}}. Después: {{after}}. {{lose}}",
     "disableButton": "Desactivar ({{count}})",
-    "selectLow": "Seleccionar los activos de riesgo bajo",
+    "selectLow": "Seleccionar riesgo bajo",
     "elsewhere": "También has seleccionado en otras páginas: {{pages}}.",
     "disabledElsewhere": "No se desactivó desde esta aplicación, así que no sabe cómo estaba antes. Actívalo donde se desactivó.",
     "whatYouMiss": "Qué pierdes mientras esté desactivado",
-    "howToEnable": "Cómo volver a activarlo"
+    "howToEnable": "Cómo volver a activarlo",
+    "cameBack": "Reactivado",
+    "cameBackDetail": "Lo desactivaste desde esta aplicación y vuelve a estar activo. Puede haberlo activado una actualización de Windows u otro programa."
   },
   "startup": {
-    "title": "Inicio",
-    "description": "Lo que se abre solo al iniciar sesión. Desactivar o quitar una entrada no desinstala el programa.",
+    "title": "Programas de inicio",
+    "description": "Lo que se abre solo al iniciar sesión. Quitarlo de aquí no lo desinstala.",
     "windowsSecurity": "Icono de Seguridad de Windows",
     "windowsSecurityNote": "Muestra el icono de Seguridad de Windows. Tu equipo seguirá protegido, pero verás menos avisos. Mejor dejarlo.",
     "realtekNote": "Gestiona funciones de audio de Realtek, como detectar los auriculares al conectarlos. Mejor dejarlo.",
@@ -173,12 +180,16 @@
     "removeTitle": "Quitar del inicio",
     "removeButton": "Quitar",
     "removeIntro": "Su entrada desaparecerá de esta lista y del Administrador de tareas. El programa sigue instalado, y algunos vuelven a añadirse al abrirse o actualizarse.",
-    "reviewPermission": "Windows te pedirá permiso de administrador. Podrás deshacerlo desde Historial."
+    "reviewPermission": "Windows te pedirá permiso de administrador. Podrás deshacerlo desde Historial.",
+    "betterLeft": "Mejor dejarlo",
+    "loading": "Leyendo los programas de inicio",
+    "notRead": "No se han podido leer los programas de inicio",
+    "enable": "Activar"
   },
   "files": {
     "title": "Archivos",
     "deleting": "Borrando archivos",
-    "description": "Archivos que ocupan espacio y puedes borrar. Lo que borres no se puede recuperar."
+    "description": "Archivos que puedes borrar. Después no se pueden recuperar."
   },
   "traces": {
     "title": "Rastros",
@@ -211,7 +222,6 @@
     "couldNotDelete": "No se ha podido borrar nada",
     "unknownSize": "Tamaño desconocido",
     "whatHappens": "Qué pasa al borrarlo",
-    "permissionTitle": "Permiso",
     "wholeZone": "Contenido visible solo con permiso de administrador",
     "chooseOne": "Elegir uno a uno",
     "hideList": "Ocultar la lista",
@@ -219,11 +229,10 @@
     "analyze": "Analizar",
     "analyzeAgain": "Volver a analizar",
     "clearSelection": "Quitar selección",
-    "selectRegenerable": "Seleccionar lo que se regenera",
     "start": "Pulsa «Analizar» para ver qué se puede borrar. El análisis no cambia nada.",
     "measuring": "Midiendo carpetas. Puede tardar un poco si hay muchos archivos.",
     "analyzing": "Analizando",
-    "analyzed": "Análisis terminado: {{size}} que se pueden borrar.",
+    "analyzed": "Análisis terminado: se recomienda borrar {{size}}.",
     "none": "No hay nada que limpiar aquí.",
     "noUndo": "Esto no se puede deshacer",
     "noUndoDetail": "Lo que borres no irá a la Papelera ni al Historial.",
@@ -232,7 +241,15 @@
     "delete": "Borrar",
     "deleteSize": "Borrar {{size}}",
     "reviewTitle": "Revisar lo que se va a borrar",
-    "total": "Se pueden borrar {{size}}."
+    "total": "Se recomienda borrar {{size}}.",
+    "recommended": "Recomendado",
+    "recommendedNote": "Restos y copias que casi nadie echa en falta.",
+    "apart": "Solo si sabes lo que es",
+    "apartNote": "Lo que has tirado a la Papelera y lo que usan las herramientas de programación, entre otros. Ábrelo antes de borrarlo.",
+    "selectRecommended": "Seleccionar lo recomendado",
+    "chosen_one": "{{items}} en {{count}} categoría",
+    "chosen_other": "{{items}} en {{count}} categorías",
+    "last": "Última limpieza: {{date}}, {{size}} liberados."
   },
   "registry": {
     "title": "Registro",
@@ -253,11 +270,12 @@
     "reviewTitle": "Quitar entradas rotas",
     "reviewIntro": "Windows te pedirá permiso de administrador. Antes de quitar cada entrada se guarda una copia y podrás recuperarla desde Historial.",
     "reviewItem": "{{kind}}. Falta: {{path}}",
-    "removeButton": "Quitar ({{count}})"
+    "removeButton": "Quitar ({{count}})",
+    "notRead": "No se ha podido buscar"
   },
   "programs": {
     "title": "Desinstalador",
-    "description": "Desinstala programas y revisa lo que dejan. Cada uno se quita con su propio desinstalador.",
+    "description": "Desinstala programas y revisa lo que dejan.",
     "loading": "Leyendo los programas instalados",
     "none": "No se ha encontrado ningún programa instalado.",
     "count_one": "{{count}} programa",
@@ -292,7 +310,11 @@
     "leftSome_one": "Ha dejado {{count}} resto, que puedes revisar aquí.",
     "leftSome_other": "Ha dejado {{count}} restos, que puedes revisar aquí.",
     "stillThere": "El programa sigue instalado",
-    "stillThereDetail": "{{name}} sigue en la lista de Windows. Si has cancelado, no ha cambiado nada. Si su desinstalador sigue abierto, termínalo y pulsa «Buscar restos»."
+    "stillThereDetail": "{{name}} sigue en la lista de Windows. Si has cancelado, no ha cambiado nada. Si su desinstalador sigue abierto, termínalo y pulsa «Buscar restos».",
+    "notRead": "No se han podido leer los programas instalados",
+    "neededShort": "Otros programas lo necesitan",
+    "unknownDate": "Fecha desconocida",
+    "size": "Tamaño"
   },
   "remains": {
     "of": "Restos de {{name}}",
@@ -355,7 +377,7 @@
   },
   "history": {
     "title": "Historial",
-    "description": "Lo que has cambiado en Windows con esta aplicación. Deshacer deja cada elemento como estaba antes.",
+    "description": "Lo que has cambiado en Windows desde aquí y puedes dejar como estaba.",
     "undo": "Deshacer",
     "undoItem": "Deshacer {{name}}",
     "undoAll": "Deshacer todo",
@@ -375,7 +397,11 @@
     "enabled": "Activado",
     "enabledOn": "Activado el {{date}}",
     "groupUndoable": "Puedes deshacer",
-    "groupPast": "Ya deshechos o sin cambios"
+    "groupPast": "Ya deshechos o sin cambios",
+    "loading": "Leyendo el historial",
+    "service": "Servicio",
+    "ai": "Función de IA",
+    "startup": "Programa de inicio"
   },
   "settings": {
     "title": "Configuración",
@@ -402,9 +428,17 @@
     "privacy": "Privacidad",
     "privacyDetail": "Funciona en este equipo, sin conexión. No recopila ni envía ningún dato.",
     "shortcuts": "Atajos de teclado",
-    "shortcutsDetail": "Ctrl+F: buscar en la lista. F5: actualizar la página.",
+    "shortcutsDetail": "Ctrl+1 a Ctrl+9: ir a una página del menú. Ctrl+F: buscar en la lista. Esc: borrar la búsqueda. Ctrl+A: seleccionar lo recomendado de la página. Ctrl+Z: deshacer lo último que se ha hecho. F5: actualizar la página.",
     "license": "Licencia",
-    "licenseDetail": "Copyright © 2026 Felipe Lagos. Software libre con licencia GPL-3.0: puedes usarlo, modificarlo y compartirlo con la misma licencia. Se ofrece sin ninguna garantía."
+    "licenseDetail": "Copyright © 2026 Felipe Lagos. Software libre con licencia GPL-3.0: puedes usarlo, modificarlo y compartirlo con la misma licencia. Se ofrece sin ninguna garantía.",
+    "help": "Ayuda",
+    "helpStart": "Por dónde empezar",
+    "helpStartDetail": "En Resumen, pulsa «Analizar todo» y mira lo que sale en «Para revisar». Nada cambia hasta que lo revisas y aceptas.",
+    "helpUndo": "Si algo deja de funcionar",
+    "helpUndoDetail": "Ve a Historial y deshaz el cambio. Los archivos y rastros borrados no se pueden recuperar.",
+    "linksDetail": "Estos enlaces se abren en tu navegador:",
+    "code": "Código fuente",
+    "problems": "Informar de un problema"
   },
   "notes": {
     "stopsOnRestart": "Se detendrá al reiniciar el equipo.",
@@ -933,7 +967,23 @@
     "noChanges": "Todavía no has cambiado nada.",
     "changes_one": "{{count}} cambio que puedes deshacer.",
     "changes_other": "{{count}} cambios que puedes deshacer.",
-    "open": "Ver",
-    "openItem": "Ver {{name}}"
+    "unchecked": "Sin comprobar",
+    "analyzeAll": "Analizar todo",
+    "back_one": "{{count}} elemento que desactivaste vuelve a estar activo.",
+    "back_other": "{{count}} elementos que desactivaste vuelven a estar activos.",
+    "startupFine_one": "{{count}} programa se abre al iniciar sesión, y es mejor dejarlo.",
+    "startupFine_other": "{{count}} programas se abren al iniciar sesión, y es mejor dejarlos.",
+    "filesBoth": "Se recomienda borrar {{size}}. Hay otros {{apart}} que conviene mirar antes.",
+    "filesApart": "Nada recomendado. Hay {{size}} que conviene mirar antes.",
+    "traces": "Se buscan al analizar los archivos.",
+    "programs_one": "{{count}} programa instalado.",
+    "programs_other": "{{count}} programas instalados."
+  },
+  "closing": {
+    "title": "Todavía se está trabajando",
+    "detail": "Si cierras ahora, lo que falte se quedará sin hacer.",
+    "elevated": "Lo que Windows ya esté haciendo con permiso de administrador continuará.",
+    "close": "Cerrar de todas formas",
+    "wait": "Esperar"
   }
 }

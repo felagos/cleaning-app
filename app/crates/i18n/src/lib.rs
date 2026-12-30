@@ -144,6 +144,17 @@ pub fn date(year: u16, month: u16, day: u16, hour: u16, minute: u16) -> String {
     )
 }
 
+/// Time of a day, as each language writes it.
+pub fn time(hour: u16, minute: u16) -> String {
+    tr!(
+        "format.time",
+        hour = format!("{hour:02}"),
+        hour12 = (hour + 11) % 12 + 1,
+        minute = format!("{minute:02}"),
+        half = if hour < 12 { "AM" } else { "PM" },
+    )
+}
+
 /// A day with no time, as each language writes it.
 pub fn day(year: u16, month: u16, day: u16) -> String {
     tr!(
@@ -184,7 +195,7 @@ mod tests {
         for (key, text) in es {
             assert!(!text.trim().is_empty() && !en[key].trim().is_empty(), "{key} is empty");
             // Each language orders the date its own way.
-            if !["format.date", "format.day"].contains(&&**key) {
+            if !["format.date", "format.day", "format.time"].contains(&&**key) {
                 assert_eq!(variables(text), variables(&en[key]), "{key}");
             }
             if let Some(base) = key.strip_suffix("_one") {
@@ -230,11 +241,13 @@ mod tests {
             assert_eq!(size(1010 * 1024 * 1024), "1,0 GB");
             assert_eq!(size(25 * 1024 * 1024 * 1024), "25 GB");
             assert_eq!(date(2026, 3, 5, 0, 7), "05/03/2026 a las 00:07");
+            assert_eq!(time(13, 5), "13:05");
             assert_eq!(day(2026, 3, 5), "05/03/2026");
         });
         speaking(Language::English, || {
             assert_eq!(size(6_800 * 1024 * 1024), "6.6 GB");
             assert_eq!(date(2026, 3, 5, 0, 7), "Mar 5, 2026 at 12:07 AM");
+            assert_eq!(time(13, 5), "1:05 PM");
             assert_eq!(day(2026, 3, 5), "Mar 5, 2026");
             assert_eq!(date(2026, 12, 24, 13, 40), "Dec 24, 2026 at 1:40 PM");
             assert_eq!(date(2026, 1, 1, 12, 0), "Jan 1, 2026 at 12:00 PM");
