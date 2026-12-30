@@ -199,12 +199,14 @@ pub static ZONES: &[Zone] = &[
     },
     Zone {
         id: "recent",
+        section: Section::Traces,
         regenerates: false,
         source: Origin::Folders(&[(Roaming, r"Microsoft\Windows\Recent", Named("", ".lnk"))]),
         ..DEFAULT_ZONE
     },
     Zone {
         id: "explorer-history",
+        section: Section::Traces,
         regenerates: false,
         source: Origin::Keys(&[
             (r"Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU", "zones.explorer-history.runBox"),
