@@ -121,6 +121,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 26/12/2026 | Versión 0.4.0 | Añade la página «Programas» |
 | 26/12/2026 | Versión 0.4.1 | Corrige lo que se hace como administrador al quitar restos |
 | 27/12/2026 | Versión 0.4.2 | Añade un buscador a la página «Programas» |
+| 30/12/2026 | Versión 0.5.0 | Aplica la revisión de diseño: 33 mejoras de la ventana |
 | 26/12/2026 | Versión 0.3.2 | El instalador pasa de 129 MB a 3 |
 | 26/12/2026 | Versión 0.3.1 | Corrige el contacto con servidores de red al quitar restos y quita del `.exe` las rutas de quien lo compila. Distingue ese instalador del 0.3.0, ya publicado |
 | 25/12/2026 | GPL-3.0, solo esa versión, a nombre de Felipe Lagos | Con MIT se podría distribuir una copia cerrada sin enseñar los cambios |

@@ -4,7 +4,7 @@ Punto de partida para quien retome el proyecto, sea una persona o un asistente. 
 
 ## Qué es
 
-«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio, desinstala programas y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.4.2, licencia GPL-3.0.
+«Limpiador de Windows» / «Windows Cleaner»: aplicación de escritorio nativa para Windows 11 que desactiva servicios, telemetría y funciones de IA, gestiona los programas de inicio, desinstala programas y limpia archivos, rastros y registro. Hecha en Rust con WinUI 3 (`windows-reactor`), sin web ni red. Versión 0.5.0, licencia GPL-3.0.
 
 ## Dónde está cada cosa
 
@@ -94,11 +94,11 @@ El 25/12/2026 se auditó tres veces todo el código, solo leyéndolo. No quedan 
 
 **Landing (`landing/`)**
 
-- El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. Funciona desde que el repositorio es público. La 0.4.2 está publicada, sin firma. El instalador de la 0.3.1 se retiró porque llevaba dentro Windows App Runtime (ver `MEMORY.md`), y su nota lo explica. Al subir otra versión, el botón falla hasta que se publica su borrador.
+- El botón descarga `windows-cleaner-<versión>-x64-setup.exe` de la versión `v<versión>` en GitHub. Funciona desde que el repositorio es público. La 0.5.0 está publicada, sin firma. El instalador de la 0.3.1 se retiró porque llevaba dentro Windows App Runtime (ver `MEMORY.md`), y su nota lo explica. Al subir otra versión, el botón falla hasta que se publica su borrador.
 - Está en Vercel: https://cleaning-app-tau-six.vercel.app. Con otro dominio, se cambia `landing/core/site.ts`, de donde salen la dirección canónica, `hreflang`, `robots.txt`, `sitemap.xml` y la imagen para compartir. Vercel ya envía HSTS y no guarda copias de las páginas; si algún día las guardara, habría que separar las de móvil y escritorio, porque el botón cambia. Las demás cabeceras de seguridad están en `landing/next.config.ts`.
 - Las capturas de desinstalar usan un programa inventado, «Example Editor», sin rutas que lleven el nombre del usuario: una carpeta en Archivos de programa, otra en ProgramData y dos claves. Al repetirlas hay que crearlo y borrarlo, y pide permiso de administrador.
 - Al repetir la captura de la portada, cambiar también `share-es.png` y `share-en.png`, que la llevan dentro.
-- Las capturas son de la 0.4.2: faltan las de los cambios del 30/12/2026 («Desinstalador», «Programas de inicio», barra de selección, buscador en cada página, Historial al pie, grupos de Archivos y Resumen nuevo). Hay que hacerlas al publicar la próxima versión, no antes: la landing descarga la 0.4.2.
+- Las capturas son de la 0.4.2: faltan las de los cambios del 30/12/2026 («Desinstalador», «Programas de inicio», barra de selección, buscador en cada página, Historial al pie, grupos de Archivos y Resumen nuevo). La landing ya descarga la 0.5.0, así que hay que repetirlas cuanto antes.
 - Repetir las capturas si cambia la interfaz, también las reducidas: sus anchos están en `landing/shared/capture/capture.tsx` y van en el nombre del archivo. `bun test` falla si falta o sobra alguna, pero no si está anticuada. Las `-n` son los detalles del móvil: ventana de 656 a 696 px de ancho, tema claro y texto al 200 %, con una copia de la app que guarda sus preferencias en otra clave; después se recortan, y el acento se pasa a azul.
 - Al actualizar Next.js, comprobar que Lighthouse no vuelve a avisar de «Legacy JavaScript»: `landing/polyfills.js` sustituye un archivo interno suyo.
 - Al firmar el instalador, cambiar la pregunta sobre el aviso de Windows (`features/questions`), que dice que no está firmado. Si cambia mucho de tamaño, también los 3 MB de `shared/download`.
