@@ -79,6 +79,7 @@ Qué se decidió, por qué y qué se descartó. Al cambiar una decisión, no la 
 | 30/12/2026 | El éxito y la atención tienen los colores de WinUI escritos en el código, salvo con un tema de contraste | `windows-reactor` no los ofrece, y con el color de acento un éxito podía parecer un error |
 | 30/12/2026 | «Acerca de» enlaza al código y a las incidencias, y dice que se abren en el navegador | El repositorio ya es público. La app sigue sin usar la red |
 | 30/12/2026 | La ventana recuerda su sitio y su tamaño, y Archivos, la fecha y lo liberado en la última limpieza | Se guardan en el registro del usuario, junto a sus preferencias |
+| 31/12/2026 | «Programas de inicio» muestra el icono de cada programa, y uno genérico si no hay uno fiable | Un icono equivocado confunde más. Los de Microsoft Store los entrega Windows, que elige la variante según su propio tema y no el de la app. El cuadro de confirmación e Historial siguen sin iconos |
 
 ## Icono
 

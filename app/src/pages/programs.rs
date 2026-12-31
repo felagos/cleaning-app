@@ -4,8 +4,8 @@ use super::{Cc, Page, PageView, Review, Selection, chosen_items, dialog, msg};
 use crate::machine;
 use crate::request::{Environment, Notice, Read, Stop};
 use crate::ui::{
-    Card, Control, Mark, Severity, Vc, button, fact, failure, flow, frame, glyph, group_header, list_title, loading,
-    message, no_match, paragraph, permission, with_count,
+    Card, Control, Mark, Severity, Vc, button, fact, failure, flow, frame, group_header, list_title, loading, message,
+    no_match, paragraph, permission, program_icon, with_count,
 };
 use cleaner_core::message::Message;
 use cleaner_core::ports::Failure;
@@ -285,20 +285,6 @@ impl ProgramsPage {
         e.reload(cx);
     }
 
-    /// All of them take up the same room, so that the names line up.
-    fn icon(&self, p: &Installed) -> View {
-        const SIDE: f64 = 32.0;
-        let picture: View = match self.icons.get(&p.id) {
-            Some(icon) => Image::new().source_data(icon.clone()).stretch(Stretch::Uniform).into(),
-            None => glyph("\u{ECAA}")
-                .font_size(24.0)
-                .horizontal_alignment(HorizontalAlignment::Center)
-                .vertical_alignment(VerticalAlignment::Center)
-                .into(),
-        };
-        Border::new().width(SIDE).height(SIDE).vertical_alignment(VerticalAlignment::Center).content(picture).into()
-    }
-
     fn card(&self, p: &Installed, e: &Environment, cx: &Vc) -> View {
         let publisher = if p.publisher.is_empty() { tr!("startup.unknownCompany") } else { &p.publisher };
         // Said without opening it: this one is better left alone.
@@ -329,7 +315,7 @@ impl ProgramsPage {
             Removal::Missing | Removal::NotOffered => None,
         };
         let card = Card {
-            mark: Mark::Picture(self.icon(p)),
+            mark: Mark::Picture(program_icon(self.icons.get(&p.id))),
             name: &p.name,
             explanation: &publisher,
             status: &status,

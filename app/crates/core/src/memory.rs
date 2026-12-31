@@ -309,6 +309,10 @@ impl Programs for Memory {
         let text = format!("{},{position}", path.display());
         (Files::status(self, path) == FileState::Exists && !text.contains("unins")).then(|| text.into_bytes())
     }
+
+    fn app_icon(&self, family: &str, _: u16) -> Option<Vec<u8>> {
+        Some(family.into())
+    }
 }
 
 impl HistoryStore for Memory {

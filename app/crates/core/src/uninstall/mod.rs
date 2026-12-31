@@ -137,6 +137,17 @@ pub fn of_windows(sid: &str, s: &System) -> Result<Vec<Installed>, Message> {
     }
 }
 
+/// The only program installed where that file is. With several in the same folder, it could be of any of them.
+pub(crate) fn owner_of<'a>(file: &Path, programs: &'a [Installed], places: &Places) -> Option<&'a Installed> {
+    let depth = |p: &Installed| {
+        let folder = p.folder.as_deref().filter(|f| is_inside(file, f) && places.may_belong_to_a_program(f))?;
+        Some(folder.components().count())
+    };
+    let closest = programs.iter().filter_map(depth).max()?;
+    let mut owners = programs.iter().filter(|p| depth(p) == Some(closest));
+    owners.next().filter(|_| owners.next().is_none())
+}
+
 /// Also those Windows hides: what they use cannot be taken away from them.
 fn every(places: &Places, s: &System) -> Vec<Installed> {
     let mut programs = Vec::new();

@@ -2,11 +2,18 @@
 
 use std::mem::size_of;
 use std::path::Path;
+use windows::Win32::Foundation::SIZE;
 use windows::Win32::Graphics::Gdi::{
     BI_BITFIELDS, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BITMAPV5HEADER, DIB_RGB_COLORS, DeleteObject, GetDC, GetDIBits,
     HBITMAP, HDC, ReleaseDC,
 };
+use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::UI::Shell::{
+    BHID_EnumItems, FOLDERID_AppsFolder, IEnumShellItems, IShellItem, IShellItemImageFactory, KF_FLAG_DEFAULT,
+    SHGetKnownFolderItem, SIGDN_PARENTRELATIVEPARSING, SIIGBF_ICONONLY,
+};
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO, PrivateExtractIconsW};
+use windows::core::Interface;
 
 struct Icon(HICON);
 
@@ -115,6 +122,41 @@ pub fn icon_of(path: &Path, position: i32, side: u16) -> Option<Vec<u8>> {
     Some(bmp(side, &image))
 }
 
+/// The icon the Start menu shows for the first app of that family. Requires COM initialized on the thread.
+pub fn icon_of_app(family: &str, side: u16) -> Option<Vec<u8>> {
+    let side = i32::from(side);
+    let family = format!("{family}!").to_lowercase();
+    // SAFETY: COM objects owned by this thread. The names are copied before releasing them.
+    let bitmap = unsafe {
+        let folder: IShellItem = SHGetKnownFolderItem(&FOLDERID_AppsFolder, KF_FLAG_DEFAULT, None).ok()?;
+        let apps: IEnumShellItems = folder.BindToHandler(None, &BHID_EnumItems).ok()?;
+        let app = std::iter::from_fn(|| {
+            let mut next = [None];
+            apps.Next(&mut next, None).ok()?;
+            next[0].take()
+        })
+        .find(|app: &IShellItem| {
+            let Ok(name) = app.GetDisplayName(SIGDN_PARENTRELATIVEPARSING) else { return false };
+            let text = name.to_string();
+            CoTaskMemFree(Some(name.0.cast()));
+            text.is_ok_and(|t| t.to_lowercase().starts_with(&family))
+        })?;
+        let size = SIZE { cx: side, cy: side };
+        Bitmap(app.cast::<IShellItemImageFactory>().ok()?.GetImage(size, SIIGBF_ICONONLY).ok()?)
+    };
+    // SAFETY: it is released on drop.
+    let screen = Screen(unsafe { GetDC(None) });
+    let mut image = pixels(&screen, &bitmap, side)?;
+    // Its colors come already multiplied by the transparency, and in the file they must not be.
+    for p in image.chunks_mut(4) {
+        let alpha = u32::from(p[3]);
+        for color in &mut p[..3] {
+            *color = (u32::from(*color) * 255).checked_div(alpha).unwrap_or(0).min(255) as u8;
+        }
+    }
+    Some(bmp(side, &image))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -128,6 +170,16 @@ mod tests {
         assert_eq!((&image[..2], u32::from_le_bytes(image[10..14].try_into().unwrap())), (&b"BM"[..], 138));
         let alpha = || image[138..].chunks(4).map(|p| p[3]);
         assert!(alpha().any(|a| a == 0) && alpha().any(|a| a == 255), "it has a shape");
+    }
+
+    #[test]
+    fn reads_the_icon_of_a_store_app() {
+        let _com = crate::com::Com::init();
+        // The settings of Windows: they are always there.
+        let image = icon_of_app("windows.immersivecontrolpanel_cw5n1h2txyewy", 64).unwrap();
+        assert_eq!(image.len(), 14 + 124 + 64 * 64 * 4);
+        assert!(image[138..].chunks(4).any(|p| p[3] == 255), "something is drawn");
+        assert!(icon_of_app("Does.Not.Exist_0000000000000", 64).is_none());
     }
 
     #[test]

@@ -8,7 +8,10 @@ use crate::change::{Action, Backup, RegValue, Root, Step};
 use crate::message::Message;
 use crate::ports::{FileState, SysResult, System, SystemError, failure_reading};
 use crate::programs::program_of;
-use std::path::PathBuf;
+use crate::uninstall::{self, Places};
+use std::cell::LazyCell;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 /// Part of the stored identifiers: it cannot be translated.
 const PREFIX: &str = "inicio";
@@ -142,6 +145,11 @@ impl Startup {
             }
         }
         Ok(list)
+    }
+
+    /// The icons of those programs, by identifier. Not all of them have one.
+    pub fn icons(&self, programs: &[Program], sid: &str, s: &System, side: u16) -> HashMap<String, Vec<u8>> {
+        icons(programs, &Places::from_windows(sid, s), s, side)
     }
 }
 
@@ -334,6 +342,8 @@ pub struct Program {
     pub name: String,
     pub company: String,
     pub file: FileState,
+    /// What it opens, if it is known.
+    path: Option<PathBuf>,
 }
 
 fn describe(entry: Entry, s: &System) -> Program {
@@ -363,12 +373,40 @@ fn describe(entry: Entry, s: &System) -> Program {
         }
         _ => entry.visible.clone(),
     };
-    Program { name, company, file, entry }
+    Program { name, company, file, path, entry }
+}
+
+/// They open something else, so their icon says nothing about it.
+fn opens_others(path: &Path) -> bool {
+    const NAMES: [&str; 9] =
+        ["cmd", "conhost", "cscript", "msiexec", "powershell", "pwsh", "rundll32", "update", "wscript"];
+    path.file_stem().is_some_and(|n| NAMES.contains(&&*n.to_string_lossy().to_lowercase()))
+}
+
+fn icons(programs: &[Program], places: &Places, s: &System, side: u16) -> HashMap<String, Vec<u8>> {
+    // Only a few need it.
+    let installed = LazyCell::new(|| uninstall::list(places, s));
+    let icon = |p: &Program| {
+        if let Location::Package { key } = &p.entry.location {
+            // The key ends in the family and the task.
+            return s.programs.app_icon(key.rsplit('\\').nth(1)?, side);
+        }
+        let path = p.path.as_deref()?;
+        // Knowing that it is there avoids trying a network path.
+        let is_its_own = p.file == FileState::Exists && !opens_others(path);
+        is_its_own
+            .then(|| s.programs.icon(path, 0, side))
+            .flatten()
+            .or_else(|| uninstall::icon(uninstall::owner_of(path, &installed, places)?, s, side))
+    };
+    programs.iter().filter_map(|p| Some((p.entry.id.clone(), icon(p)?))).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::memory::{Memory, on_drive};
+    use crate::ports::{Files as _, Registry as _};
 
     /// Identifier already present in the history of version 0.1.0.
     #[test]
@@ -380,6 +418,70 @@ mod tests {
         assert_eq!(id(Location::Folder { root: Root::Machine, path: PathBuf::new() }), "inicio-71bdc751b367957a");
         assert_eq!(id(Location::Registry { root: Root::Machine, key: RUN_32.into() }), "inicio-c9aa85ef2d5da1ef");
         assert_eq!(id(Location::Package { key: r"A\B".into() }), "inicio-d8959f7431ab776f");
+    }
+
+    #[test]
+    fn shows_the_icon_of_what_it_opens_or_none() {
+        let m = Memory::default();
+        let text = |t: &str| RegValue::text(t);
+        for (name, command) in [
+            ("Own", on_drive!(r"Program Files\Own\own.exe")),
+            ("Launcher", on_drive!(r"Program Files\Chat\Update.exe --processStart Chat.exe")),
+            ("Host", on_drive!(r"Windows\System32\rundll32.exe some.dll")),
+            ("Shared", on_drive!(r"Program Files\Suite\update.exe")),
+            ("Loose", on_drive!(r"Program Files\update.exe")),
+            ("Gone", on_drive!(r"Program Files\Gone\gone.exe")),
+        ] {
+            m.write(Root::User, RUN, name, &text(command)).unwrap();
+            if name != "Gone" {
+                let program = program_of(command, &m).unwrap();
+                m.restore_shortcut(&program, b"x").unwrap();
+            }
+        }
+        // The last one declares a folder that many share.
+        for (key, name, folder) in [
+            ("Chat", "Chat", on_drive!(r"Program Files\Chat")),
+            ("One", "One", on_drive!(r"Program Files\Suite")),
+            ("Two", "Two", on_drive!(r"Program Files\Suite")),
+            ("Greedy", "Greedy", on_drive!("Program Files")),
+        ] {
+            let key = format!(r"Uninstall\{key}");
+            let icon = format!(r"{folder}\{name}.ico");
+            m.restore_shortcut(Path::new(&icon), b"x").unwrap();
+            for (value, data) in [
+                ("DisplayName", name),
+                ("InstallLocation", folder),
+                ("DisplayIcon", &icon),
+                ("UninstallString", "x.exe"),
+            ] {
+                m.write(Root::Machine, &key, value, &text(data)).unwrap();
+            }
+        }
+        let places = Places {
+            installed: vec![(Root::Machine, "Uninstall".into())],
+            folders: vec![on_drive!("Program Files").into()],
+            windows: on_drive!("Windows").into(),
+            ..Default::default()
+        };
+        let s = m.system();
+        let sources = Sources { registry: vec![(Root::User, RUN.into())], ..Default::default() };
+        let mut programs = Startup(Some(sources)).programs("", &s).unwrap();
+        let store = Location::Package { key: r"SystemAppData\Maker.App_abc\Task".into() };
+        programs.push(describe(Entry::new_one(store, "Task".into(), "App".into(), String::new(), ""), &s));
+        let icons = icons(&programs, &places, &s, 64);
+        let mut found: Vec<_> = programs
+            .iter()
+            .filter_map(|p| Some((&*p.entry.name, String::from_utf8(icons.get(&p.entry.id)?.clone()).unwrap())))
+            .collect();
+        found.sort();
+        assert_eq!(
+            found,
+            [
+                ("Launcher", on_drive!(r"Program Files\Chat\Chat.ico,0").into()),
+                ("Own", on_drive!(r"Program Files\Own\own.exe,0").into()),
+                ("Task", "Maker.App_abc".into()),
+            ]
+        );
     }
 
     #[test]

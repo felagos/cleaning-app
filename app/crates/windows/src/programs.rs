@@ -1,5 +1,5 @@
 use crate::com::Com;
-use crate::icon::icon_of;
+use crate::icon::{icon_of, icon_of_app};
 use cleaner_core::ports::Programs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -38,6 +38,10 @@ impl Programs for WindowsPrograms {
 
     fn icon(&self, path: &Path, position: i32, side: u16) -> Option<Vec<u8>> {
         icon_of(path, position, side)
+    }
+
+    fn app_icon(&self, family: &str, side: u16) -> Option<Vec<u8>> {
+        icon_of_app(family, side)
     }
 }
 

@@ -141,6 +141,8 @@ pub trait Programs {
     fn translate(&self, resource: &str) -> Option<String>;
     /// The icon at that position of a file, as an image `side` pixels wide with its own format.
     fn icon(&self, path: &Path, position: i32, side: u16) -> Option<Vec<u8>>;
+    /// The icon of a Microsoft Store app, by the family of its package.
+    fn app_icon(&self, family: &str, side: u16) -> Option<Vec<u8>>;
 }
 
 /// The machine as seen by a user. It is created on the thread that uses it.

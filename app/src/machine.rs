@@ -22,6 +22,9 @@ pub static CATALOG: Catalog = Catalog::WINDOWS;
 pub static STARTUP: Startup = Startup::WINDOWS;
 pub static REGISTRY: Registry = Registry::WINDOWS;
 
+/// Enough for the largest text on most screens.
+const ICON_SIDE: u16 = 64;
+
 static AREAS: &Areas = &[&CATALOG, &STARTUP, &REGISTRY];
 
 pub fn area_of(id: &str) -> Option<&'static dyn ReversibleArea> {
@@ -66,12 +69,15 @@ pub fn programs() -> Result<Vec<Installed>, Message> {
 
 /// The icons of those programs, by identifier. Not all of them have one.
 pub fn icons(programs: &[Installed]) -> HashMap<String, Vec<u8>> {
-    // Enough for the largest text on most screens.
-    const SIDE: u16 = 64;
     let icons = for_current_user(|_, s| {
-        programs.iter().filter_map(|p| Some((p.id.clone(), uninstall::icon(p, s, SIDE)?))).collect()
+        programs.iter().filter_map(|p| Some((p.id.clone(), uninstall::icon(p, s, ICON_SIDE)?))).collect()
     });
     icons.unwrap_or_default()
+}
+
+/// The icons of what opens when signing in, by identifier. Not all of them have one.
+pub fn startup_icons(programs: &[Program]) -> HashMap<String, Vec<u8>> {
+    for_current_user(|sid, s| STARTUP.icons(programs, sid, s, ICON_SIDE)).unwrap_or_default()
 }
 
 /// Opens the uninstaller of a program and waits. Returns whether the program is no longer in the list.

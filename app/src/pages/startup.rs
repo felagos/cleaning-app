@@ -5,7 +5,7 @@ use crate::machine::{self, STARTUP};
 use crate::request::{Environment, Read, Starting};
 use crate::ui::{
     Card, Control, Mark, Vc, button, enable_button, fact, failure, group_header, loading, message, no_match, paragraph,
-    permission, shield_button, with_count,
+    permission, program_icon, shield_button, with_count,
 };
 use cleaner_core::area::Mode;
 use cleaner_core::change::Root;
@@ -13,11 +13,13 @@ use cleaner_core::message::Message;
 use cleaner_core::ports::FileState;
 use cleaner_core::startup::{Location, Program, WINDOWS_SECURITY};
 use cleaner_i18n::{message as words, tr};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use windows_reactor::*;
 
 pub enum Action {
     Loaded(Result<Vec<Program>, Message>),
+    /// They come after the list, which does not wait for them.
+    Icons(HashMap<String, EncodedImage>),
     Select(String, bool),
     Enable(Vec<String>),
     /// Those chosen that are disabled.
@@ -31,6 +33,7 @@ pub struct StartupPage {
     programs: Read<Vec<Program>>,
     /// Why they could not be read.
     failure: Message,
+    icons: HashMap<String, EncodedImage>,
     selected_ids: HashSet<String>,
     reviewing: Option<Mode>,
 }
@@ -100,19 +103,18 @@ impl StartupPage {
         let name = name_of(p);
         let card =
             Card {
-                mark: if available {
-                    Mark::Check(
+                mark: Mark::CheckPicture(
+                    available.then(|| {
                         CheckBox::new()
                             .is_checked(self.selected_ids.contains(&e.id))
                             .is_enabled(!environment.busy)
                             .automation_name(format!("{}, {status}", tr!("common.select", name = name)))
                             .on_is_checked_changed(cx.callback(move |v: Option<bool>| {
                                 msg::<Self>(Action::Select(id.clone(), v == Some(true)))
-                            })),
-                    )
-                } else {
-                    Mark::Room
-                },
+                            }))
+                    }),
+                    program_icon(self.icons.get(&e.id)),
+                ),
                 name,
                 explanation: match &e.location {
                     Location::Package { .. } => tr!("startup.storeApp"),
@@ -190,8 +192,14 @@ impl Page for StartupPage {
                 let better_left = active().filter(|p| notice(p).is_some()).count();
                 e.overview.startup = Read::Ready(Starting { active: active().count(), better_left });
                 e.overview.set_enabled("startup", active().map(|p| p.entry.id.clone()));
+                let of_these = programs.clone();
+                let _ = cx.spawn_background(move |_| {
+                    let icons = machine::startup_icons(&of_these).into_iter();
+                    msg::<Self>(Action::Icons(icons.map(|(id, i)| (id, EncodedImage::new(i))).collect()))
+                });
                 self.programs = Read::Ready(programs);
             }
+            Action::Icons(icons) => self.icons = icons,
             Action::Select(id, true) => {
                 self.selected_ids.insert(id);
             }

@@ -56,6 +56,10 @@ A cleanup zone with an `app` (a browser, Discord or Visual Studio Code) cannot b
 - Folders go through `recycle.rs`, which refuses to delete what does not fit in the Recycle Bin. `commands::recycle` first tries with the rights of the user. Those that need more go to the elevated process (`--recycle`), which refuses the links of regular users and applies `may_belong_to_a_program` again, because any program can ask for it.
 - Icons are read after the list is on the screen. `uninstall::icon` tries the entry, Windows Installer, a program of its folder named after it and its uninstaller, in that order. Without any, the page draws a generic one.
 
+## Startup programs
+
+Their icons also come after the list. `Startup::icons` takes that of the file each entry opens. If it has none, or if it only opens others (`Update.exe`, `rundll32.exe`), it takes that of the only program installed in its folder. Those of Microsoft Store come from Windows, by the family of the package. The elevated process never asks for them.
+
 ## Language
 
 Code, comments and tests are in English. Nothing the user reads is written in the code: it goes in `app/crates/i18n/locales/es.json` and `en.json`, in the i18next file format (nested keys, `{{data}}`, and `_one`/`_other` chosen by `count`). They are embedded in the executable.

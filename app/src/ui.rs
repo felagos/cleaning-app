@@ -443,7 +443,23 @@ pub enum Mark {
     Room,
     /// A picture that says the same as the name.
     Picture(View),
+    /// The same, after its box or the room for it.
+    CheckPicture(Option<CheckBox>, View),
     Nothing,
+}
+
+/// The icon of a program, or a generic one. All of them take up the same room, so that the names line up.
+pub fn program_icon(icon: Option<&EncodedImage>) -> View {
+    const SIDE: f64 = 32.0;
+    let picture: View = match icon {
+        Some(icon) => Image::new().source_data(icon.clone()).stretch(Stretch::Uniform).into(),
+        None => glyph("\u{ECAA}")
+            .font_size(24.0)
+            .horizontal_alignment(HorizontalAlignment::Center)
+            .vertical_alignment(VerticalAlignment::Center)
+            .into(),
+    };
+    Border::new().width(SIDE).height(SIDE).vertical_alignment(VerticalAlignment::Center).content(picture).into()
 }
 
 /// What can be chosen and opened: a box, a name with its explanation and a status.
@@ -483,11 +499,17 @@ impl Card<'_> {
             status.into_iter().chain(action).collect::<Vec<View>>()
         };
         let bare = matches!(self.mark, Mark::Nothing);
-        let pictured = matches!(self.mark, Mark::Picture(_));
+        let pictured = matches!(self.mark, Mark::Picture(_) | Mark::CheckPicture(..));
+        let room = || Border::new().width(28.0);
         let check: View = match self.mark {
             Mark::Check(c) => c.min_width(0.0).into(),
-            Mark::Room => Border::new().width(28.0).into(),
+            Mark::Room => room().into(),
             Mark::Picture(p) => p,
+            Mark::CheckPicture(c, p) => StackPanel::new()
+                .orientation(Orientation::Horizontal)
+                .spacing(if stacked { 0.0 } else { 12.0 })
+                .children(vec![c.map_or_else(|| room().into(), |c| c.min_width(0.0).into()), p])
+                .into(),
             Mark::Nothing => Border::new().into(),
         };
         let mut children: Vec<View> = vec![check, StackPanel::new().grid_column(1).children(texts).into()];
